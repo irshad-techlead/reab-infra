@@ -1,0 +1,26 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: frontend
+  labels:
+    app: frontend
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: frontend
+  template:
+    metadata:
+      labels:
+        app: frontend
+    spec:
+      containers:
+        - name: frontend
+          image: 851725225123.dkr.ecr.me-central-1.amazonaws.com/fc-nextjs-app-tpnn5j-4i4c05it:cmg0sin1808yz199acv1hcldd
+          resources:
+            requests:
+              cpu: 500m
+              memory: "2Gi"
+            limits:
+              cpu: 500m
+              memory: "2Gi"

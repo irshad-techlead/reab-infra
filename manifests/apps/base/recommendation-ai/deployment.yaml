@@ -1,0 +1,26 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: recommendation-ai
+  labels:
+    app: recommendation-ai
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: recommendation-ai
+  template:
+    metadata:
+      labels:
+        app: recommendation-ai
+    spec:
+      containers:
+        - name: recommendation-ai
+          image: 851725225123.dkr.ecr.me-central-1.amazonaws.com/fc-web-server-6vkqsw-268g0la8:cmg0vgr6509i0rw5firfhyuvw
+          resources:
+            requests:
+              cpu: 1000m
+              memory: 4Gi
+            limits:
+              cpu: 2000m
+              memory: 4Gi
