@@ -1,4 +1,4 @@
-apiVersion: helm.toolkit.fluxcd.io/v2beta1
+apiVersion: helm.toolkit.fluxcd.io/v2
 kind: HelmRelease
 metadata:
   name: cert-manager
@@ -7,7 +7,7 @@ spec:
   interval: 5m
   chart:
     spec:
-      chart: jetstack/cert-manager
+      chart: cert-manager
       version: 'v1.18.2'
       sourceRef:
         kind: HelmRepository
