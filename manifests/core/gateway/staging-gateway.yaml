@@ -3,7 +3,6 @@ kind: Gateway
 metadata:
   name: staging-gateway
   namespace: staging
-  annotation:
 spec:
   gatewayClassName: eg
   listeners:

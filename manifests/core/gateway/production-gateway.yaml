@@ -3,7 +3,6 @@ kind: Gateway
 metadata:
   name: production-gateway
   namespace: production
-  annotation:
 spec:
   gatewayClassName: eg
   listeners:
