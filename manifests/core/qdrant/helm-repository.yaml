@@ -1,0 +1,17 @@
+apiVersion: source.toolkit.fluxcd.io/v1beta1
+kind: HelmRepository
+metadata:
+  name: qdrant
+  namespace: qdrant-staging
+spec:
+  interval: 30m
+  url: https://qdrant.github.io/qdrant-helm
+---
+apiVersion: source.toolkit.fluxcd.io/v1beta1
+kind: HelmRepository
+metadata:
+  name: qdrant
+  namespace: qdrant-production
+spec:
+  interval: 30m
+  url: https://qdrant.github.io/qdrant-helm

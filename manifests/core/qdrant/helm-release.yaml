@@ -1,0 +1,32 @@
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: qdrant
+  namespace: qdrant-staging
+spec:
+  interval: 5m
+  chart:
+    spec:
+      chart: qdrant
+      version: 'v1.15.4'
+      sourceRef:
+        kind: HelmRepository
+        name: qdrant
+      interval: 1m
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: qdrant
+  namespace: qdrant-production
+spec:
+  interval: 5m
+  chart:
+    spec:
+      chart: qdrant
+      version: 'v1.15.4'
+      sourceRef:
+        kind: HelmRepository
+        name: qdrant
+      interval: 1m
+
