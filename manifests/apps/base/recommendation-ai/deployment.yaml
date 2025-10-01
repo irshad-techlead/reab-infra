@@ -5,7 +5,7 @@ metadata:
   labels:
     app: recommendation-ai
 spec:
-  replicas: 0
+  replicas: 1
   selector:
     matchLabels:
       app: recommendation-ai
@@ -16,7 +16,7 @@ spec:
     spec:
       containers:
         - name: recommendation-ai
-          image: 851725225123.dkr.ecr.me-central-1.amazonaws.com/fc-web-server-6vkqsw-268g0la8:cmg0vgr6509i0rw5firfhyuvw
+          image: 851725225123.dkr.ecr.me-central-1.amazonaws.com/fc-web-server-mtv7sq-1w830n7m:cmg7zrmj201ofcpobsm7hy8af
           resources:
             requests:
               cpu: 1000m
