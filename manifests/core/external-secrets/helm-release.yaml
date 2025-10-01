@@ -13,5 +13,7 @@ spec:
         kind: HelmRepository
         name: external-secrets
         namespace: external-secrets
-  install:
-    createNamespace: true
+  values:
+    serviceAccount:
+      create: false
+      name: external-secrets
