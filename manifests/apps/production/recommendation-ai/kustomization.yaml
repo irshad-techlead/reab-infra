@@ -3,6 +3,7 @@ kind: Kustomization
 resources:
   - ../../base/recommendation-ai
   - httproute.yaml
+  - configmap.yaml
 
 namespace: production
 patches:
