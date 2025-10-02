@@ -3,6 +3,7 @@ kind: Kustomization
 resources:
   - ../../base/frontend
   - httproute.yaml
+  - external-secrets.yaml
 
 namespace: staging
 patches:
