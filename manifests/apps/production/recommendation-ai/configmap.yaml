@@ -4,24 +4,24 @@ metadata:
   name: recommendation-ai-config
   namespace: production
 data:
-  APP_ENV: prod
-  BYTEPLUS_MODE: prod
-  COLLECTION_NAME: ulearna_vectors_video_prod
-  COLLECTION_NAME_SEARCH_ACCOUNT_TR: ulearna_vectors_search_account_keyword_tr_prod_english
-  COLLECTION_NAME_SEARCH_ARTICLES_TR: ulearna_vectors_search_articles_keyword_tr_prod_english
-  COLLECTION_NAME_SEARCH_COURSE_TR: ulearna_vectors_search_course_keyword_tr_prod_english
-  COLLECTION_NAME_SEARCH_TR: ulearna_video_vectors_search_keyword_tr_prod_english
-  DB_NAME: flightcontrol
-  DB_PORT: 3306
-  DEFAULT_WEIGHT: 3
-  DEFAULT_WEIGHT_SCROLL: 15
-  PORT: 8080
-  QDRANT_HOST: 3.28.213.154
-  QDRANT_PORT: 6333
-  RSCORE_CONFIG: ./src/utils/configs/rscore_config.json
-  VECTOR_CONFIG: ./src/utils/configs/vector_config.json
-  VECTOR_CONFIG_SEARCH: ./src/utils/configs/vector_config_search.json
-  VEC_MODEL_NAME: wiki.en.vec
-  VEC_MODEL_PATH: src/model
-  VEC_MODEL_SEARCH: all-minilm-l6-v2
-  VEC_MODEL_SIZE: 300
+  APP_ENV: "prod"
+  BYTEPLUS_MODE: "prod"
+  COLLECTION_NAME: "ulearna_vectors_video_prod"
+  COLLECTION_NAME_SEARCH_ACCOUNT_TR: "ulearna_vectors_search_account_keyword_tr_prod_english"
+  COLLECTION_NAME_SEARCH_ARTICLES_TR: "ulearna_vectors_search_articles_keyword_tr_prod_english"
+  COLLECTION_NAME_SEARCH_COURSE_TR: "ulearna_vectors_search_course_keyword_tr_prod_english"
+  COLLECTION_NAME_SEARCH_TR: "ulearna_video_vectors_search_keyword_tr_prod_english"
+  DB_NAME: "flightcontrol"
+  DB_PORT: "3306"
+  DEFAULT_WEIGHT: "3"
+  DEFAULT_WEIGHT_SCROLL: "15"
+  PORT: "8080"
+  QDRANT_HOST: "3.28.213.154"
+  QDRANT_PORT: "6333"
+  RSCORE_CONFIG: "./src/utils/configs/rscore_config.json"
+  VECTOR_CONFIG: "./src/utils/configs/vector_config.json"
+  VECTOR_CONFIG_SEARCH: "./src/utils/configs/vector_config_search.json"
+  VEC_MODEL_NAME: "wiki.en.vec"
+  VEC_MODEL_PATH: "src/model"
+  VEC_MODEL_SEARCH: "all-minilm-l6-v2"
+  VEC_MODEL_SIZE: "300"
