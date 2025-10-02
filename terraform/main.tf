@@ -39,6 +39,17 @@ module "eks" {
   cluster_endpoint_public_access  = true
   cluster_endpoint_private_access = true
 
+  eks_managed_node_group_defaults = {
+    block_device_mappings = {
+      xvda = {
+        device_name = "/dev/xvda"
+        ebs = {
+          volume_size           = var.node_disk_size
+          delete_on_termination = true
+        }
+      }
+    }
+  }
 
   eks_managed_node_groups = {
     default = {
@@ -47,7 +58,6 @@ module "eks" {
       min_capacity     = var.min_capacity
       instance_types   = var.instance_types
       capacity_type    = var.capacity_type
-      disk_size        = 100
       force_update_version = true
     }
   }

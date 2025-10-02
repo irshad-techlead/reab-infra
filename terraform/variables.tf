@@ -58,6 +58,12 @@ variable "max_capacity" {
   default     = 4
 }
 
+variable "node_disk_size" {
+  description = "Node disk size in Giga bytes"
+  type        = number
+  default     = 120
+}
+
 variable "instance_types" {
   description = "EC2 instance types for worker nodes"
   type        = list(string)
