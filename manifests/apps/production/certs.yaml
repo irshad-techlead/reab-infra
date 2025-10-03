@@ -12,5 +12,5 @@ spec:
     kind: ClusterIssuer
   dnsNames:
   - ai.reab.com
-  - api.reab.com
-  - www.reab.com
+#  - api.reab.com
+#  - www.reab.com
