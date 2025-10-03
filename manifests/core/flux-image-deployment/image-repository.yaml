@@ -1,0 +1,53 @@
+apiVersion: image.toolkit.fluxcd.io/v1beta2
+kind: ImageRepository
+metadata:
+  name: backend-staging-repo
+  namespace: flux-system
+spec:
+  interval: 1m
+  image: 851725225123.dkr.ecr.me-central-1.amazonaws.com/staging/reab-backend
+---
+apiVersion: image.toolkit.fluxcd.io/v1beta2
+kind: ImageRepository
+metadata:
+  name: frontend-staging-repo
+  namespace: flux-system
+spec:
+  interval: 1m
+  image: 851725225123.dkr.ecr.me-central-1.amazonaws.com/staging/reab-frontend
+---
+apiVersion: image.toolkit.fluxcd.io/v1beta2
+kind: ImageRepository
+metadata:
+  name: recommendation-ai-staging-repo
+  namespace: flux-system
+spec:
+  interval: 1m
+  image: 851725225123.dkr.ecr.me-central-1.amazonaws.com/staging/reab-recommendation
+---
+apiVersion: image.toolkit.fluxcd.io/v1beta2
+kind: ImageRepository
+metadata:
+  name: backend-production-repo
+  namespace: flux-system
+spec:
+  interval: 1m
+  image: 851725225123.dkr.ecr.me-central-1.amazonaws.com/production/reab-backend
+---
+apiVersion: image.toolkit.fluxcd.io/v1beta2
+kind: ImageRepository
+metadata:
+  name: frontend-production-repo
+  namespace: flux-system
+spec:
+  interval: 1m
+  image: 851725225123.dkr.ecr.me-central-1.amazonaws.com/production/reab-frontend
+---
+apiVersion: image.toolkit.fluxcd.io/v1beta2
+kind: ImageRepository
+metadata:
+  name: recommendation-ai-production-repo
+  namespace: flux-system
+spec:
+  interval: 1m
+  image: 851725225123.dkr.ecr.me-central-1.amazonaws.com/production/reab-recommendation
