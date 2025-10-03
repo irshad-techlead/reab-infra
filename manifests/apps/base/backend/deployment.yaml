@@ -18,7 +18,7 @@ spec:
     spec:
       containers:
         - name: backend
-          image: 851725225123.dkr.ecr.me-central-1.amazonaws.com/fc-nextjs-app-npry1k-wi420uwu:latest
+          image: backend
           resources:
             requests:
               cpu: "250m"

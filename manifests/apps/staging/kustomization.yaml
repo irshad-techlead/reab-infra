@@ -18,6 +18,6 @@ images:
     newName: 851725225123.dkr.ecr.me-central-1.amazonaws.com/fc-nextjs-app-tpnn5j-4i4c05it
     newTag: cmg0sin1808yz199acv1hcldd
 
-  - name: recommendation
+  - name: recommendation-ai
     newName: 851725225123.dkr.ecr.me-central-1.amazonaws.com/fc-web-server-mtv7sq-1w830n7m
     newTag: cmg7zrmj201ofcpobsm7hy8af

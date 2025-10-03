@@ -18,7 +18,7 @@ spec:
     spec:
       containers:
         - name: frontend
-          image: 851725225123.dkr.ecr.me-central-1.amazonaws.com/fc-nextjs-app-tpnn5j-4i4c05it:cmg0sin1808yz199acv1hcldd
+          image: frontend
           envFrom:
             - secretRef:
                 name: frontend-secrets
