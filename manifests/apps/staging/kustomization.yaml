@@ -4,3 +4,5 @@ resources:
   - backend
   - frontend
   - recommendation-ai
+  - namespace.yaml
+  - certs.yaml

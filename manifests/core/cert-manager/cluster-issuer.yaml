@@ -15,3 +15,6 @@ spec:
           - kind: Gateway
             name: staging-gateway
             namespace: staging
+          - kind: Gateway
+            name: production-gateway
+            namespace: production
