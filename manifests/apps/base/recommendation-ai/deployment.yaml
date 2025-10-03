@@ -22,6 +22,8 @@ spec:
           envFrom:
             - configMapRef:
                 name: recommendation-ai-config
+            - secretRef:
+                name: recommendation-ai-secrets
           resources:
             requests:
               cpu: 250m

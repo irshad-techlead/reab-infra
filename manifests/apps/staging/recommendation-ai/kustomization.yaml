@@ -5,6 +5,7 @@ resources:
   - httproute.yaml
   - configmap.yaml
   - hpa.yaml
+  - external-secrets.yaml
 
 namespace: staging
 patches:
