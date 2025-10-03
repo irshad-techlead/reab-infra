@@ -4,6 +4,7 @@ resources:
   - ../../base/backend
   - httproute.yaml
   - hpa.yaml
+  - external-secrets.yaml
 
 namespace: staging
 patches:

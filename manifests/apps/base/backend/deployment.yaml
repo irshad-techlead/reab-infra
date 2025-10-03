@@ -19,6 +19,9 @@ spec:
       containers:
         - name: backend
           image: backend
+          envFrom:
+            - secretRef:
+                name: backend-secrets
           resources:
             requests:
               cpu: "250m"
