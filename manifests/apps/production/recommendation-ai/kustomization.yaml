@@ -4,6 +4,7 @@ resources:
   - ../../base/recommendation-ai
   - httproute.yaml
   - configmap.yaml
+  - hpa.yaml
 
 namespace: production
 patches:

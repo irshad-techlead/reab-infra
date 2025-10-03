@@ -22,10 +22,10 @@ spec:
           envFrom:
             - configMapRef:
                 name: recommendation-ai-config
-#          resources:
-#            requests:
-#              cpu: 1000m
-#              memory: 4Gi
-#            limits:
-#              cpu: 2000m
-#              memory: 4Gi
+          resources:
+            requests:
+              cpu: 250m
+              memory: 4Gi
+            limits:
+              cpu: 1000m
+              memory: 4Gi

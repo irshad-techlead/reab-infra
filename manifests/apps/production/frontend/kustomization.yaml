@@ -4,6 +4,7 @@ resources:
   - ../../base/frontend
   - httproute.yaml
   - external-secrets.yaml
+  - hpa.yaml
 
 namespace: production
 patches:
