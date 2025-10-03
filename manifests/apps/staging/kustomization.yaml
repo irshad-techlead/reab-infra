@@ -12,7 +12,7 @@ namespace: staging
 images:
   - name: backend
     newName: 851725225123.dkr.ecr.me-central-1.amazonaws.com/fc-nextjs-app-npry1k-wi420uwu
-    newTag: latest
+    newTag: cmg9iiwd603z9ku012sculfnq
 
   - name: frontend
     newName: 851725225123.dkr.ecr.me-central-1.amazonaws.com/fc-nextjs-app-tpnn5j-4i4c05it
