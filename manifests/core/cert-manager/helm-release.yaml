@@ -16,4 +16,4 @@ spec:
   values:
     installCRDs: true
     extraArgs:
-      - --feature-gates=ExperimentalGatewayAPISupport=true
+      - --enable-gateway-api
