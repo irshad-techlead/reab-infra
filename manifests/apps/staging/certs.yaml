@@ -12,5 +12,5 @@ spec:
     kind: ClusterIssuer
   dnsNames:
   - ai.youlearna.com
-#  - api.youlearna.com
+  - api.youlearna.com
 #  - www.youlearna.com
