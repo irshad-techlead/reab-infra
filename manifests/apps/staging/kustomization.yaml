@@ -11,13 +11,13 @@ namespace: staging
 
 images:
   - name: backend
-    newName: 851725225123.dkr.ecr.me-central-1.amazonaws.com/fc-nextjs-app-npry1k-wi420uwu
-    newTag: cmg9iiwd603z9ku012sculfnq
+    newName: 851725225123.dkr.ecr.me-central-1.amazonaws.com/reab-backend
+    newTag: ci-pipeline-e33691039c934435176d3800fddadd278415358f
 
   - name: frontend
     newName: 851725225123.dkr.ecr.me-central-1.amazonaws.com/fc-nextjs-app-tpnn5j-4i4c05it
     newTag: cmg0sin1808yz199acv1hcldd
 
   - name: recommendation-ai
-    newName: 851725225123.dkr.ecr.me-central-1.amazonaws.com/fc-web-server-mtv7sq-1w830n7m
-    newTag: cmg7zrmj201ofcpobsm7hy8af
+    newName: 851725225123.dkr.ecr.me-central-1.amazonaws.com/reab-recommendation
+    newTag: ci-pipelines-78487e2dd6b26cef348cce23d156eb9a69223d8b
