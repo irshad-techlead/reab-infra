@@ -16,4 +16,4 @@ images:
     newTag: cmg0sin1808yz199acv1hcldd
   - name: recommendation-ai
     newName: 851725225123.dkr.ecr.me-central-1.amazonaws.com/reab-recommendation
-    newTag: ci-pipelines-b6119da22868d2667b73e298e8fb92fb47b3a027
+    newTag: dev-843f87f2d74bea7c97b8d7d43fe5f7dccc41c786
