@@ -4,7 +4,7 @@ metadata:
   name: frontend-httproute
 spec:
   hostnames:
-    - "stage.youlearna.com"
+    - "www.youlearna.com"
   parentRefs:
     - name: staging-gateway
       namespace: staging
