@@ -13,7 +13,7 @@ images:
     newTag: staging-29533ef066feec48ba2c22acb084379fd599d4d8
   - name: frontend
     newName: 851725225123.dkr.ecr.me-central-1.amazonaws.com/fc-nextjs-app-tpnn5j-4i4c05it
-    newTag: cmg0sin1808yz199acv1hcldd
+    newTag: latest
   - name: recommendation-ai
     newName: 851725225123.dkr.ecr.me-central-1.amazonaws.com/reab-recommendation
     newTag: dev-bdc5a2e5b3f95cc21ddb12dd09e096f9522257a6
