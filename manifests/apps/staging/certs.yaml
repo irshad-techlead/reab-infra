@@ -13,4 +13,4 @@ spec:
   dnsNames:
   - ai.youlearna.com
   - api.youlearna.com
-#  - www.youlearna.com
+  - www.youlearna.com
