@@ -10,7 +10,7 @@ namespace: production
 images:
   - name: backend
     newName: 851725225123.dkr.ecr.me-central-1.amazonaws.com/reab-backend
-    newTag: ci-pipeline-e33691039c934435176d3800fddadd278415358f
+    newTag: main-78e1795256e80035edd3cf90a55193b942587f68
   - name: frontend
     newName: 851725225123.dkr.ecr.me-central-1.amazonaws.com/fc-nextjs-app-tpnn5j-4i4c05it
     newTag: cmg0sin1808yz199acv1hcldd
