@@ -13,7 +13,7 @@ images:
     newTag: main-78e1795256e80035edd3cf90a55193b942587f68
   - name: frontend
     newName: 851725225123.dkr.ecr.me-central-1.amazonaws.com/fc-nextjs-app-tpnn5j-ux4b059o
-    newTag: cmgakja2i02h6hgu9lnpsqh9t
+    newTag: main-4c95cd9c27feeed9a9f3bd6605b86cdc0039ced0
   - name: recommendation-ai
     newName: 851725225123.dkr.ecr.me-central-1.amazonaws.com/reab-recommendation
     newTag: main-6554e1df22b4a9c7fba83e0a152a5d754bde58d1
