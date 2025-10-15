@@ -19,6 +19,8 @@ spec:
       allowedRoutes:
         kinds:
           - kind: HTTPRoute
+        namespaces:
+          from: All
       tls:
         mode: Terminate
         certificateRefs:
