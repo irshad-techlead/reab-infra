@@ -58,9 +58,6 @@ spec:
             Keep_Log Off
             K8S-Logging.Parser On
             K8S-Logging.Exclude On
-            # Only collect logs from production and staging namespaces
-            Kube_Tag_Prefix kube.var.log.containers.
-            Regex_Parser kube.namespace_name (production|staging)
 
       outputs: |
         [OUTPUT]
