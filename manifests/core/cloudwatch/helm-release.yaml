@@ -58,7 +58,11 @@ spec:
             Keep_Log Off
             K8S-Logging.Parser On
             K8S-Logging.Exclude On
-
+        
+        [FILTER]
+            Name grep
+            Match kube.*
+            Regex kubernetes['namespace_name'] (production|staging)
       outputs: |
         [OUTPUT]
             Name cloudwatch_logs
