@@ -1,0 +1,45 @@
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: fluent-bit-cloudwatch
+  namespace: amazon-cloudwatch
+spec:
+  interval: 10m
+  releaseName: fluent-bit
+  chart:
+    spec:
+      chart: fluent-bit
+      version: "0.53.0"
+      sourceRef:
+        kind: HelmRepository
+        name: amazon-cloudwatch
+        namespace: flux-system
+  install:
+    createNamespace: true
+  values:
+    serviceAccount:
+      annotations:
+        eks.amazonaws.com/role-arn: arn:aws:iam::851725225123:role/EKSFluentBitRole
+    cloudWatch:
+      region: me-central-1
+
+    logs:
+      region: me-central-1
+      groupName: /aws/eks/reab/application
+      streamPrefix: from-flux-
+      autoCreateGroup: true
+
+    extraFilters: |
+      [FILTER]
+          Name modify
+          Match kube.*
+          Add log_group_name /aws/eks/reab/${TAG}
+          Add log_stream_prefix from-fluent-bit-
+
+    resources:
+      limits:
+        cpu: 200m
+        memory: 200Mi
+      requests:
+        cpu: 100m
+        memory: 100Mi
