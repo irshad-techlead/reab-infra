@@ -21,6 +21,10 @@ spec:
           - kind: HTTPRoute
         namespaces:
           from: All
+      tls:
+        mode: Terminate
+        certificateRefs:
+          - name: production-tls
     - name: https
       protocol: HTTPS
       hostname: "reab.com"
