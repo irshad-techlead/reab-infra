@@ -12,9 +12,18 @@ spec:
       allowedRoutes:
         kinds:
           - kind: HTTPRoute
-    - name: https
+    - name: wild-https
       protocol: HTTPS
       hostname: "*.reab.com"
+      port: 443
+      allowedRoutes:
+        kinds:
+          - kind: HTTPRoute
+        namespaces:
+          from: All
+    - name: https
+      protocol: HTTPS
+      hostname: "reab.com"
       port: 443
       allowedRoutes:
         kinds:
