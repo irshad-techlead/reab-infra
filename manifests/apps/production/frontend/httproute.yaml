@@ -7,7 +7,7 @@ spec:
     - "www.reab.com"
   parentRefs:
     - name: production-gateway
-      namespace: staging
+      namespace: production
       kind: Gateway
   rules:
     - matches:
