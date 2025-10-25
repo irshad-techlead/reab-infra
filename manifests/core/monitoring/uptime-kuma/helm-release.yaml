@@ -8,7 +8,7 @@ spec:
   chart:
     spec:
       chart: uptime-kuma
-      version: "*"
+      version: 2.22.0
       sourceRef:
         kind: HelmRepository
         name: uptime-kuma
