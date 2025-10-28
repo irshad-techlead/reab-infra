@@ -12,7 +12,7 @@ spec:
       sourceRef:
         kind: HelmRepository
         name: prometheus-community
-        namespace: flux-system
+        namespace: monitoring
   install:
     createNamespace: true
     remediation:
@@ -26,13 +26,6 @@ spec:
       adminPassword: admin123
       service:
         type: ClusterIP
-      ingress:
-        enabled: true
-        ingressClassName: nginx
-        annotations:
-          nginx.ingress.kubernetes.io/rewrite-target: /
-        hosts:
-          - grafana.local
     prometheus:
       prometheusSpec:
         resources:
