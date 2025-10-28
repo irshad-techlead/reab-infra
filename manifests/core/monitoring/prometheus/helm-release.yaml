@@ -23,7 +23,7 @@ spec:
   values:
     grafana:
       enabled: true
-      adminPassword: admin123
+      adminPassword: BZYq8vd9GGK9F4BlMeGaEgme
       service:
         type: ClusterIP
     prometheus:
