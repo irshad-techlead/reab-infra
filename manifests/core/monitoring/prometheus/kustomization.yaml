@@ -4,3 +4,4 @@ resources:
   - helm-release.yaml
   - helm-repository.yaml
   - httproute.yaml
+  - external-secrets.yaml
