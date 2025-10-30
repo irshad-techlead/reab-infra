@@ -45,6 +45,9 @@ spec:
                 requests:
                   storage: 10Gi
     alertmanager:
+      config:
+        global:
+          slack_api_url: https://hooks.slack.com/services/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
       enabled: true
       alertmanagerSpec:
         storage:
