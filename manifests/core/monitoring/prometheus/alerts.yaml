@@ -43,8 +43,8 @@ spec:
             /
             sum by (namespace, pod) (
               kube_pod_container_resource_limits{resource="cpu"}
-            ) >= 0.1
-          for: 1m
+            ) >= 1
+          for: 5m
           labels:
             severity: warning
           annotations:
