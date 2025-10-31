@@ -5,3 +5,4 @@ resources:
   - helm-repository.yaml
   - httproute.yaml
   - external-secrets.yaml
+  - alerts.yaml
