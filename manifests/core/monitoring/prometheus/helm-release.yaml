@@ -47,7 +47,7 @@ spec:
     alertmanager:
       config:
         global:
-          slack_api_url: https://hooks.slack.com/services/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
+          slack_api_url: https://hooks.slack.com/services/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
         route:
           group_by: [ 'alertname', 'namespace' ]
           group_wait: 30s
