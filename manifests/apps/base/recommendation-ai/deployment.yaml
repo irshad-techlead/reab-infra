@@ -19,15 +19,15 @@ spec:
       containers:
         - name: recommendation-ai
           image: recommendation-ai
-#          readinessProbe:
-#            httpGet:
-#              path: /
-#              port: 8080
-#            initialDelaySeconds: 15
-#            periodSeconds: 10
-#            timeoutSeconds: 4
-#            failureThreshold: 3
-#            successThreshold: 1
+          readinessProbe:
+            httpGet:
+              path: /
+              port: 8080
+            initialDelaySeconds: 15
+            periodSeconds: 60
+            timeoutSeconds: 20
+            failureThreshold: 3
+            successThreshold: 1
           envFrom:
             - configMapRef:
                 name: recommendation-ai-config
