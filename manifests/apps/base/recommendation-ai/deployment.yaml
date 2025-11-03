@@ -24,7 +24,7 @@ spec:
               path: /
               port: 8080
             initialDelaySeconds: 15
-            periodSeconds: 60
+            periodSeconds: 20
             timeoutSeconds: 20
             failureThreshold: 3
             successThreshold: 1
