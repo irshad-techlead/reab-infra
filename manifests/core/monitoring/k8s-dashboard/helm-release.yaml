@@ -1,0 +1,20 @@
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: kubernetes-dashboard
+  namespace: monitoring
+spec:
+  interval: 5m
+  chart:
+    spec:
+      chart: kubernetes-dashboard
+      version: "7.14.0"   # Adjust to latest version
+      sourceRef:
+        kind: HelmRepository
+        name: kubernetes-dashboard
+        namespace: monitoring
+  values:
+    metricsScraper:
+      enabled: true
+    service:
+      type: ClusterIP

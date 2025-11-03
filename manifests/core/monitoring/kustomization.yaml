@@ -4,4 +4,5 @@ namespace: monitoring
 resources:
   - uptime-kuma
   - prometheus
+  - k8s-dashboard
   - namespace.yaml
