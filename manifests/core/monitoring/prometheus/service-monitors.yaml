@@ -1,8 +1,8 @@
 apiVersion: monitoring.coreos.com/v1
 kind: ServiceMonitor
 metadata:
-  name: staging-recommendation-service-monitor
-  namespace: staging
+  name: recommendation-service-monitor
+  namespace: monitoring
   labels:
     release: kube-prometheus-stack
 spec:
@@ -12,27 +12,9 @@ spec:
   namespaceSelector:
     matchNames:
       - staging
-  endpoints:
-    - port: http
-      path: /metrics
-      interval: 15s
-
----
-apiVersion: monitoring.coreos.com/v1
-kind: ServiceMonitor
-metadata:
-  name: production-recommendation-service-monitor
-  namespace: production
-  labels:
-    release: kube-prometheus-stack
-spec:
-  selector:
-    matchLabels:
-      app: recommendation-ai
-  namespaceSelector:
-    matchNames:
       - production
   endpoints:
     - port: http
       path: /metrics
       interval: 15s
+
