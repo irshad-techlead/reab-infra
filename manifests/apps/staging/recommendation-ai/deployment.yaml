@@ -3,3 +3,5 @@ kind: Deployment
 metadata:
   name: recommendation-ai
   namespace: staging
+spec:
+  replicas: 1
