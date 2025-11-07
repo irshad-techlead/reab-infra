@@ -17,7 +17,7 @@ spec:
             value: 0.0.0.0/0
             type: Distinct
         limit:
-          requests: 20
+          requests: 100
           unit: Second
 ---
 apiVersion: gateway.envoyproxy.io/v1alpha1
