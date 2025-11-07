@@ -4,5 +4,4 @@ namespace: monitoring
 resources:
   - uptime-kuma
   - prometheus
-  - loki
   - namespace.yaml
