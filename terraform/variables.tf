@@ -55,7 +55,7 @@ variable "min_capacity" {
 variable "max_capacity" {
   description = "Maximum number of worker nodes"
   type        = number
-  default     = 4
+  default     = 6
 }
 
 variable "node_disk_size" {
