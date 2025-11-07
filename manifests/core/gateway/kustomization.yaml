@@ -4,4 +4,4 @@ resources:
   - gateway-class.yaml
   - gateway-production.yaml
   - gateway-staging.yaml
-#  - policies-production.yaml
+  - policies-production.yaml
