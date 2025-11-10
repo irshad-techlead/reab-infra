@@ -19,6 +19,8 @@ spec:
       enabled: false
     deploymentMode: SingleBinary
     loki:
+      commonConfig:
+        replication_factor: 1
       deploymentMode: SingleBinary
       auth_enabled: false
       schemaConfig:
