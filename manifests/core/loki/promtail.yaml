@@ -1,0 +1,55 @@
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: promtail
+  namespace: loki
+spec:
+  interval: 10m
+  releaseName: promtail
+  chart:
+    spec:
+      chart: promtail
+      version: 6.17.1
+      sourceRef:
+        kind: HelmRepository
+        name: grafana
+        namespace: flux-system
+  values:
+    config:
+      clients:
+        - url: http://loki.loki.svc.cluster.local:3100/loki/api/v1/push
+      positions:
+        filename: /run/promtail/positions.yaml
+      scrape_configs:
+        - job_name: kubernetes-pods
+          kubernetes_sd_configs:
+            - role: pod
+          relabel_configs:
+            # Keep only production and staging namespaces
+            - source_labels: [__meta_kubernetes_namespace]
+              regex: production|staging
+              action: keep
+            # Set labels for Loki
+            - source_labels: [__meta_kubernetes_namespace]
+              target_label: namespace
+            - source_labels: [__meta_kubernetes_pod_name]
+              target_label: pod
+            - source_labels: [__meta_kubernetes_container_name]
+              target_label: container
+            - action: labelmap
+              regex: __meta_kubernetes_label_(.+)
+    daemonset:
+      enabled: true
+      extraVolumeMounts:
+        - name: promtail-positions
+          mountPath: /var/promtail
+      extraVolumes:
+        - name: promtail-positions
+          emptyDir: { }
+      resources:
+        limits:
+          cpu: 200m
+          memory: 200Mi
+        requests:
+          cpu: 100m
+          memory: 100Mi
