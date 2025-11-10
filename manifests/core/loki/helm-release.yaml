@@ -15,6 +15,10 @@ spec:
         name: grafana
         namespace: flux-system
   values:
+    global:
+      extraArgs:
+        - -config.file=/etc/loki/config/config.yaml
+        - -config.expand-env=true
     test:
       enabled: false
     deploymentMode: SingleBinary
@@ -25,7 +29,7 @@ spec:
       auth_enabled: false
       schemaConfig:
         configs:
-          - from: 2024-01-01
+          - from: "2024-01-01"
             store: tsdb
             object_store: filesystem
             schema: v13
