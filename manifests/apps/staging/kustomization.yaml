@@ -4,6 +4,7 @@ resources:
   - backend
   - frontend
   - recommendation-ai
+  - moderation
   - namespace.yaml
   - certs.yaml
 namespace: staging
