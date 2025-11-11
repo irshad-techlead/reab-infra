@@ -1,0 +1,42 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: moderation
+  labels:
+    app: moderation
+  annotations:
+    reloader.stakater.com/auto: "true"
+spec:
+  replicas: 0
+  selector:
+    matchLabels:
+      app: moderation
+  template:
+    metadata:
+      labels:
+        app: moderation
+    spec:
+      containers:
+        - name: moderation
+          image: moderation
+          readinessProbe:
+            httpGet:
+              path: /
+              port: 8080
+            initialDelaySeconds: 15
+            periodSeconds: 20
+            timeoutSeconds: 20
+            failureThreshold: 3
+            successThreshold: 1
+          envFrom:
+            - configMapRef:
+                name: moderation-config
+            - secretRef:
+                name: moderation-secrets
+          resources:
+            requests:
+              cpu: 250m
+              memory: 4Gi
+            limits:
+              cpu: 2000m
+              memory: 4Gi
