@@ -18,15 +18,15 @@ data:
   PORT: "8080"
   # QDRANT_HOST: "qdrant.qdrant-production.svc.cluster.local"
   # QDRANT_PORT: "6333"
-  QDRANT_HOST="https://qdrant.reab.com"
-  QDRANT_PORT=443
-  REDIS_HOST="redis-headless.redis-production.svc.cluster.local"
-  REDIS_PORT=6379
-  max_overflow=100
-  pool_timeout=30
-  pool_recycle=15
-  DEV_MODE=False
-  sentry_dsn_key="https://28b01f23008f5a11ee44605310919ea0@o4510340079026176.ingest.us.sentry.io/4510340178640896"
+  QDRANT_HOST: "https://qdrant.reab.com"
+  QDRANT_PORT: 443
+  REDIS_HOST: "redis-headless.redis-production.svc.cluster.local"
+  REDIS_PORT: 6379
+  max_overflow: 100
+  pool_timeout: 30
+  pool_recycle: 15
+  DEV_MODE: False
+  sentry_dsn_key: "https://28b01f23008f5a11ee44605310919ea0@o4510340079026176.ingest.us.sentry.io/4510340178640896"
   RSCORE_CONFIG: "./src/utils/configs/rscore_config.json"
   VECTOR_CONFIG: "./src/utils/configs/vector_config.json"
   VECTOR_CONFIG_SEARCH: "./src/utils/configs/vector_config_search.json"

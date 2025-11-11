@@ -18,7 +18,7 @@ data:
   PORT: "8080"
   # QDRANT_HOST: "qdrant.qdrant-staging.svc.cluster.local"
   # QDRANT_PORT:6333
-   QDRANT_HOST:"https://qdrant.youlearna.com"
+  QDRANT_HOST: "https://qdrant.youlearna.com"
   QDRANT_PORT: "443"
   RSCORE_CONFIG: "./src/utils/configs/rscore_config.json"
   VECTOR_CONFIG: "./src/utils/configs/vector_config.json"
@@ -27,10 +27,10 @@ data:
   VEC_MODEL_PATH: "/code/src/model"
   VEC_MODEL_SEARCH: "all-minilm-l6-v2"
   VEC_MODEL_SIZE: "384"
-  REDIS_HOST="redis-headless.redis-staging.svc.cluster.local"
-  REDIS_PORT=6379
-  max_overflow=100
-  pool_timeout=30
-  pool_recycle=15
-  DEV_MODE=True
-  sentry_dsn_key=""
+  REDIS_HOST: "redis-headless.redis-staging.svc.cluster.local"
+  REDIS_PORT: 6379
+  max_overflow: 100
+  pool_timeout: 30
+  pool_recycle: 15
+  DEV_MODE: True
+  sentry_dsn_key: ""
