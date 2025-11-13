@@ -25,6 +25,7 @@ metadata:
 spec:
   hosts:
   - reab.com
+  - www.reab.com
   targetPendingRequests: 5
   scaleTargetRef:
     name: frontend
