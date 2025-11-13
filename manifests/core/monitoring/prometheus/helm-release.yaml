@@ -27,6 +27,13 @@ spec:
         existingSecret: grafana-secrets
       service:
         type: ClusterIP
+      persistence:
+        enabled: true
+        type: pvc
+        accessModes:
+          - ReadWriteOnce
+        size: 5Gi
+        storageClassName: gp3-csi
     prometheus:
       prometheusSpec:
         resources:
