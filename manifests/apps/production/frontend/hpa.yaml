@@ -20,12 +20,10 @@
 apiVersion: http.keda.sh/v1alpha1
 kind: HTTPScaledObject
 metadata:
-  name: frontend-http-autoscale
+  name: frontend-http-scaledobject
   namespace: production
 spec:
-  host: reab.com
-  scaleTargetRef:
-    deployment: frontend
-  replicas:
-    min: 2
-    max: 100
+  serviceName: frontend
+  minReplicaCount: 4
+  maxReplicaCount: 100
+  targetPendingRequests: 20

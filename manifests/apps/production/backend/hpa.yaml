@@ -20,12 +20,10 @@
 apiVersion: http.keda.sh/v1alpha1
 kind: HTTPScaledObject
 metadata:
-  name: backend-http-autoscale
+  name: backend-http-scaledobject
   namespace: production
 spec:
-  host: api.reab.com
-  scaleTargetRef:
-    deployment: backend
-  replicas:
-    min: 2
-    max: 100
+  serviceName: backend
+  minReplicaCount: 4
+  maxReplicaCount: 100
+  targetPendingRequests: 20
