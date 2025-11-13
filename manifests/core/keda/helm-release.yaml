@@ -38,8 +38,14 @@ spec:
         namespace: flux-system
   values:
     operator:
-      replicas: 1
+      replicas:
+        min: 1
+        max: 1
     interceptor:
-      replicas: 1
+      replicas:
+        min: 1
+        max: 1
     scaler:
-      replicas: 1
+      replicas:
+        min: 1
+        max: 1
