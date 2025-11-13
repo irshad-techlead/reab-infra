@@ -193,7 +193,7 @@ aws eks update-kubeconfig --region <your-region> --name <your-cluster-name> --pr
 # 1. Export credentials
 export AWS_ACCESS_KEY_ID="AKIA********"
 export AWS_SECRET_ACCESS_KEY="**************"
-export AWS_DEFAULT_REGION="eu-central-1"
+export AWS_DEFAULT_REGION="me-central-1"
 
 # 2. Update kubeconfig
 aws eks update-kubeconfig --region me-central-1 --name reab
@@ -216,7 +216,7 @@ k9s
 
 # Manual Scaling
 
-## To scale a specific workload navigate to its respective HPA and change the minReplicas value
+## To scale a specific workload navigate to its respective HPA and change the spec.replicas.min value
 
 ### Backend location:
 - staging: reab-infra/manifests/apps/staging/backend/hpa.yaml
