@@ -228,7 +228,10 @@ k9s
 
 ### Recommendation Engine location:
 - reab-infra/manifests/apps/staging/recommendation-ai/hpa.yaml
-- reab-infra/manifests/apps/production/recommendation-ai/hpa.yaml
+- reab-infra/manifests/apps/production/recommendation-ai/hpa.yaml 
+
+#### Note: Make sure to commit to the main branch and wait for 5 minutes for the changes to be applied
+
 ---
 
 # Reading Logs
