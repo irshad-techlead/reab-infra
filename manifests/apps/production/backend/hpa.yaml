@@ -17,13 +17,13 @@
 #          type: Utilization
 #          averageUtilization: 90
 ---
-apiVersion: http.keda.sh/v1alpha1
-kind: HTTPScaledObject
-metadata:
-  name: backend-http-scaledobject
-  namespace: production
-spec:
-  serviceName: backend
-  minReplicaCount: 4
-  maxReplicaCount: 100
-  targetPendingRequests: 20
+#apiVersion: http.keda.sh/v1alpha1
+#kind: HTTPScaledObject
+#metadata:
+#  name: backend-http-scaledobject
+#  namespace: production
+#spec:
+#  serviceName: backend
+#  minReplicaCount: 4
+#  maxReplicaCount: 100
+#  targetPendingRequests: 20
