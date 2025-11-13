@@ -1,18 +1,18 @@
-apiVersion: http.keda.sh/v1alpha1
-kind: HTTPScaledObject
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
 metadata:
-  name: backend-http-scaledobject
-  namespace: production
+  name: backend-hpa
 spec:
-  hosts:
-  - api.reab.com
-  targetPendingRequests: 10
   scaleTargetRef:
-    name: backend
-    kind: Deployment
     apiVersion: apps/v1
-    service: backend
-    port: 80
-  replicas:
-    min: 10
-    max: 100
+    kind: Deployment
+    name: backend
+  minReplicas: 10
+  maxReplicas: 100
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 90

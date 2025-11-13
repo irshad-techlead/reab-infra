@@ -1,19 +1,18 @@
-apiVersion: http.keda.sh/v1alpha1
-kind: HTTPScaledObject
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
 metadata:
-  name: frontend-http-scaledobject
-  namespace: production
+  name: frontend-hpa
 spec:
-  hosts:
-  - reab.com
-  - www.reab.com
-  targetPendingRequests: 20
   scaleTargetRef:
-    name: frontend
-    kind: Deployment
     apiVersion: apps/v1
-    service: frontend
-    port: 80
-  replicas:
-    min: 10
-    max: 100
+    kind: Deployment
+    name: frontend
+  minReplicas: 5
+  maxReplicas: 100
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 90
