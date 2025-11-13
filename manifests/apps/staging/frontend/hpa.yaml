@@ -1,18 +1,19 @@
-apiVersion: autoscaling/v2
-kind: HorizontalPodAutoscaler
+apiVersion: http.keda.sh/v1alpha1
+kind: HTTPScaledObject
 metadata:
-  name: frontend-hpa
+  name: frontend-http-scaledobject
+  namespace: staging
 spec:
+  hosts:
+  - youlearna.com
+  - www.youlearna.com
+  targetPendingRequests: 20
   scaleTargetRef:
-    apiVersion: apps/v1
-    kind: Deployment
     name: frontend
-  minReplicas: 2
-  maxReplicas: 3
-  metrics:
-    - type: Resource
-      resource:
-        name: cpu
-        target:
-          type: Utilization
-          averageUtilization: 70
+    kind: Deployment
+    apiVersion: apps/v1
+    service: frontend
+    port: 80
+  replicas:
+    min: 2
+    max: 3
