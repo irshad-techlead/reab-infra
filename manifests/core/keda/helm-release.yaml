@@ -1,0 +1,45 @@
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: keda
+  namespace: keda
+spec:
+  interval: 5m
+  chart:
+    spec:
+      chart: keda
+      version: "2.14.0"
+      sourceRef:
+        kind: HelmRepository
+        name: kedacore
+        namespace: flux-system
+  install:
+    createNamespace: true
+    remediation:
+      retries: 3
+  upgrade:
+    remediation:
+      retries: 3
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: keda-http-add-on
+  namespace: keda
+spec:
+  interval: 5m
+  chart:
+    spec:
+      chart: http-add-on
+      version: "0.6.0"
+      sourceRef:
+        kind: HelmRepository
+        name: kedacore
+        namespace: flux-system
+  values:
+    operator:
+      replicas: 1
+    interceptor:
+      replicas: 1
+    scaler:
+      replicas: 1

@@ -3,3 +3,5 @@ kind: Service
 metadata:
   name: backend
   namespace: production
+  annotations:
+    autoscaling.keda.sh/behavior: "scale"
