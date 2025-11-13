@@ -14,5 +14,5 @@ spec:
     service: backend
     port: 80
   replicas:
-    min: 4
+    min: 10
     max: 100
