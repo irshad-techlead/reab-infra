@@ -19,4 +19,4 @@ images:
     newTag: main-c368fc79a5dd7a35a61ab07fd333e4f5b3e33c56
   - name: moderation
     newName: 851725225123.dkr.ecr.me-central-1.amazonaws.com/reab-moderation
-    newTag: main-9d099b71bbd7fd93989b50edde0905d13e2a8f58
+    newTag: main-604da148ce252bc4f70d8ede6f1a45c1e45ca8a1
