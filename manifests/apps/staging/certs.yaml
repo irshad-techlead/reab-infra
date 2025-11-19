@@ -11,9 +11,5 @@ spec:
     name: letsencrypt-production
     kind: ClusterIssuer
   dnsNames:
-  - ai.youlearna.com
-  - api.youlearna.com
-  - www.youlearna.com
-  - qdrant.youlearna.com
-  - youlearna.com
-  - moderation.youlearna.com
+  - "*.youlearna.com"
+  - "youlearna.com"

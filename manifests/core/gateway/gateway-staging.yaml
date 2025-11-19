@@ -14,20 +14,6 @@ spec:
           - kind: HTTPRoute
     - name: wild-https
       protocol: HTTPS
-      hostname: "*.youlearna.com"
-      port: 443
-      allowedRoutes:
-        kinds:
-          - kind: HTTPRoute
-        namespaces:
-          from: All
-      tls:
-        mode: Terminate
-        certificateRefs:
-          - name: staging-tls
-    - name: https
-      protocol: HTTPS
-      hostname: "youlearna.com"
       port: 443
       allowedRoutes:
         kinds:
