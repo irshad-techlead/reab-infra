@@ -11,10 +11,10 @@ spec:
     name: letsencrypt-production
     kind: ClusterIssuer
   dnsNames:
+  - reab.com
   - ai.reab.com
   - qdrant.reab.com
   - api.reab.com
   - www.reab.com
-  - reab.com
   - uptime.reab.com
   - monitoring.reab.com
