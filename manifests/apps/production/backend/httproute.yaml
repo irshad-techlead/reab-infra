@@ -17,3 +17,6 @@ spec:
       backendRefs:
         - name: backend
           port: 80
+      timeouts:
+        request: 300s
+        backendRequest: 300s
