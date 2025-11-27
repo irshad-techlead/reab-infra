@@ -10,13 +10,13 @@ namespace: production
 images:
   - name: backend
     newName: 851725225123.dkr.ecr.me-central-1.amazonaws.com/reab-backend
-    newTag: main-e202973748b8c65537947ad5d229627fdf8d437a
+    newTag: main-b7915518d77bbd4a554cee62f536302e17d2466b
   - name: frontend
     newName: 851725225123.dkr.ecr.me-central-1.amazonaws.com/reab-frontend
-    newTag: main-4089cfd3b9a671d2ff92ef3e6d4169ca64337dbe
+    newTag: main-654fcfd09fd2f0c8dad83e1305e7e2e5f9866d57
   - name: recommendation-ai
     newName: 851725225123.dkr.ecr.me-central-1.amazonaws.com/reab-recommendation
     newTag: main-c368fc79a5dd7a35a61ab07fd333e4f5b3e33c56
   - name: moderation
     newName: 851725225123.dkr.ecr.me-central-1.amazonaws.com/reab-moderation
-    newTag: main-c51d4066dd589cd23bfba8166bed0fa5cce2b14a
+    newTag: main-ccf7d0f376ce857ffec88deb83c3dadc5876791f
