@@ -27,7 +27,7 @@ data:
   VEC_MODEL_SIZE: "384"
   REDIS_HOST: "redis-headless.redis-staging.svc.cluster.local"
   REDIS_PORT: "6379"
-  max_overflow: "50"
+  max_overflow: "10"
   pool_size: "20"
   pool_timeout: "30"
   pool_recycle: "15"
