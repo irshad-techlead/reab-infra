@@ -27,8 +27,8 @@ data:
   VEC_MODEL_SIZE: "384"
   REDIS_HOST: "redis-headless.redis-staging.svc.cluster.local"
   REDIS_PORT: "6379"
-  max_overflow: "100"
-  pool_size: "50"
+  max_overflow: "50"
+  pool_size: "20"
   pool_timeout: "30"
   pool_recycle: "15"
   DEV_MODE: "True"
@@ -40,4 +40,3 @@ data:
   max_global_videos_cache_size: "500"
   max_trending_videos_cache_size: "500"
   max_unified_videos_cache_size: "500"
-  
