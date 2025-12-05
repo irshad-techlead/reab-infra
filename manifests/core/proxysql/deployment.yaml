@@ -1,0 +1,150 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: proxysql
+  namespace: proxysql-staging
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: proxysql
+  template:
+    metadata:
+      labels:
+        app: proxysql
+    spec:
+      containers:
+      - name: proxysql
+        image: proxysql/proxysql:2.5.5
+        env:
+          - name: DB_HOST
+            valueFrom:
+              secretKeyRef:
+                name: proxysql-db-secret
+                key: DB_HOST
+          - name: DB_USER
+            valueFrom:
+              secretKeyRef:
+                name: proxysql-db-secret
+                key: DB_USER
+          - name: DB_PASSWORD
+            valueFrom:
+              secretKeyRef:
+                name: proxysql-db-secret
+                key: DB_PASSWORD
+        command: [ "/bin/sh", "-c" ]
+        args:
+          - |
+            # generate proxysql.cnf dynamically using env vars
+            cat <<EOF > /etc/proxysql.cnf
+            datadir="/var/lib/proxysql"
+            admin_variables=
+            {
+                admin_credentials="admin:admin"
+                mysql_ifaces="0.0.0.0:6032"
+            }
+            mysql_variables =
+            {
+              threads=4
+              max_connections=2048
+              monitor_username="$DB_USER"
+              monitor_password="$DB_PASSWORD"
+            }
+            mysql_servers =
+            (
+              {
+                address = "$DB_HOST"
+                port = 3306
+                hostgroup_id = 0
+              }
+            )
+            mysql_users =
+            (
+              { 
+                username="$DB_USER"
+                password="$DB_PASSWORD"
+                default_hostgroup=0
+                transaction_persistent = 1
+              }
+            )
+            EOF
+            proxysql -f -c /etc/proxysql.cnf
+        ports:
+        - containerPort: 6033   # MariaDB proxy port
+        - containerPort: 6032   # Admin
+
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: proxysql
+  namespace: proxysql-production
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: proxysql
+  template:
+    metadata:
+      labels:
+        app: proxysql
+    spec:
+      containers:
+      - name: proxysql
+        image: proxysql/proxysql:2.5.5
+        env:
+          - name: DB_HOST
+            valueFrom:
+              secretKeyRef:
+                name: proxysql-db-secret
+                key: DB_HOST
+          - name: DB_USER
+            valueFrom:
+              secretKeyRef:
+                name: proxysql-db-secret
+                key: DB_USER
+          - name: DB_PASSWORD
+            valueFrom:
+              secretKeyRef:
+                name: proxysql-db-secret
+                key: DB_PASSWORD
+        command: [ "/bin/sh", "-c" ]
+        args:
+          - |
+            # generate proxysql.cnf dynamically using env vars
+            cat <<EOF > /etc/proxysql.cnf
+            datadir="/var/lib/proxysql"
+            admin_variables=
+            {
+                admin_credentials="admin:admin"
+                mysql_ifaces="0.0.0.0:6032"
+            }
+            mysql_variables =
+            {
+              threads=4
+              max_connections=2048
+              monitor_username="$DB_USER"
+              monitor_password="$DB_PASSWORD"
+            }
+            mysql_servers =
+            (
+              {
+                address = "$DB_HOST"
+                port = 3306
+                hostgroup_id = 0
+              }
+            )
+            mysql_users =
+            (
+              { 
+                username="$DB_USER"
+                password="$DB_PASSWORD"
+                default_hostgroup=0
+                transaction_persistent = 1
+              }
+            )
+            EOF
+            proxysql -f -c /etc/proxysql.cnf
+        ports:
+        - containerPort: 6033   # MariaDB proxy port
+        - containerPort: 6032   # Admin

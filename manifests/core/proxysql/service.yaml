@@ -1,0 +1,33 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: proxysql
+  namespace: proxysql-staging
+spec:
+  type: ClusterIP
+  selector:
+    app: proxysql
+  ports:
+  - name: mariadb
+    port: 6033
+    targetPort: 6033
+  - name: admin
+    port: 6032
+    targetPort: 6032
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: proxysql
+  namespace: proxysql-production
+spec:
+  type: ClusterIP
+  selector:
+    app: proxysql
+  ports:
+  - name: mariadb
+    port: 6033
+    targetPort: 6033
+  - name: admin
+    port: 6032
+    targetPort: 6032
