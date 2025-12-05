@@ -20,7 +20,7 @@ spec:
     apiVersion: apps/v1
     kind: Deployment
     name: backend
-  minReplicas: 10
+  minReplicas: 5
   maxReplicas: 100
   metrics:
     - type: Resource
