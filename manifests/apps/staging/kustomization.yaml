@@ -3,6 +3,7 @@ kind: Kustomization
 resources:
   - backend
   - frontend
+  - topup
   - recommendation-ai
   - namespace.yaml
   - certs.yaml
@@ -17,6 +18,6 @@ images:
   - name: recommendation-ai
     newName: 851725225123.dkr.ecr.me-central-1.amazonaws.com/reab-recommendation
     newTag: dev-958835e695402bf98364fde0f6d70c9179f83228
-  - name: moderation
-    newName: 851725225123.dkr.ecr.me-central-1.amazonaws.com/reab-moderation
+  - name: topup
+    newName: 851725225123.dkr.ecr.me-central-1.amazonaws.com/reab-topup
     newTag: dev-528ccc4bd061978cab0443a6fa1a17b0e0da7e11

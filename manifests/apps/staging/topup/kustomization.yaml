@@ -1,0 +1,17 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../../base/topup
+  - external-secrets.yaml
+  - hpa.yaml
+
+namespace: staging
+patches:
+  - path: deployment.yaml
+    target:
+      kind: Deployment
+      name: topup
+  - path: service.yaml
+    target:
+      kind: Service
+      name: topup

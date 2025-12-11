@@ -1,0 +1,31 @@
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: topup-hpa
+spec:
+  behavior:
+    scaleDown:
+      stabilizationWindowSeconds: 300   # wait 5 minutes before scaling down again
+      policies:
+        - type: Percent
+          value: 10
+          periodSeconds: 60             # maximum 10% reduction per minute
+    scaleUp:
+      stabilizationWindowSeconds: 0
+      policies:
+        - type: Percent
+          value: 100
+          periodSeconds: 30
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: topup
+  minReplicas: 1
+  maxReplicas: 3
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 70

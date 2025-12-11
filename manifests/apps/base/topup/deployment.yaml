@@ -1,0 +1,31 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: topup
+  labels:
+    app: topup
+  annotations:
+    reloader.stakater.com/auto: "true"
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: topup
+  template:
+    metadata:
+      labels:
+        app: topup
+    spec:
+      containers:
+        - name: topup
+          image: topup
+          envFrom:
+            - secretRef:
+                name: topup-secrets
+          resources:
+            requests:
+              cpu: "200m"
+              memory: "1Gi"
+            limits:
+              cpu: "500m"
+              memory: "1Gi"
