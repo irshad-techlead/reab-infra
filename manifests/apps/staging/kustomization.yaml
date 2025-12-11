@@ -14,10 +14,10 @@ images:
     newTag: staging-f3ba10c1510bb8bfd2e72417963013d8f0ede502
   - name: frontend
     newName: 851725225123.dkr.ecr.me-central-1.amazonaws.com/reab-frontend
-    newTag: dev-7ef815cfc119f81bc61ff60639b35aa4be690de7
+    newTag: dev-0191a0b9cb8ee74978cf9fa2e927140c67c68508
   - name: recommendation-ai
     newName: 851725225123.dkr.ecr.me-central-1.amazonaws.com/reab-recommendation
     newTag: dev-8c27f26ded176124e0adc306ff449199b6c5f8c9
   - name: topup
     newName: 851725225123.dkr.ecr.me-central-1.amazonaws.com/reab-topup
-    newTag: dev-0726f9a27c70a2e4027c39de5d360d4598cbb4b9
+    newTag: dev-b64d9a6d8a90529bb132d4f9d126f8505cb97f80
