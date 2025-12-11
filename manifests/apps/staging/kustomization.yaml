@@ -3,7 +3,6 @@ kind: Kustomization
 resources:
   - backend
   - frontend
-#  - topup
   - recommendation-ai
   - namespace.yaml
   - certs.yaml
@@ -20,4 +19,4 @@ images:
     newTag: dev-8c27f26ded176124e0adc306ff449199b6c5f8c9
   - name: topup
     newName: 851725225123.dkr.ecr.me-central-1.amazonaws.com/reab-topup
-    newTag: dev-528ccc4bd061978cab0443a6fa1a17b0e0da7e11
+    newTag: dev-0726f9a27c70a2e4027c39de5d360d4598cbb4b9
