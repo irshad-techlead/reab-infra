@@ -4,6 +4,7 @@ resources:
   - ../../base/topup
   - external-secrets.yaml
   - hpa.yaml
+  - httproute.yaml
 
 namespace: staging
 patches:
