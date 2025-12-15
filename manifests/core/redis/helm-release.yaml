@@ -34,6 +34,6 @@ spec:
         name: bitnami
         namespace: flux-system
   values:
-    architecture: standalone
+    architecture: replication
     auth:
       enabled: false
