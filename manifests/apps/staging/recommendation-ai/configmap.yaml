@@ -37,7 +37,7 @@ data:
   bs_account: "512"
   bs_article: "128"
   bs_search: "128"
-  max_global_videos_cache_size: "00"
+  max_global_videos_cache_size: "500"
   max_trending_videos_cache_size: "500"
   max_unified_videos_cache_size: "500"
   "global_recommendation_cache_interval_hr": "6"
