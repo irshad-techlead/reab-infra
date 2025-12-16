@@ -37,10 +37,11 @@ spec:
     architecture: standalone
     auth:
       enabled: false
-    resources:
-      requests:
-        cpu: 100m
-        memory: 100Mi
-      limits:
-        cpu: 1
-        memory: 3Gi
+    master:
+      resources:
+        requests:
+          cpu: 100m
+          memory: 100Mi
+        limits:
+          cpu: 1
+          memory: 3Gi
