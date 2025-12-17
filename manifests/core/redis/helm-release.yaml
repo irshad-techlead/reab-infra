@@ -17,6 +17,15 @@ spec:
     architecture: standalone
     auth:
       enabled: false
+    master:
+      resources:
+        requests:
+          cpu: 100m
+          memory: 100Mi
+        limits:
+          cpu: 1
+          memory: 3Gi
+
 ---
 apiVersion: helm.toolkit.fluxcd.io/v2
 kind: HelmRelease
