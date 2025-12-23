@@ -25,7 +25,7 @@ data:
   pool_timeout: "30"
   pool_recycle: "1800"
   DEV_MODE: "False"
-  sentry_dsn_key: "https://28b01f23008f5a11ee44605310919ea0@o4510340079026176.ingest.us.sentry.io/4510340178640896"
+  SENTRY_DSN_KEY: "https://28b01f23008f5a11ee44605310919ea0@o4510340079026176.ingest.us.sentry.io/4510340178640896"
   RSCORE_CONFIG: "./src/utils/configs/rscore_config.json"
   VECTOR_CONFIG: "./src/utils/configs/vector_config.json"
   VECTOR_CONFIG_SEARCH: "./src/utils/configs/vector_config_search.json"
