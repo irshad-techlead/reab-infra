@@ -32,7 +32,7 @@ data:
   pool_timeout: "30"
   pool_recycle: "1800"
   DEV_MODE: "True"
-  sentry_dsn_key: ""
+  SENTRY_DSN_KEY: ""
   bs_course: "128"
   bs_article: "128"
   bs_account: "200"
