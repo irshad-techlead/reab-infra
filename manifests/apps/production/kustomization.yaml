@@ -4,6 +4,7 @@ resources:
   - backend
   - frontend
   - recommendation-ai
+  - topup
   - certs.yaml
   - namespace.yaml
 namespace: production
