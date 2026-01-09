@@ -47,6 +47,9 @@ spec:
     auth:
       enabled: false
     master:
+      extraFlags:
+        - "--maxmemory 2048mb"
+        - "--maxmemory-policy allkeys-lru"
       resources:
         requests:
           cpu: 100m
