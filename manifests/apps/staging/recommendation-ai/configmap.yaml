@@ -45,6 +45,7 @@ data:
   "heavy_cache_update_interval_min": "45"
   "db_stale_session_cleanup_interval_hr": "1"
   "execute_boot_queries_interval_days": "3"
+  "execute_boot_queries_interval_hr": "6"
   "flush_non_logged_in_session_data_table_interval_min": "15"
   "Update_trending_table_interval_min": "30"
   "refresh_user_embeddings_interval_hr": "6"
