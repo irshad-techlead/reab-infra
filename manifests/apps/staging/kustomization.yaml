@@ -17,7 +17,7 @@ images:
     newTag: dev-e0261fda06103c2163cf7594bdcf058047876526
   - name: recommendation-ai
     newName: 851725225123.dkr.ecr.me-central-1.amazonaws.com/reab-recommendation
-    newTag: dev-b497e43c2905f8a6f08cecd6fd87f2c2e6030c2c
+    newTag: dev-2bef0c49b8c74f74f6ed9048a791fa14fbc73a48
   - name: topup
     newName: 851725225123.dkr.ecr.me-central-1.amazonaws.com/reab-topup
     newTag: dev-d4a4bdedf760013588491023f8d156428c61678e
