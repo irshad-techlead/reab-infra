@@ -11,13 +11,13 @@ namespace: staging
 images:
   - name: backend
     newName: 851725225123.dkr.ecr.me-central-1.amazonaws.com/reab-backend
-    newTag: staging-63086b13e808f9a7e1f1193f8553c5f53a6e7a1d
+    newTag: staging-a9c80b4db53b4481112fa06b0627d16303af9234
   - name: frontend
     newName: 851725225123.dkr.ecr.me-central-1.amazonaws.com/reab-frontend
-    newTag: dev-11137267f4208809280475fca0a91dd755880176
+    newTag: dev-e0261fda06103c2163cf7594bdcf058047876526
   - name: recommendation-ai
     newName: 851725225123.dkr.ecr.me-central-1.amazonaws.com/reab-recommendation
-    newTag: dev-08abe6e73e91f8de28f808a785e3bf023a26e83a
+    newTag: dev-52c6291aec8424726a459f594feb6addd2cec988
   - name: topup
     newName: 851725225123.dkr.ecr.me-central-1.amazonaws.com/reab-topup
-    newTag: dev-579834ce634aa50e173a9df14a5a2c5a93cf12c9
+    newTag: dev-768f82560a442487e7d0ccff5913102ddb235b39
