@@ -9,9 +9,4 @@ spec:
   chartRef:
     kind: OCIRepository
     name: envoy-gateway
-  values:
-    metrics:
-      enabled: true
-      serviceMonitor:
-        enabled: true
-        namespace: monitoring
+
