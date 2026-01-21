@@ -20,4 +20,4 @@ images:
     newTag: dev-52c6291aec8424726a459f594feb6addd2cec988
   - name: topup
     newName: 851725225123.dkr.ecr.me-central-1.amazonaws.com/reab-topup
-    newTag: dev-768f82560a442487e7d0ccff5913102ddb235b39
+    newTag: dev-4923998e08b3ce8e6e066fdf636411ee7a840f25
