@@ -51,7 +51,7 @@ spec:
       - envoy
   selector:
     matchLabels:
-      app.kubernetes.io/component: proxy
+      app: envoy-proxy
   endpoints:
   - port: metrics
     path: /stats/prometheus
