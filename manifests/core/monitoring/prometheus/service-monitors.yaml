@@ -32,7 +32,7 @@ spec:
   namespaceSelector:
     matchNames:
       - staging
-#      - production
+      - production
   endpoints:
     - port: http
       path: /metrics
