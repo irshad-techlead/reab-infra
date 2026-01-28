@@ -14,7 +14,7 @@ images:
     newTag: staging-bae5729f0ce9f37447b73cbafc067a2a4c3f8190
   - name: frontend
     newName: 851725225123.dkr.ecr.me-central-1.amazonaws.com/reab-frontend
-    newTag: dev-02e83745b7c86becd4e3f728e712c03e2ff8e3d0
+    newTag: dev-1ad82f864b7b2cb2973280cd4f6445120bd67640
   - name: recommendation-ai
     newName: 851725225123.dkr.ecr.me-central-1.amazonaws.com/reab-recommendation
     newTag: dev-003af9cff165132af7d2479e37603d832bd203c1
