@@ -8,15 +8,14 @@ spec:
     name: backend
   minReplicaCount: 1
   maxReplicaCount: 2
-  pollingInterval: 15        # seconds
-  cooldownPeriod: 60         # seconds
-
+  pollingInterval: 15
+  cooldownPeriod: 60
   triggers:
     - type: prometheus
       metadata:
         serverAddress: http://kube-prometheus-stack-prometheus.monitoring.svc.cluster.local:9090
         metricName: backend_requests_per_second
-        threshold: "30"
+        threshold: "10"
         query: |
           sum(
             rate(ulearna_http_requests_total{job="backend",namespace="staging"}[1m])

@@ -1,31 +1,22 @@
-apiVersion: autoscaling/v2
-kind: HorizontalPodAutoscaler
+apiVersion: keda.sh/v1alpha1
+kind: ScaledObject
 metadata:
-  name: backend-hpa
+  name: backend-scaledobject
+  namespace: production
 spec:
-  behavior:
-    scaleDown:
-      stabilizationWindowSeconds: 300   # wait 5 minutes before scaling down again
-      policies:
-        - type: Percent
-          value: 10
-          periodSeconds: 60             # maximum 10% reduction per minute
-    scaleUp:
-      stabilizationWindowSeconds: 0
-      policies:
-        - type: Percent
-          value: 100
-          periodSeconds: 30
   scaleTargetRef:
-    apiVersion: apps/v1
-    kind: Deployment
     name: backend
-  minReplicas: 3
-  maxReplicas: 100
-  metrics:
-    - type: Resource
-      resource:
-        name: cpu
-        target:
-          type: Utilization
-          averageUtilization: 70
+  minReplicaCount: 3
+  maxReplicaCount: 100
+  pollingInterval: 15
+  cooldownPeriod: 60
+  triggers:
+    - type: prometheus
+      metadata:
+        serverAddress: http://kube-prometheus-stack-prometheus.monitoring.svc.cluster.local:9090
+        metricName: backend_requests_per_second
+        threshold: "10"
+        query: |
+          sum(
+            rate(ulearna_http_requests_total{job="backend",namespace="production"}[1m])
+          )
