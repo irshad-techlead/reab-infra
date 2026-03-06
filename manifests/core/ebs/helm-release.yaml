@@ -17,7 +17,7 @@ spec:
     createNamespace: true
   values:
     controller:
-      region: me-central-1
+      region: eu-west-1
       serviceAccount:
         create: true
         name: ebs-csi-controller-sa

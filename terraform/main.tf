@@ -1,3 +1,7 @@
+provider "aws" {
+  region = "eu-west-1"
+}
+
 terraform {
   required_version = ">= 1.5.7"
 
@@ -8,7 +12,6 @@ terraform {
     }
   }
 }
-
 
 module "vpc" {
   source  = "terraform-aws-modules/vpc/aws"

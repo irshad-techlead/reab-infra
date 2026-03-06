@@ -1,7 +1,7 @@
 variable "region" {
   description = "AWS region to deploy the infrastructure"
   type        = string
-  default     = "me-central-1"
+  default     = "eu-west-1"
 }
 
 variable "vpc_cidr" {
@@ -13,7 +13,7 @@ variable "vpc_cidr" {
 variable "azs" {
   description = "Availability Zones to use"
   type        = list(string)
-  default     = ["me-central-1a", "me-central-1b", "me-central-1c"]
+  default     = ["eu-west-1a", "eu-west-1b", "eu-west-1c"]
 }
 
 variable "private_subnets" {
@@ -37,7 +37,7 @@ variable "cluster_name" {
 variable "cluster_version" {
   description = "Kubernetes version for the EKS cluster"
   type        = string
-  default     = "1.32"
+  default     = "1.35"
 }
 
 variable "desired_capacity" {
@@ -55,7 +55,7 @@ variable "min_capacity" {
 variable "max_capacity" {
   description = "Maximum number of worker nodes"
   type        = number
-  default     = 6
+  default     = 9
 }
 
 variable "node_disk_size" {
