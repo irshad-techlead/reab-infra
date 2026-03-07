@@ -16,7 +16,7 @@ spec:
   values:
     autoDiscovery:
       clusterName: "reab"
-    awsRegion: "me-central-1"
+    awsRegion: "eu-west-1"
     rbac:
       serviceAccount:
         create: true
