@@ -17,6 +17,3 @@ spec:
       backendRefs:
         - name: recommendation-ai
           port: 80
-      timeouts:
-        request: 300s
-        backendRequest: 300s

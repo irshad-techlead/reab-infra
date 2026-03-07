@@ -17,6 +17,4 @@ spec:
       backendRefs:
         - name: topup
           port: 80
-      timeouts:
-        request: 300s
-        backendRequest: 300s
+
