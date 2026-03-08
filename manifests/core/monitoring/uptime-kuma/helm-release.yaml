@@ -12,7 +12,7 @@ spec:
       sourceRef:
         kind: HelmRepository
         name: uptime-kuma
-        namespace: flux-system
+        namespace: monitoring
   install:
     createNamespace: true
   values:
