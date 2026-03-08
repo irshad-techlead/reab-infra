@@ -3,3 +3,10 @@ kind: Service
 metadata:
   name: listmonk
   namespace: listmonk
+spec:
+  selector:
+    app: listmonk
+  ports:
+    - name: http
+      port: 80
+      targetPort: 9000

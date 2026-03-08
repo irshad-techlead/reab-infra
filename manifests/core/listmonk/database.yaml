@@ -1,0 +1,64 @@
+apiVersion: source.toolkit.fluxcd.io/v1beta2
+kind: OCIRepository
+metadata:
+  name: bitnami
+  namespace: listmonk
+spec:
+  interval: 1h
+  url: oci://registry-1.docker.io/bitnamicharts/postgresql
+  ref:
+    tag: 18.5.5
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: listmonk-postgresql
+  namespace: listmonk
+spec:
+  interval: 10m
+  chartRef:
+    kind: OCIRepository
+    name: bitnami
+    namespace: listmonk
+  values:
+    auth:
+      username: listmonk
+      password: listmonkpassword
+      database: listmonk
+    primary:
+      persistence:
+        enabled: true
+        size: 10Gi
+      resources:
+        requests:
+          cpu: 100m
+          memory: 256Mi
+        limits:
+          memory: 512Mi
+    architecture: standalone
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: listmonk-init
+  namespace: listmonk
+spec:
+  backoffLimit: 3
+  template:
+    spec:
+      restartPolicy: OnFailure
+      containers:
+        - name: listmonk-init
+          image: listmonk/listmonk:latest
+          command: ["./listmonk", "--install", "--yes"]
+          env:
+            - name: LISTMONK_db__host
+              value: "listmonk-postgresql"
+            - name: LISTMONK_db__port
+              value: "5432"
+            - name: LISTMONK_db__database
+              value: "listmonk"
+            - name: LISTMONK_db__user
+              value: "listmonk"
+            - name: LISTMONK_db__password
+              value: "listmonkpassword"
