@@ -15,5 +15,5 @@ spec:
       interval: 1m
   values:
     installCRDs: true
-    config:
-      enableGatewayAPI: true
+    extraArgs:
+      - --enable-gateway-api
