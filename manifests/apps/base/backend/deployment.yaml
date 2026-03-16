@@ -22,6 +22,13 @@ spec:
           envFrom:
             - secretRef:
                 name: backend-secrets
+          livenessProbe:
+            httpGet:
+              path: /health
+            initialDelaySeconds: 30
+            periodSeconds: 10
+            timeoutSeconds: 3
+            failureThreshold: 3
           resources:
             requests:
               cpu: "250m"
