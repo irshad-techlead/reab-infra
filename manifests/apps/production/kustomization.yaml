@@ -14,7 +14,7 @@ images:
     newTag: main-ab150ef7c176ca99d2069e9f0c60fc741ef97343
   - name: frontend
     newName: 851725225123.dkr.ecr.eu-west-1.amazonaws.com/reab-frontend
-    newTag: main-67c4a4328d06d791b68d79194ff6602d621dda28
+    newTag: main-b3eea9a46c0c6b0951d4011c895e6c50e9e2578a
   - name: recommendation-ai
     newName: 851725225123.dkr.ecr.eu-west-1.amazonaws.com/reab-recommendation
     newTag: main-635c49d827f94101694ffd95c0de61a1a1c3b97e
