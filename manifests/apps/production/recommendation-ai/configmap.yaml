@@ -6,7 +6,8 @@ metadata:
 data:
   APP_ENV: "prod"
   BYTEPLUS_MODE: "prod"
-  COLLECTION_NAME: "ulearna_vectors_video_prod"
+  # COLLECTION_NAME: "ulearna_vectors_video_prod"
+   COLLECTION_NAME: "ulearna_video_vectors_search_keyword_tr_prod_english"
   COLLECTION_NAME_SEARCH_ACCOUNT_TR: "ulearna_vectors_search_account_keyword_tr_prod_english"
   COLLECTION_NAME_SEARCH_ARTICLES_TR: "ulearna_vectors_search_articles_keyword_tr_prod_english"
   COLLECTION_NAME_SEARCH_COURSE_TR: "ulearna_vectors_search_course_keyword_tr_prod_english"
@@ -50,6 +51,6 @@ data:
   "Update_trending_table_interval_min": "30"
   "refresh_user_embeddings_interval_hr": "6"
   "remove_stale_user_embeddings_interval_days": "30"
-  "max_age_days_for_stale_user": "90"
+  "max_age_days_for_stale_users": "90"
   "max_user_embedding_cache_size": "1000"
   
