@@ -20,8 +20,8 @@ spec:
     apiVersion: apps/v1
     kind: Deployment
     name: frontend
-  minReplicas: 5
-  maxReplicas: 100
+  minReplicas: 1
+  maxReplicas: 10
   metrics:
     - type: Resource
       resource:

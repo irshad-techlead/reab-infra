@@ -6,8 +6,8 @@ metadata:
 spec:
   scaleTargetRef:
     name: backend
-  minReplicaCount: 3
-  maxReplicaCount: 100
+  minReplicaCount: 1
+  maxReplicaCount: 10
   pollingInterval: 15
   cooldownPeriod: 60
   triggers:

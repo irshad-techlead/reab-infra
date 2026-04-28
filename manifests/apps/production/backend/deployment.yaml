@@ -4,4 +4,4 @@ metadata:
   name: backend
   namespace: production
 spec:
-  replicas: 3
+  replicas: 1
