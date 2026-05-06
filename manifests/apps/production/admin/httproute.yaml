@@ -1,0 +1,19 @@
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: admin-httproute
+spec:
+  hostnames:
+    - "admin.reab.com"
+  parentRefs:
+    - name: production-gateway
+      namespace: production
+      kind: Gateway
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /
+      backendRefs:
+        - name: admin
+          port: 80
