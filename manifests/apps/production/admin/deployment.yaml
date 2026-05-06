@@ -19,9 +19,6 @@ spec:
       containers:
         - name: admin
           image: admin
-          envFrom:
-            - secretRef:
-                name: admin-secrets
           resources:
             requests:
               cpu: "200m"
