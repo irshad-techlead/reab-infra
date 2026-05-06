@@ -11,16 +11,16 @@ namespace: production
 images:
   - name: backend
     newName: 851725225123.dkr.ecr.eu-west-1.amazonaws.com/reab-backend
-    newTag: main-320b7b7eee1dcb077a8f6ebe6120803c38f1eff3
+    newTag: main-d7ef576e4d9e5d677433837848ab03536a4ddd3a
   - name: frontend
     newName: 851725225123.dkr.ecr.eu-west-1.amazonaws.com/reab-frontend
-    newTag: main-f6b8f80c47a286a115cb2305b9cf4b15fec2a35f
+    newTag: main-d5da0a7143723c6198dbb1179f73cc7319684581
   - name: admin
     newName: 851725225123.dkr.ecr.eu-west-1.amazonaws.com/reab-admin
     newTag: main-f6b8f80c47a286a115cb2305b9cf4b15fec2a35f
   - name: recommendation-ai
     newName: 851725225123.dkr.ecr.eu-west-1.amazonaws.com/reab-recommendation
-    newTag: main-ebd2e85b51b198c2b2aee632bfef89feda220717
+    newTag: main-d42dbb2ce53ac46e35beb163ecc9d94f447cfa43
   - name: topup
     newName: 851725225123.dkr.ecr.eu-west-1.amazonaws.com/reab-topup
     newTag: main-d02a3826f7ea99704b73c6467cb32b885782da23
