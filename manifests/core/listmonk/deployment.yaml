@@ -21,26 +21,6 @@ spec:
           imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 9000
-          env:
-            - name: LISTMONK_app__address
-              value: "0.0.0.0:9000"
-
-            # DB configuration
-            - name: LISTMONK_db__host
-              value: "listmonk-postgresql"
-            - name: LISTMONK_db__port
-              value: "5432"
-            - name: LISTMONK_db__user
-              value: "listmonk"
-            - name: LISTMONK_db__password
-              value: "listmonkpassword"
-            - name: LISTMONK_db__database
-              value: "listmonk"
-            - name: LISTMONK_db__ssl_mode
-              value: "disable"
-
-            # Admin setup
-            - name: LISTMONK_admin_user
-              value: "admin"
-            - name: LISTMONK_admin_password
-              value: "adminpassword"
+          envFrom:
+            - secretRef:
+                name: listmonk-secrets
