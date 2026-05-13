@@ -24,3 +24,21 @@ spec:
           envFrom:
             - secretRef:
                 name: listmonk-secrets
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: listmonk-init
+  namespace: listmonk
+spec:
+  backoffLimit: 3
+  template:
+    spec:
+      restartPolicy: OnFailure
+      containers:
+        - name: listmonk-init
+          image: listmonk/listmonk:latest
+          command: ["./listmonk", "--install", "--yes"]
+          envFrom:
+            - secretRef:
+                name: listmonk-secrets

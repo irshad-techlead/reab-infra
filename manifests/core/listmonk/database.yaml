@@ -36,29 +36,3 @@ spec:
         limits:
           memory: 512Mi
     architecture: standalone
----
-apiVersion: batch/v1
-kind: Job
-metadata:
-  name: listmonk-init
-  namespace: listmonk
-spec:
-  backoffLimit: 3
-  template:
-    spec:
-      restartPolicy: OnFailure
-      containers:
-        - name: listmonk-init
-          image: listmonk/listmonk:latest
-          command: ["./listmonk", "--install", "--yes"]
-          env:
-            - name: LISTMONK_db__host
-              value: "listmonk-postgresql"
-            - name: LISTMONK_db__port
-              value: "5432"
-            - name: LISTMONK_db__database
-              value: "listmonk"
-            - name: LISTMONK_db__user
-              value: "listmonk"
-            - name: LISTMONK_db__password
-              value: "listmonkpassword"
