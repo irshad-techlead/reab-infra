@@ -7,3 +7,4 @@ resources:
   - database.yaml
   - httproute.yaml
   - service.yaml
+  - external-secrets.yaml
