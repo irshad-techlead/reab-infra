@@ -20,4 +20,4 @@ images:
     newTag: dev-d9fa552e36a83abff83db15daee062e7be128df6
   - name: topup
     newName: 851725225123.dkr.ecr.eu-west-1.amazonaws.com/reab-topup
-    newTag: dev-f9c0923b62fef155e4893af6e2073cff4a2cfe6d
+    newTag: dev-38b9db8d29a5d1d49547c2531c921649eee8bb69
