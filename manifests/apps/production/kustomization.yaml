@@ -3,7 +3,7 @@ kind: Kustomization
 resources:
   - backend
   - frontend
-  - recommendation-ai
+#  - recommendation-ai
   - topup
   - admin
   - certs.yaml

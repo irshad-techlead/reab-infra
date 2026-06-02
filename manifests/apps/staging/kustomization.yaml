@@ -4,7 +4,7 @@ resources:
   - backend
   - frontend
   - topup
-  - recommendation-ai
+#  - recommendation-ai
   - namespace.yaml
   - certs.yaml
 namespace: staging
