@@ -4,7 +4,7 @@ namespace: listmonk
 resources:
   - namespace.yaml
   - deployment.yaml
-  - database.yaml
+#  - database.yaml
   - httproute.yaml
   - service.yaml
   - external-secrets.yaml
