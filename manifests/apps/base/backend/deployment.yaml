@@ -32,7 +32,7 @@ spec:
             failureThreshold: 3
           resources:
             requests:
-              cpu: "250m"
+              cpu: "100m"
               memory: "1Gi"
             limits:
               cpu: "1"
