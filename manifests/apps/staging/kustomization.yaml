@@ -5,14 +5,13 @@ resources:
   - frontend
   - topup
   - admin
-#  - recommendation-ai
   - namespace.yaml
   - certs.yaml
 namespace: staging
 images:
   - name: backend
     newName: 851725225123.dkr.ecr.eu-west-1.amazonaws.com/reab-backend
-    newTag: staging-cbc17edeea6c9e85786ac25db69e88bcada8e7c2
+    newTag: staging-ad0774d4dada6ed47685a90190accad5423b5030
   - name: frontend
     newName: 851725225123.dkr.ecr.eu-west-1.amazonaws.com/reab-frontend
     newTag: dev-c0b90eeb84414cfceebc4c786e1c7f7886f14c54
