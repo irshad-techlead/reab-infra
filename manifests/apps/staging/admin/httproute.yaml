@@ -4,7 +4,6 @@ metadata:
   name: admin-httproute
 spec:
   hostnames:
-    - "admin.youlearna.com"
     - "stg-admin.reab.com"
   parentRefs:
     - name: staging-gateway
