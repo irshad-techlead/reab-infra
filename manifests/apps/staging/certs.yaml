@@ -17,3 +17,6 @@ spec:
   - ai.youlearna.com
   - topup-api.youlearna.com
   - admin.youlearna.com
+  - stg-api.reab.com
+  - stg.reab.com
+  - stg-admin.reab.com

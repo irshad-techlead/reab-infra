@@ -5,6 +5,7 @@ metadata:
 spec:
   hostnames:
     - "www.youlearna.com"
+    - "stg.reab.com"
   parentRefs:
     - name: staging-gateway
       namespace: staging
