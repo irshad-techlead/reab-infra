@@ -23,4 +23,4 @@ images:
     newTag: dev-c067c4ea3bd30c267d82dd268c351fe410b5cf1e
   - name: admin
     newName: 851725225123.dkr.ecr.eu-west-1.amazonaws.com/reab-admin
-    newTag: dev-3a58cc2cf82bfbe52cb5adaeb2d679819c7d2182
+    newTag: dev-2d8d466294c6779c81e247c0df6769fb2b8304d0
