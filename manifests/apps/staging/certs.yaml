@@ -13,7 +13,7 @@ spec:
   dnsNames:
   - qdrant.youlearna.com
   - ai.youlearna.com
-  - topup-api.youlearna.com
+  - stg-topup-api.reab.com
   - stg-api.reab.com
   - stg.reab.com
   - stg-admin.reab.com
