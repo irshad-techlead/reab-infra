@@ -20,7 +20,7 @@ images:
     newTag: staging-dc1abf0aea27331d48800172fe49df0f0a5c273d
   - name: topup
     newName: 851725225123.dkr.ecr.eu-west-1.amazonaws.com/reab-topup
-    newTag: staging-443780c05295e87f49e4bdb6b8f1c7eff624b9e0
+    newTag: staging-45262a01e2fae91dc7e6bdd55e3b5cadf009f861
   - name: admin
     newName: 851725225123.dkr.ecr.eu-west-1.amazonaws.com/reab-admin
     newTag: staging-52b19bae9725005053280c0fa74db2b3b069d780
