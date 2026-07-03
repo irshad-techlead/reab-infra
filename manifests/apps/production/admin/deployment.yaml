@@ -16,6 +16,7 @@ spec:
       labels:
         app: admin
         log-scope: main
+        dozzle-main: "true"
     spec:
       containers:
         - name: admin

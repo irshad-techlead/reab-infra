@@ -29,7 +29,7 @@ spec:
             - name: DOZZLE_NAMESPACE
               value: staging
             - name: DOZZLE_FILTER
-              value: label=log-scope=main
+              value: label=dozzle-main
             - name: DOZZLE_AUTH_PROVIDER
               value: simple
           volumeMounts:
@@ -83,7 +83,7 @@ spec:
             - name: DOZZLE_NAMESPACE
               value: staging
             - name: DOZZLE_FILTER
-              value: label=log-scope=topup
+              value: label=dozzle-topup
             - name: DOZZLE_AUTH_PROVIDER
               value: simple
           volumeMounts:

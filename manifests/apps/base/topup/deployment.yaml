@@ -16,6 +16,7 @@ spec:
       labels:
         app: topup
         log-scope: topup
+        dozzle-topup: "true"
     spec:
       containers:
         - name: topup
