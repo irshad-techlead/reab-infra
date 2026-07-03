@@ -29,7 +29,7 @@ spec:
             - name: DOZZLE_NAMESPACE
               value: production
             - name: DOZZLE_FILTER
-              value: label=reab.com/log-scope=main
+              value: label=log-scope=main
             - name: DOZZLE_AUTH_PROVIDER
               value: simple
           volumeMounts:
@@ -83,7 +83,7 @@ spec:
             - name: DOZZLE_NAMESPACE
               value: production
             - name: DOZZLE_FILTER
-              value: label=reab.com/log-scope=topup
+              value: label=log-scope=topup
             - name: DOZZLE_AUTH_PROVIDER
               value: simple
           volumeMounts:
@@ -105,4 +105,3 @@ spec:
             items:
               - key: users.yml
                 path: users.yml
-

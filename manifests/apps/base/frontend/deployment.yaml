@@ -15,7 +15,7 @@ spec:
     metadata:
       labels:
         app: frontend
-        reab.com/log-scope: main
+        log-scope: main
     spec:
       containers:
         - name: frontend

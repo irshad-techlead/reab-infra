@@ -20,7 +20,7 @@ spec:
     metadata:
       labels:
         app: backend
-        reab.com/log-scope: main
+        log-scope: main
     spec:
       containers:
         - name: backend
