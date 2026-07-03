@@ -5,6 +5,7 @@ resources:
   - frontend
   - topup
   - admin
+  - dozzle
   - certs.yaml
   - namespace.yaml
 namespace: production

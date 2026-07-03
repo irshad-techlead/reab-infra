@@ -1,0 +1,108 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: dozzle
+  namespace: staging
+  labels:
+    app: dozzle
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: dozzle
+      reab.com/dozzle-scope: main
+  template:
+    metadata:
+      labels:
+        app: dozzle
+        reab.com/dozzle-scope: main
+    spec:
+      serviceAccountName: dozzle
+      containers:
+        - name: dozzle
+          image: amir20/dozzle:v10.6.7
+          ports:
+            - containerPort: 8080
+          env:
+            - name: DOZZLE_MODE
+              value: k8s
+            - name: DOZZLE_NAMESPACE
+              value: staging
+            - name: DOZZLE_FILTER
+              value: label=reab.com/log-scope=main
+            - name: DOZZLE_AUTH_PROVIDER
+              value: simple
+          volumeMounts:
+            - name: users
+              mountPath: /data/users.yml
+              subPath: users.yml
+              readOnly: true
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              cpu: 250m
+              memory: 256Mi
+      volumes:
+        - name: users
+          secret:
+            secretName: dozzle-users
+            items:
+              - key: users.yml
+                path: users.yml
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: dozzle-topup
+  namespace: staging
+  labels:
+    app: dozzle-topup
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: dozzle-topup
+      reab.com/dozzle-scope: topup
+  template:
+    metadata:
+      labels:
+        app: dozzle-topup
+        reab.com/dozzle-scope: topup
+    spec:
+      serviceAccountName: dozzle
+      containers:
+        - name: dozzle
+          image: amir20/dozzle:v10.6.7
+          ports:
+            - containerPort: 8080
+          env:
+            - name: DOZZLE_MODE
+              value: k8s
+            - name: DOZZLE_NAMESPACE
+              value: staging
+            - name: DOZZLE_FILTER
+              value: label=reab.com/log-scope=topup
+            - name: DOZZLE_AUTH_PROVIDER
+              value: simple
+          volumeMounts:
+            - name: users
+              mountPath: /data/users.yml
+              subPath: users.yml
+              readOnly: true
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              cpu: 250m
+              memory: 256Mi
+      volumes:
+        - name: users
+          secret:
+            secretName: dozzle-users
+            items:
+              - key: users.yml
+                path: users.yml
+

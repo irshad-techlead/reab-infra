@@ -19,5 +19,7 @@ spec:
   - uptime.reab.com
   - monitoring.reab.com
   - topup-api.reab.com
+  - dozzle.reab.com
+  - dozzle-topup.reab.com
   - listmonk.reab.com
   - admin.reab.com

@@ -1,0 +1,30 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: dozzle
+  namespace: production
+spec:
+  type: ClusterIP
+  selector:
+    app: dozzle
+    reab.com/dozzle-scope: main
+  ports:
+    - name: http
+      port: 80
+      targetPort: 8080
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: dozzle-topup
+  namespace: production
+spec:
+  type: ClusterIP
+  selector:
+    app: dozzle-topup
+    reab.com/dozzle-scope: topup
+  ports:
+    - name: http
+      port: 80
+      targetPort: 8080
+
