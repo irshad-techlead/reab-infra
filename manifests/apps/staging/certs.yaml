@@ -17,3 +17,5 @@ spec:
   - stg-api.reab.com
   - stg.reab.com
   - stg-admin.reab.com
+  - stg-dozzle.reab.com
+  - stg-dozzle-topup.reab.com
