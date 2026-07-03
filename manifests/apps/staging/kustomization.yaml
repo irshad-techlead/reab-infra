@@ -24,4 +24,4 @@ images:
     newTag: staging-0336cdaaea72e474e70308be412ba5aaacdac30e
   - name: admin
     newName: 851725225123.dkr.ecr.eu-west-1.amazonaws.com/reab-admin
-    newTag: staging-f19ec03743862a32b92453755b622ff01ad11fd3
+    newTag: staging-2c8cd46b34f6efca2948bc36cf0898316dc5e3b8
