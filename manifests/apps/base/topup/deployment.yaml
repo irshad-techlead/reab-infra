@@ -15,7 +15,7 @@ spec:
     metadata:
       labels:
         app: topup
-        reab.com/log-scope: topup
+        log-scope: topup
     spec:
       containers:
         - name: topup
