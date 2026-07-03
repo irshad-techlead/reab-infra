@@ -28,8 +28,6 @@ spec:
               value: k8s
             - name: DOZZLE_NAMESPACE
               value: production
-            - name: DOZZLE_FILTER
-              value: label=dozzle-main
             - name: DOZZLE_AUTH_PROVIDER
               value: simple
           volumeMounts:
@@ -82,8 +80,6 @@ spec:
               value: k8s
             - name: DOZZLE_NAMESPACE
               value: production
-            - name: DOZZLE_FILTER
-              value: label=dozzle-topup
             - name: DOZZLE_AUTH_PROVIDER
               value: simple
           volumeMounts:
