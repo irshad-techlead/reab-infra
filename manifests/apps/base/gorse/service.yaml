@@ -1,0 +1,17 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: gorse
+  labels:
+    app: gorse
+spec:
+  type: ClusterIP
+  selector:
+    app: gorse
+  ports:
+    - name: grpc
+      port: 8086
+      targetPort: grpc
+    - name: http
+      port: 8088
+      targetPort: http

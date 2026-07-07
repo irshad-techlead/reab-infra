@@ -1,0 +1,85 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: gorse
+  labels:
+    app: gorse
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: gorse
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  template:
+    metadata:
+      labels:
+        app: gorse
+    spec:
+      initContainers:
+        - name: prepare-gorse-data
+          image: busybox:1.36
+          command:
+            - sh
+            - -c
+            - mkdir -p /var/lib/gorse/blob /var/lib/gorse/master && chmod -R 777 /var/lib/gorse
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/gorse
+      containers:
+        - name: gorse
+          image: zhenghaoz/gorse-in-one:latest
+          imagePullPolicy: IfNotPresent
+          command:
+            - sh
+            - -lc
+            - |
+              exec gorse-in-one -c /etc/gorse/config.toml --log-path /var/lib/gorse/gorse.log --cache-path /var/lib/gorse/master
+          envFrom:
+            - secretRef:
+                name: gorse-connection-secrets
+            - secretRef:
+                name: gorse-api-secrets
+          ports:
+            - name: grpc
+              containerPort: 8086
+            - name: http
+              containerPort: 8088
+          readinessProbe:
+            httpGet:
+              path: /api/health/live
+              port: 8088
+            initialDelaySeconds: 20
+            periodSeconds: 10
+            timeoutSeconds: 3
+            failureThreshold: 6
+          livenessProbe:
+            httpGet:
+              path: /api/health/live
+              port: 8088
+            initialDelaySeconds: 60
+            periodSeconds: 20
+            timeoutSeconds: 3
+            failureThreshold: 3
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: 500m
+              memory: 768Mi
+          volumeMounts:
+            - name: config
+              mountPath: /etc/gorse
+              readOnly: true
+            - name: data
+              mountPath: /var/lib/gorse
+      volumes:
+        - name: config
+          configMap:
+            name: gorse-config
+        - name: data
+          emptyDir: {}

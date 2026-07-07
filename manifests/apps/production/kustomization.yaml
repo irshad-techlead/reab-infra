@@ -6,6 +6,7 @@ resources:
   - topup
   - admin
   - dozzle
+  - gorse
   - certs.yaml
   - namespace.yaml
 namespace: production
