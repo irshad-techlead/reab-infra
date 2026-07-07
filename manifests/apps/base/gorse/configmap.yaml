@@ -1,0 +1,64 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: gorse-config
+data:
+  config.toml: |
+    [database]
+    cache_store = "redis://localhost:6379/0"
+    data_store = "mysql://gorse:gorse_pass@tcp(localhost:3306)/gorse?parseTime=true"
+    table_prefix = "gorse_"
+
+    [master]
+    host = "0.0.0.0"
+    port = 8086
+    http_host = "0.0.0.0"
+    http_port = 8088
+    n_jobs = 1
+
+    [server]
+    default_n = 20
+    auto_insert_user = true
+    auto_insert_item = true
+    cache_expire = "10s"
+
+    [recommend]
+    cache_size = 1000
+    cache_expire = "24h"
+    context_size = 100
+
+    [recommend.data_source]
+    positive_feedback_types = ["like", "complete", "share", "wishlist", "repost", "read>=3"]
+    read_feedback_types = ["view", "read"]
+    negative_feedback_types = ["not_interested", "dislike"]
+    positive_feedback_ttl = 0
+    item_ttl = 0
+
+    [[recommend.item-to-item]]
+    name = "neighbors"
+    type = "users"
+
+    [[recommend.user-to-user]]
+    name = "neighbors"
+    type = "items"
+
+    [recommend.collaborative]
+    type = "mf"
+    fit_period = "30m"
+    fit_epoch = 50
+    optimize_period = "0"
+    optimize_trials = 1
+
+    [recommend.ranker]
+    type = "fm"
+    recommenders = ["latest", "collaborative", "item-to-item/neighbors", "user-to-user/neighbors"]
+    fit_period = "30m"
+    fit_epoch = 50
+    optimize_period = "0"
+    optimize_trials = 1
+
+    [recommend.fallback]
+    recommenders = ["latest"]
+
+    [blob]
+    uri = "/var/lib/gorse/blob"
