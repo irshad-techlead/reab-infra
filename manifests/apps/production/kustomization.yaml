@@ -19,7 +19,7 @@ images:
     newTag: main-bd3eb3847b2d581346ed63278246c2a62707e6f7
   - name: admin
     newName: 851725225123.dkr.ecr.eu-west-1.amazonaws.com/reab-admin
-    newTag: main-e93b5b9397281d3aae2705344d25e326bb3ac812
+    newTag: main-c1aa23ace5a549e1da41c6b30fe18c545848cab0
   - name: recommendation-ai
     newName: 851725225123.dkr.ecr.eu-west-1.amazonaws.com/reab-recommendation
     newTag: main-c693ed6d8a44c8cfba0aee4b8b1c23ab143b216d
