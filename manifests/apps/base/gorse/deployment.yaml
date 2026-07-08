@@ -42,6 +42,8 @@ spec:
             - secretRef:
                 name: gorse-connection-secrets
             - secretRef:
+                name: gorse-cache-secrets
+            - secretRef:
                 name: gorse-api-secrets
           ports:
             - name: grpc

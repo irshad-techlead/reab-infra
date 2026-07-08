@@ -1,0 +1,69 @@
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: gorse-redis
+  namespace: gorse-redis-production
+spec:
+  interval: 5m
+  chart:
+    spec:
+      chart: redis
+      version: 23.2.3
+      sourceRef:
+        kind: HelmRepository
+        name: bitnami
+        namespace: flux-system
+  values:
+    architecture: standalone
+    auth:
+      enabled: false
+    master:
+      persistence:
+        enabled: false
+      extraFlags:
+        - "--maxmemory 4096mb"
+        - "--maxmemory-policy allkeys-lru"
+        - "--save \"\""
+        - "--appendonly no"
+      resources:
+        requests:
+          cpu: 250m
+          memory: 2Gi
+        limits:
+          cpu: 2
+          memory: 6Gi
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: gorse-redis
+  namespace: gorse-redis-staging
+spec:
+  interval: 5m
+  chart:
+    spec:
+      chart: redis
+      version: 23.2.3
+      sourceRef:
+        kind: HelmRepository
+        name: bitnami
+        namespace: flux-system
+  values:
+    architecture: standalone
+    auth:
+      enabled: false
+    master:
+      persistence:
+        enabled: false
+      extraFlags:
+        - "--maxmemory 4096mb"
+        - "--maxmemory-policy allkeys-lru"
+        - "--save \"\""
+        - "--appendonly no"
+      resources:
+        requests:
+          cpu: 250m
+          memory: 2Gi
+        limits:
+          cpu: 2
+          memory: 6Gi

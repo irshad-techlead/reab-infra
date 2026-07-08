@@ -5,3 +5,8 @@ resources:
   - external-secrets.yaml
 
 namespace: staging
+
+secretGenerator:
+  - name: gorse-cache-secrets
+    literals:
+      - GORSE_CACHE_STORE=redis://gorse-redis-master.gorse-redis-staging.svc.cluster.local:6379/0

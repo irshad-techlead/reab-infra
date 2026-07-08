@@ -1,0 +1,9 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: gorse-redis-staging
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: gorse-redis-production
