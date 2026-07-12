@@ -13,7 +13,7 @@ namespace: staging
 images:
   - name: backend
     newName: 851725225123.dkr.ecr.eu-west-1.amazonaws.com/reab-backend
-    newTag: staging-b13bc9fcbd13f37383c0c86bb9d4b3f5881c1203
+    newTag: staging-23d1fd679b1b9638b6986cbb54d61a91d387815c
   - name: frontend
     newName: 851725225123.dkr.ecr.eu-west-1.amazonaws.com/reab-frontend
     newTag: staging-fda86c338297d7b849eb879de4cd91488ce0e2e0
