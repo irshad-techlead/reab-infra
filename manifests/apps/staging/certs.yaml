@@ -12,7 +12,7 @@ spec:
     kind: ClusterIssuer
   dnsNames:
   - qdrant.youlearna.com
-  - ai.youlearna.com
+  - stg-ai.reab.com
   - stg-topup-api.reab.com
   - stg-api.reab.com
   - stg.reab.com
