@@ -4,7 +4,7 @@ metadata:
   name: recommendation-ai-httproute
 spec:
   hostnames:
-    - "ai.youlearna.com"
+    - "stg-ai.reab.com"
   parentRefs:
     - name: staging-gateway
       namespace: staging
