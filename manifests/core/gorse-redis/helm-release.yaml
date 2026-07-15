@@ -14,10 +14,30 @@ spec:
         name: bitnami
         namespace: flux-system
   values:
+    global:
+      security:
+        allowInsecureImages: true
+    image:
+      registry: docker.io
+      repository: redis/redis-stack-server
+      tag: 7.4.0-v6
     architecture: standalone
     auth:
       enabled: false
     master:
+      command:
+        - /bin/sh
+      args:
+        - -lc
+        - |
+          exec redis-stack-server \
+            --port 6379 \
+            --maxmemory 4096mb \
+            --maxmemory-policy noeviction \
+            --appendonly yes \
+            --appendfsync everysec \
+            --save 300 1 \
+            --save 60 10000
       persistence:
         enabled: true
         storageClass: gp3-csi
@@ -28,13 +48,43 @@ spec:
         enabled: true
         whenScaled: Retain
         whenDeleted: Retain
-      extraFlags:
-        - "--maxmemory 4096mb"
-        - "--maxmemory-policy noeviction"
-        - "--appendonly yes"
-        - "--appendfsync everysec"
-        - "--save 300 1"
-        - "--save 60 10000"
+      initContainers:
+        - name: prepare-redis-stack-data
+          image: busybox:1.36
+          command:
+            - sh
+            - -c
+            - mkdir -p /var/lib/redis-stack && chown -R 1001:1001 /var/lib/redis-stack
+          securityContext:
+            runAsUser: 0
+          volumeMounts:
+            - name: redis-data
+              mountPath: /var/lib/redis-stack
+              subPath: redis-stack
+      extraVolumeMounts:
+        - name: redis-data
+          mountPath: /var/lib/redis-stack
+          subPath: redis-stack
+      customLivenessProbe:
+        exec:
+          command:
+            - /bin/sh
+            - -lc
+            - redis-cli -h localhost -p 6379 ping | grep -q PONG
+        initialDelaySeconds: 20
+        periodSeconds: 5
+        timeoutSeconds: 5
+        failureThreshold: 5
+      customReadinessProbe:
+        exec:
+          command:
+            - /bin/sh
+            - -lc
+            - redis-cli -h localhost -p 6379 ping | grep -q PONG && redis-cli -h localhost -p 6379 MODULE LIST | grep -qi timeseries
+        initialDelaySeconds: 20
+        periodSeconds: 5
+        timeoutSeconds: 3
+        failureThreshold: 5
       resources:
         requests:
           cpu: 250m
@@ -59,10 +109,30 @@ spec:
         name: bitnami
         namespace: flux-system
   values:
+    global:
+      security:
+        allowInsecureImages: true
+    image:
+      registry: docker.io
+      repository: redis/redis-stack-server
+      tag: 7.4.0-v6
     architecture: standalone
     auth:
       enabled: false
     master:
+      command:
+        - /bin/sh
+      args:
+        - -lc
+        - |
+          exec redis-stack-server \
+            --port 6379 \
+            --maxmemory 4096mb \
+            --maxmemory-policy noeviction \
+            --appendonly yes \
+            --appendfsync everysec \
+            --save 300 1 \
+            --save 60 10000
       persistence:
         enabled: true
         storageClass: gp3-csi
@@ -73,13 +143,43 @@ spec:
         enabled: true
         whenScaled: Retain
         whenDeleted: Retain
-      extraFlags:
-        - "--maxmemory 4096mb"
-        - "--maxmemory-policy noeviction"
-        - "--appendonly yes"
-        - "--appendfsync everysec"
-        - "--save 300 1"
-        - "--save 60 10000"
+      initContainers:
+        - name: prepare-redis-stack-data
+          image: busybox:1.36
+          command:
+            - sh
+            - -c
+            - mkdir -p /var/lib/redis-stack && chown -R 1001:1001 /var/lib/redis-stack
+          securityContext:
+            runAsUser: 0
+          volumeMounts:
+            - name: redis-data
+              mountPath: /var/lib/redis-stack
+              subPath: redis-stack
+      extraVolumeMounts:
+        - name: redis-data
+          mountPath: /var/lib/redis-stack
+          subPath: redis-stack
+      customLivenessProbe:
+        exec:
+          command:
+            - /bin/sh
+            - -lc
+            - redis-cli -h localhost -p 6379 ping | grep -q PONG
+        initialDelaySeconds: 20
+        periodSeconds: 5
+        timeoutSeconds: 5
+        failureThreshold: 5
+      customReadinessProbe:
+        exec:
+          command:
+            - /bin/sh
+            - -lc
+            - redis-cli -h localhost -p 6379 ping | grep -q PONG && redis-cli -h localhost -p 6379 MODULE LIST | grep -qi timeseries
+        initialDelaySeconds: 20
+        periodSeconds: 5
+        timeoutSeconds: 3
+        failureThreshold: 5
       resources:
         requests:
           cpu: 250m
