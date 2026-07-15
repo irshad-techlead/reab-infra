@@ -20,7 +20,7 @@ images:
     newTag: staging-67ddb0fc9eb85181721b56f4a20eecb15976f62d
   - name: recommendation-ai
     newName: 851725225123.dkr.ecr.eu-west-1.amazonaws.com/reab-recommendation
-    newTag: dev-d36d10d2096820bdd43be044e7cc1fc255393ecf
+    newTag: dev-0e1cd530fc8167074072f59a31b15465f2b2398e
   - name: topup
     newName: 851725225123.dkr.ecr.eu-west-1.amazonaws.com/reab-topup
     newTag: staging-1d64bd85f9cf8c92f19958f0c6bd68f52a6181e5
