@@ -17,13 +17,6 @@ spec:
     architecture: standalone
     auth:
       enabled: false
-    commonConfiguration: |-
-      appendonly yes
-      appendfsync everysec
-      save 300 1
-      save 60 10000
-      maxmemory 4096mb
-      maxmemory-policy noeviction
     master:
       persistence:
         enabled: true
@@ -35,6 +28,13 @@ spec:
         enabled: true
         whenScaled: Retain
         whenDeleted: Retain
+      extraFlags:
+        - "--maxmemory 4096mb"
+        - "--maxmemory-policy noeviction"
+        - "--appendonly yes"
+        - "--appendfsync everysec"
+        - "--save 300 1"
+        - "--save 60 10000"
       resources:
         requests:
           cpu: 250m
@@ -62,13 +62,6 @@ spec:
     architecture: standalone
     auth:
       enabled: false
-    commonConfiguration: |-
-      appendonly yes
-      appendfsync everysec
-      save 300 1
-      save 60 10000
-      maxmemory 4096mb
-      maxmemory-policy noeviction
     master:
       persistence:
         enabled: true
@@ -80,6 +73,13 @@ spec:
         enabled: true
         whenScaled: Retain
         whenDeleted: Retain
+      extraFlags:
+        - "--maxmemory 4096mb"
+        - "--maxmemory-policy noeviction"
+        - "--appendonly yes"
+        - "--appendfsync everysec"
+        - "--save 300 1"
+        - "--save 60 10000"
       resources:
         requests:
           cpu: 250m
