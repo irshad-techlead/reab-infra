@@ -38,10 +38,6 @@ data:
     name = "neighbors"
     type = "users"
 
-    [[recommend.user-to-user]]
-    name = "neighbors"
-    type = "items"
-
     [recommend.collaborative]
     type = "mf"
     fit_period = "30m"
@@ -51,7 +47,7 @@ data:
 
     [recommend.ranker]
     type = "fm"
-    recommenders = ["latest", "collaborative", "item-to-item/neighbors", "user-to-user/neighbors"]
+    recommenders = ["latest", "collaborative", "item-to-item/neighbors"]
     fit_period = "30m"
     fit_epoch = 50
     optimize_period = "0"
