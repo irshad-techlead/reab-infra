@@ -33,11 +33,9 @@ spec:
           exec redis-stack-server \
             --port 6379 \
             --maxmemory 6144mb \
-            --maxmemory-policy noeviction \
-            --appendonly yes \
-            --appendfsync everysec \
-            --save 300 1 \
-            --save 60 10000
+            --maxmemory-policy allkeys-lru \
+            --appendonly no \
+            --save ""
       persistence:
         enabled: true
         storageClass: gp3-csi
@@ -138,11 +136,9 @@ spec:
           exec redis-stack-server \
             --port 6379 \
             --maxmemory 6144mb \
-            --maxmemory-policy noeviction \
-            --appendonly yes \
-            --appendfsync everysec \
-            --save 300 1 \
-            --save 60 10000
+            --maxmemory-policy allkeys-lru \
+            --appendonly no \
+            --save ""
       persistence:
         enabled: true
         storageClass: gp3-csi
