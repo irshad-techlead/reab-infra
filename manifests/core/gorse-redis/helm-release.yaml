@@ -34,6 +34,7 @@ spec:
             --port 6379 \
             --maxmemory 6144mb \
             --maxmemory-policy allkeys-lru \
+            --dir /tmp \
             --appendonly no \
             --save ""
       persistence:
@@ -137,6 +138,7 @@ spec:
             --port 6379 \
             --maxmemory 6144mb \
             --maxmemory-policy allkeys-lru \
+            --dir /tmp \
             --appendonly no \
             --save ""
       persistence:
