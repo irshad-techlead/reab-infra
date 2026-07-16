@@ -65,26 +65,36 @@ spec:
         - name: redis-data
           mountPath: /var/lib/redis-stack
           subPath: redis-stack
+      customStartupProbe:
+        exec:
+          command:
+            - /bin/sh
+            - -lc
+            - redis-cli -h localhost -p 6379 ping 2>&1 | grep -Eq 'PONG|LOADING'
+        initialDelaySeconds: 10
+        periodSeconds: 10
+        timeoutSeconds: 5
+        failureThreshold: 180
       customLivenessProbe:
         exec:
           command:
             - /bin/sh
             - -lc
-            - redis-cli -h localhost -p 6379 ping | grep -q PONG
-        initialDelaySeconds: 20
-        periodSeconds: 5
+            - redis-cli -h localhost -p 6379 ping 2>&1 | grep -Eq 'PONG|LOADING'
+        initialDelaySeconds: 60
+        periodSeconds: 10
         timeoutSeconds: 5
-        failureThreshold: 5
+        failureThreshold: 12
       customReadinessProbe:
         exec:
           command:
             - /bin/sh
             - -lc
             - redis-cli -h localhost -p 6379 ping | grep -q PONG && redis-cli -h localhost -p 6379 MODULE LIST | grep -qi timeseries
-        initialDelaySeconds: 20
-        periodSeconds: 5
-        timeoutSeconds: 3
-        failureThreshold: 5
+        initialDelaySeconds: 30
+        periodSeconds: 10
+        timeoutSeconds: 5
+        failureThreshold: 6
       resources:
         requests:
           cpu: 250m
@@ -160,26 +170,36 @@ spec:
         - name: redis-data
           mountPath: /var/lib/redis-stack
           subPath: redis-stack
+      customStartupProbe:
+        exec:
+          command:
+            - /bin/sh
+            - -lc
+            - redis-cli -h localhost -p 6379 ping 2>&1 | grep -Eq 'PONG|LOADING'
+        initialDelaySeconds: 10
+        periodSeconds: 10
+        timeoutSeconds: 5
+        failureThreshold: 180
       customLivenessProbe:
         exec:
           command:
             - /bin/sh
             - -lc
-            - redis-cli -h localhost -p 6379 ping | grep -q PONG
-        initialDelaySeconds: 20
-        periodSeconds: 5
+            - redis-cli -h localhost -p 6379 ping 2>&1 | grep -Eq 'PONG|LOADING'
+        initialDelaySeconds: 60
+        periodSeconds: 10
         timeoutSeconds: 5
-        failureThreshold: 5
+        failureThreshold: 12
       customReadinessProbe:
         exec:
           command:
             - /bin/sh
             - -lc
             - redis-cli -h localhost -p 6379 ping | grep -q PONG && redis-cli -h localhost -p 6379 MODULE LIST | grep -qi timeseries
-        initialDelaySeconds: 20
-        periodSeconds: 5
-        timeoutSeconds: 3
-        failureThreshold: 5
+        initialDelaySeconds: 30
+        periodSeconds: 10
+        timeoutSeconds: 5
+        failureThreshold: 6
       resources:
         requests:
           cpu: 250m
