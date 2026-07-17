@@ -26,6 +26,17 @@ spec:
       containers:
         - name: backend
           image: backend
+          env:
+            - name: GORSE_HEALTH_TIMEOUT_MS
+              value: "2000"
+            - name: GORSE_RECOMMENDATION_TIMEOUT_MS
+              value: "5000"
+            - name: GORSE_WRITE_TIMEOUT_MS
+              value: "15000"
+            - name: GORSE_WRITE_RETRY_ATTEMPTS
+              value: "3"
+            - name: GORSE_WRITE_RETRY_BACKOFF_MS
+              value: "750"
           envFrom:
             - secretRef:
                 name: backend-secrets

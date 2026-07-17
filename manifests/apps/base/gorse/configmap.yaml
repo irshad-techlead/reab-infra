@@ -14,16 +14,16 @@ data:
     port = 8086
     http_host = "0.0.0.0"
     http_port = 8088
-    n_jobs = 1
+    n_jobs = 2
 
     [server]
     default_n = 20
     auto_insert_user = true
     auto_insert_item = true
-    cache_expire = "10s"
+    cache_expire = "5m"
 
     [recommend]
-    cache_size = 1000
+    cache_size = 200
     cache_expire = "24h"
     context_size = 100
 
@@ -40,16 +40,16 @@ data:
 
     [recommend.collaborative]
     type = "mf"
-    fit_period = "30m"
-    fit_epoch = 50
+    fit_period = "60m"
+    fit_epoch = 30
     optimize_period = "0"
     optimize_trials = 1
 
     [recommend.ranker]
     type = "fm"
     recommenders = ["latest", "collaborative", "item-to-item/neighbors"]
-    fit_period = "30m"
-    fit_epoch = 50
+    fit_period = "60m"
+    fit_epoch = 30
     optimize_period = "0"
     optimize_trials = 1
 
