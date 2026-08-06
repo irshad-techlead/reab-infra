@@ -3,3 +3,23 @@ kind: Deployment
 metadata:
   name: backend
   namespace: staging
+spec:
+  template:
+    spec:
+      containers:
+        - name: backend
+          env:
+            - name: ESIM_PURCHASES_ENABLED
+              value: "true"
+            - name: ESIM_MIN_APP_VERSION
+              value: "2.3.10"
+            - name: STRIPE_SECRET_KEY_BOXO
+              valueFrom:
+                secretKeyRef:
+                  name: backend-secrets
+                  key: STRIPE_SECRET_KEY
+            - name: STRIPE_PUBLISHABLE_KEY_BOXO
+              valueFrom:
+                secretKeyRef:
+                  name: frontend-secrets
+                  key: NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY
