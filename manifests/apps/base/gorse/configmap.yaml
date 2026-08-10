@@ -24,7 +24,7 @@ data:
 
     [recommend]
     cache_size = 200
-    cache_expire = "24h"
+    cache_expire = "1h"
     context_size = 100
 
     [recommend.data_source]
