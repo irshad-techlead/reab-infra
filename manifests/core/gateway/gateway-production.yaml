@@ -5,6 +5,11 @@ metadata:
   namespace: production
 spec:
   gatewayClassName: eg
+  infrastructure:
+    parametersRef:
+      group: gateway.envoyproxy.io
+      kind: EnvoyProxy
+      name: production-proxy
   listeners:
     - name: http
       protocol: HTTP
@@ -24,4 +29,3 @@ spec:
         mode: Terminate
         certificateRefs:
           - name: production-tls
-
