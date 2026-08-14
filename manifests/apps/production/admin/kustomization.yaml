@@ -3,6 +3,7 @@ kind: Kustomization
 resources:
   - httproute.yaml
   - deployment.yaml
+  - external-secrets.yaml
   - service.yaml
   - hpa.yaml
 
