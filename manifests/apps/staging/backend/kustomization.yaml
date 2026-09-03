@@ -5,6 +5,7 @@ resources:
   - httproute.yaml
   - hpa.yaml
   - external-secrets.yaml
+  - disable-admin-password-otp-job.yaml
 
 namespace: staging
 patches:
