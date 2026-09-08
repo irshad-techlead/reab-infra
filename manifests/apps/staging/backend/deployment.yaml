@@ -9,6 +9,8 @@ spec:
       containers:
         - name: backend
           env:
+            - name: COMMENT_IMAGE_MODERATION_V2_ENABLED
+              value: "true"
             - name: ESIM_PURCHASES_ENABLED
               value: "true"
             - name: ESIM_MIN_APP_VERSION
