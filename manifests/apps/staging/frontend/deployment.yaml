@@ -3,3 +3,11 @@ kind: Deployment
 metadata:
   name: frontend
   namespace: staging
+spec:
+  template:
+    spec:
+      containers:
+        - name: frontend
+          env:
+            - name: VIDEO_LAB_ENABLED
+              value: "true"
