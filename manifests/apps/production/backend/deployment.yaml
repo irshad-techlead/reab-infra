@@ -7,6 +7,13 @@ spec:
   replicas: 2
   template:
     spec:
+      containers:
+        - name: backend
+          env:
+            - name: COMMENT_IMAGE_MODERATION_V2_ENABLED
+              value: "true"
+            - name: COMMENT_IMAGE_POLICY_SERVICE_TIER
+              value: "priority"
       topologySpreadConstraints:
         - maxSkew: 1
           topologyKey: kubernetes.io/hostname
