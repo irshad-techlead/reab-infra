@@ -14,6 +14,10 @@ spec:
               value: "true"
             - name: COMMENT_IMAGE_POLICY_SERVICE_TIER
               value: "priority"
+            # Temporary emergency switch while the moderation service is unavailable.
+            # Validation, normalization, storage, and signed URLs remain enabled.
+            - name: IMAGE_MODERATION_BYPASS_ENABLED
+              value: "true"
       topologySpreadConstraints:
         - maxSkew: 1
           topologyKey: kubernetes.io/hostname
