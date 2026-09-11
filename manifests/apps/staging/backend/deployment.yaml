@@ -6,6 +6,20 @@ metadata:
 spec:
   template:
     spec:
+      initContainers:
+        - name: backend-migrations
+          image: backend
+          imagePullPolicy: IfNotPresent
+          envFrom:
+            - secretRef:
+                name: backend-secrets
+          command:
+            - node
+          args:
+            - ./node_modules/typeorm/cli.js
+            - migration:run
+            - -d
+            - ./dist/config/db.data-source.js
       containers:
         - name: backend
           env:
