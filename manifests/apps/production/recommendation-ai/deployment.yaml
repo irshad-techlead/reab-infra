@@ -3,3 +3,18 @@ kind: Deployment
 metadata:
   name: recommendation-ai
   namespace: production
+spec:
+  template:
+    spec:
+      containers:
+        - name: recommendation-ai
+          resources:
+            requests:
+              cpu: 500m
+              # raised from 4Gi: cold start peaked at 5.94Gi and the
+              # scheduler must reserve realistically, otherwise node
+              # pressure evicts BestEffort pods (proxysql) instead
+              memory: 6Gi
+            limits:
+              cpu: 2000m
+              memory: 8Gi

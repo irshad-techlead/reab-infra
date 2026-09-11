@@ -148,3 +148,15 @@ spec:
         ports:
         - containerPort: 6033   # MariaDB proxy port
         - containerPort: 6032   # Admin
+        # Without requests this pod is BestEffort: the kubelet gives it no
+        # guaranteed CPU and evicts it first under node memory pressure.
+        # That starvation is the likely cause of ProxySQL error 9001
+        # ("Max connect timeout reached while reaching hostgroup 0").
+        # No CPU limit on purpose - CFS throttling on a latency-sensitive
+        # proxy would reintroduce the very stalls this is meant to fix.
+        resources:
+          requests:
+            cpu: 200m
+            memory: 512Mi
+          limits:
+            memory: 512Mi
