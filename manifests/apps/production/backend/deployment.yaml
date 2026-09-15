@@ -7,6 +7,31 @@ spec:
   replicas: 2
   template:
     spec:
+      # Production RDS is private. Run schema migrations from the same VPC as
+      # the application before a replacement pod is allowed to become ready.
+      # The rolling strategy in the base deployment uses maxUnavailable: 0, so
+      # a failed migration leaves the current production pods serving traffic.
+      initContainers:
+        - name: backend-migrations
+          image: backend
+          imagePullPolicy: IfNotPresent
+          envFrom:
+            - secretRef:
+                name: backend-secrets
+          command:
+            - node
+          args:
+            - ./node_modules/typeorm/cli.js
+            - migration:run
+            - -d
+            - ./dist/config/db.data-source.js
+          resources:
+            requests:
+              cpu: "50m"
+              memory: "256Mi"
+            limits:
+              cpu: "500m"
+              memory: "1Gi"
       containers:
         - name: backend
           env:
