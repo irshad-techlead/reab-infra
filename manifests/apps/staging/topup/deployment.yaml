@@ -13,6 +13,8 @@ spec:
               value: http://backend
             - name: REAB_WEB_BASE_URL
               value: https://stg.reab.com
+            - name: REAB_ADMIN_BASE_URL
+              value: https://stg-admin.reab.com
             - name: TOPUP_STALE_PAYMENT_PENDING_MINUTES
               value: "2"
             - name: TOPUP_MAINTENANCE_CRON
