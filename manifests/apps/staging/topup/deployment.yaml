@@ -10,7 +10,7 @@ spec:
         - name: topup
           env:
             - name: REAB_API_BASE_URL
-              value: https://stg-api.reab.com
+              value: http://backend
             - name: REAB_WEB_BASE_URL
               value: https://stg.reab.com
             - name: TOPUP_STALE_PAYMENT_PENDING_MINUTES
