@@ -16,6 +16,6 @@ spec:
             - name: REAB_ADMIN_BASE_URL
               value: https://stg-admin.reab.com
             - name: TOPUP_STALE_PAYMENT_PENDING_MINUTES
-              value: "2"
+              value: "15"
             - name: TOPUP_MAINTENANCE_CRON
               value: "* * * * *"
