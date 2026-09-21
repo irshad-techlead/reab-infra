@@ -57,6 +57,27 @@ was added, the production overlay contained:
 The check script is read-only. It never creates a snapshot, changes a secret,
 or applies a manifest.
 
+## Shared internal API key cutover
+
+`REAB_INTERNAL_API_KEY` must be the same non-empty, production-only value in
+both `production/reab-backend` and `production/reab-topup` in AWS Secrets
+Manager. Do not reuse the staging key, store the value in this repository, put
+it in a release ticket, or print it in logs.
+
+Before changing either secret, record both current Secrets Manager version IDs
+in the restricted release record. Generate one cryptographically random key,
+merge it into both existing JSON objects without replacing their other fields,
+and create a new secret version for each object. Treat this as a coordinated
+change: if either write fails, move both secrets' `AWSCURRENT` stage back to
+their recorded prior version IDs.
+
+The ExternalSecrets refresh and Reloader annotations can restart both
+applications. Perform the cutover in the approved maintenance window, wait for
+both ExternalSecrets to become Ready, wait for both deployments to complete,
+then run `scripts/check-communications-release.sh --live`. The script verifies
+presence without displaying the key. Keep automation delivery and signal scans
+disabled throughout this operation.
+
 ## Migration review
 
 Backend migrations run in the deployment init container from inside the VPC.
