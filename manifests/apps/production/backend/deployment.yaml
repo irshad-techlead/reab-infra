@@ -35,6 +35,18 @@ spec:
       containers:
         - name: backend
           env:
+            # Deploy the automation engine in shadow mode first. Enabling
+            # delivery or scans requires a separate, reviewed production PR.
+            - name: AUTOMATION_ENGINE_ENABLED
+              value: "true"
+            - name: AUTOMATION_DELIVERY_ENABLED
+              value: "false"
+            - name: AUTOMATION_SIGNAL_SCANS_ENABLED
+              value: "false"
+            - name: AUTOMATION_TEST_BATCH_ENABLED
+              value: "false"
+            - name: AUTOMATION_GLOBAL_WEEKLY_CAP
+              value: "3"
             - name: COMMENT_IMAGE_MODERATION_V2_ENABLED
               value: "true"
             - name: COMMENT_IMAGE_POLICY_SERVICE_TIER
