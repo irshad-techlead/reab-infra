@@ -45,6 +45,10 @@ spec:
               value: "false"
             - name: AUTOMATION_TEST_BATCH_ENABLED
               value: "false"
+            # A configured non-user sentinel makes an accidental delivery
+            # enablement fail closed until a reviewed canary list replaces it.
+            - name: AUTOMATION_DELIVERY_ALLOWLIST_USER_IDS
+              value: "0"
             - name: AUTOMATION_GLOBAL_WEEKLY_CAP
               value: "3"
             - name: COMMENT_IMAGE_MODERATION_V2_ENABLED

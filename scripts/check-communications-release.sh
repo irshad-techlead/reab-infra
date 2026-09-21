@@ -67,6 +67,7 @@ assert_env AUTOMATION_ENGINE_ENABLED true
 assert_env AUTOMATION_DELIVERY_ENABLED false
 assert_env AUTOMATION_SIGNAL_SCANS_ENABLED false
 assert_env AUTOMATION_TEST_BATCH_ENABLED false
+assert_env AUTOMATION_DELIVERY_ALLOWLIST_USER_IDS 0
 assert_env AUTOMATION_GLOBAL_WEEKLY_CAP 3
 assert_env REAB_API_BASE_URL http://backend
 assert_env REAB_WEB_BASE_URL https://www.reab.com

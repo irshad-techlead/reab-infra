@@ -12,6 +12,7 @@ The first production deployment is shadow-only:
 - `AUTOMATION_DELIVERY_ENABLED=false`
 - `AUTOMATION_SIGNAL_SCANS_ENABLED=false`
 - `AUTOMATION_TEST_BATCH_ENABLED=false`
+- `AUTOMATION_DELIVERY_ALLOWLIST_USER_IDS=0` (fail-closed sentinel)
 - `AUTOMATION_GLOBAL_WEEKLY_CAP=3`
 - all ten lifecycle definitions active for shadow evaluation only
 - lifecycle waits restored to 24 hours, not the 2-minute staging values
@@ -19,7 +20,9 @@ The first production deployment is shadow-only:
 
 Do not enable delivery with an empty allowlist. In the backend, an empty
 `AUTOMATION_DELIVERY_ALLOWLIST_USER_IDS` means that no allowlist restriction is
-applied.
+applied. Production therefore starts with the sentinel value `0`, which cannot
+match a real user and keeps delivery blocked even if the delivery flag is
+changed accidentally.
 
 ## Current rollback images
 
