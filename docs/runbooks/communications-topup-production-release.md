@@ -71,9 +71,19 @@ Before approving the backend release:
 - confirm all new schema fields are additive or nullable;
 - capture the backend manual RDS snapshot identifier.
 
-TopUp uses `prisma migrate deploy`. Before approving the TopUp release:
+TopUp's production database is private and cannot be migrated from a
+GitHub-hosted runner. The release image therefore runs the guarded migration
+script from the replacement pod, inside the VPC, before Nest starts. The
+production deployment also uses `maxUnavailable: 0`, so a failed migration
+leaves the current pod serving and blocks the replacement from becoming ready.
+
+Before approving the TopUp release:
 
 - run Prisma validation and the migration tests in CI;
+- confirm the release image contains the Prisma CLI, `prisma/`,
+  `prisma.config.ts`, and `scripts/deploy-prisma-migrations.mjs`;
+- confirm the workflow no longer fetches a production database URL or attempts
+  to connect to production RDS from a GitHub-hosted runner;
 - confirm the communication attribution migration is additive;
 - capture the TopUp manual RDS snapshot identifier;
 - do not run `prisma migrate reset` or `db push` in production.
@@ -88,9 +98,11 @@ TopUp uses `prisma migrate deploy`. Before approving the TopUp release:
    error rates. There must be no lifecycle email deliveries.
 4. Merge and deploy the scoped admin and web PRs. Smoke-test automation pages,
    tracked links, logged-out return handling, and Oxam support opening.
-5. Merge and deploy the scoped TopUp PR. Verify event publishing, recovery-link
-   generation, cleanup scheduling, ledger search, and no regression in payment
-   completion.
+5. Merge the TopUp migration-runner PR through `staging`, then include it in the
+   reviewed TopUp production release. Verify the replacement pod completes its
+   guarded migration before starting. Then verify event publishing,
+   recovery-link generation, cleanup scheduling, ledger search, and no
+   regression in payment completion.
 6. Keep delivery disabled until shadow-mode acceptance is signed off.
 
 ## Shadow-mode acceptance

@@ -74,7 +74,20 @@ assert_env REAB_WEB_BASE_URL https://www.reab.com
 assert_env REAB_ADMIN_BASE_URL https://admin.reab.com
 assert_env TOPUP_STALE_PAYMENT_PENDING_MINUTES 60
 
-echo "PASS: production manifests render with shadow-mode communication settings."
+if ! awk '
+  $0 == "---" { kind = ""; name = ""; in_metadata = 0; next }
+  $1 == "kind:" { kind = $2 }
+  $1 == "metadata:" && name == "" { in_metadata = 1; next }
+  in_metadata && $1 == "name:" { name = $2; in_metadata = 0 }
+  kind == "Deployment" && name == "topup" &&
+    $1 == "maxUnavailable:" && $2 == "0" { safe = 1 }
+  END { exit !safe }
+' "${rendered_manifest}"; then
+  echo "Unsafe or missing TopUp rolling strategy: maxUnavailable must be 0" >&2
+  exit 1
+fi
+
+echo "PASS: production manifests render with shadow-mode settings and safe TopUp rollout."
 
 if [[ "${live_checks}" == true ]]; then
   echo "Kubernetes context: $(kubectl config current-context)"
