@@ -3,3 +3,32 @@ kind: Deployment
 metadata:
   name: topup
   namespace: production
+spec:
+  # The TopUp image runs guarded Prisma migrations before starting Nest. Keep
+  # every existing replica available until the replacement pod has migrated,
+  # started, and passed readiness.
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  template:
+    spec:
+      containers:
+        - name: topup
+          env:
+            # Publish TopUp lifecycle events to the internal backend service.
+            # The shared key remains in the ExternalSecret and is never stored
+            # in this repository.
+            - name: REAB_API_BASE_URL
+              value: "http://backend"
+            - name: REAB_WEB_BASE_URL
+              value: "https://www.reab.com"
+            - name: REAB_ADMIN_BASE_URL
+              value: "https://admin.reab.com"
+            # Preserve production-safe cleanup timing. Staging uses shorter
+            # values for acceptance testing.
+            - name: TOPUP_STALE_PAYMENT_PENDING_MINUTES
+              value: "60"
+            - name: TOPUP_MAINTENANCE_CRON
+              value: "*/15 * * * *"
