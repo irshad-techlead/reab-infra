@@ -13,6 +13,7 @@ The first production deployment is shadow-only:
 - `AUTOMATION_SIGNAL_SCANS_ENABLED=false`
 - `AUTOMATION_TEST_BATCH_ENABLED=false`
 - `AUTOMATION_GLOBAL_WEEKLY_CAP=3`
+- all ten lifecycle definitions active for shadow evaluation only
 - lifecycle waits restored to 24 hours, not the 2-minute staging values
 - TopUp stale-payment detection remains 60 minutes on a 15-minute schedule
 
