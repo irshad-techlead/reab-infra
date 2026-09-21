@@ -58,6 +58,31 @@ spec:
             # Production uploads must remain quarantined until moderation completes.
             - name: IMAGE_MODERATION_BYPASS_ENABLED
               value: "false"
+            # The Video Lab and delivery pilot are isolated admin-only tools.
+            # Both the lab controller and pilot feed endpoint enforce the
+            # backend Admin role; these flags do not alter the public feed.
+            - name: BYTEPLUS_VIDEO_LAB_ENABLED
+              value: "true"
+            - name: BYTEPLUS_DELIVERY_PILOT_ENABLED
+              value: "true"
+            - name: BYTEPLUS_DELIVERY_PILOT_PROFILE_KEY
+              value: "abr-v4-final-2026-09"
+            - name: BYTEPLUS_VIDEO_LAB_APP_ID
+              value: "1061536"
+            - name: BYTEPLUS_VIDEO_LAB_SPACE_NAME
+              value: "reab-vod-v2"
+            - name: BYTEPLUS_VIDEO_LAB_WORKFLOW_ID
+              value: "b70f29b3f25e43d79a50f2da002add1d"
+            - name: BYTEPLUS_VIDEO_LAB_API_REGION
+              value: "ap-singapore-1"
+            - name: BYTEPLUS_VIDEO_LAB_UPLOAD_REGION
+              value: "ap-southeast-1"
+            - name: BYTEPLUS_VIDEO_LAB_PLAYBACK_DOMAIN
+              value: "stage-video-v2.reab.com"
+            - name: BYTEPLUS_VIDEO_LAB_PLAYBACK_CACHE_SECONDS
+              value: "60"
+            - name: BYTEPLUS_WEB_PLAYER_LICENSE_URL
+              value: "https://sf16-vod-license-multi.byteplusvod.com/obj/vod-license-sgcom/l-29507581457-ch-vod-a-1061536.lic"
       topologySpreadConstraints:
         - maxSkew: 1
           topologyKey: kubernetes.io/hostname
