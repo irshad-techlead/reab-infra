@@ -87,7 +87,27 @@ if ! awk '
   exit 1
 fi
 
-echo "PASS: production manifests render with shadow-mode settings and safe TopUp rollout."
+if ! awk '
+  $0 == "---" {
+    kind = ""; name = ""; in_metadata = 0; in_readiness = 0
+    next
+  }
+  $1 == "kind:" { kind = $2 }
+  $1 == "metadata:" && name == "" { in_metadata = 1; next }
+  in_metadata && $1 == "name:" { name = $2; in_metadata = 0 }
+  kind == "Deployment" && name == "topup" &&
+    $1 == "minReadySeconds:" && $2 == "10" { stable = 1 }
+  kind == "Deployment" && name == "topup" &&
+    $1 == "readinessProbe:" { in_readiness = 1; readiness = 1; next }
+  in_readiness && $1 == "tcpSocket:" { tcp = 1; next }
+  in_readiness && $1 == "port:" && $2 == "3000" { port = 1 }
+  END { exit !(stable && readiness && tcp && port) }
+' "${rendered_manifest}"; then
+  echo "Unsafe or missing TopUp readiness gate on TCP port 3000" >&2
+  exit 1
+fi
+
+echo "PASS: production manifests render with shadow mode and zero-downtime TopUp rollout settings."
 
 if [[ "${live_checks}" == true ]]; then
   echo "Kubernetes context: $(kubectl config current-context)"
