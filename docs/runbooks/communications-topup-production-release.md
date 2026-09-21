@@ -24,17 +24,17 @@ applied. Production therefore starts with the sentinel value `0`, which cannot
 match a real user and keeps delivery blocked even if the delivery flag is
 changed accidentally.
 
-## Current rollback images
+## Current pre-shadow-mode rollback images
 
 Record these again immediately before a deployment. At the time this runbook
 was added, the production overlay contained:
 
 | Workload | Image tag |
 | --- | --- |
-| backend | `main-b7d11c5388774e4531b437e4220b8338acde0674` |
-| frontend | `main-d974629656eba2b35d9efbe61572cd1187847698` |
-| admin | `main-b0729c9a408915d2db027c407be9657405cecccf` |
-| topup | `main-7f6b3045a0864b2e1ab8926476c9a6f37eb77d1b` |
+| backend | `main-7bceada4cc1cbf30f2fd7f414bd896444598235b` |
+| frontend | `main-272ba09aaa74a25d3f93c2d1bc4ee25434b3970b` |
+| admin | `main-4d69cb26301570cf7760bedf7de8c8663cec48e4` |
+| topup | `main-44765b014c932c994ff52d01e38c0fb5f4a34196` |
 
 ## Required preflight
 
@@ -53,6 +53,9 @@ was added, the production overlay contained:
    secrets without printing its value.
 8. Record live deployment image references and replica health in the release
    ticket.
+9. Smoke-test the production Automations workspace and confirm the backend
+   logs contain no `No connections available`, `POOL_CONNLIMIT`, or
+   `POOL_ENQUEUELIMIT` errors since the latest backend rollout.
 
 The check script is read-only. It never creates a snapshot, changes a secret,
 or applies a manifest.
