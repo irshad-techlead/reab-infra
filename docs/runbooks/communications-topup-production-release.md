@@ -17,6 +17,8 @@ The first production deployment is shadow-only:
 - all ten lifecycle definitions active for shadow evaluation only
 - lifecycle waits restored to 24 hours, not the 2-minute staging values
 - TopUp stale-payment detection remains 60 minutes on a 15-minute schedule
+- TopUp traffic is gated on its TCP listener and must remain ready for 10
+  seconds before a replacement is considered available
 
 Do not enable delivery with an empty allowlist. In the backend, an empty
 `AUTOMATION_DELIVERY_ALLOWLIST_USER_IDS` means that no allowlist restriction is
@@ -56,6 +58,8 @@ was added, the production overlay contained:
 9. Smoke-test the production Automations workspace and confirm the backend
    logs contain no `No connections available`, `POOL_CONNLIMIT`, or
    `POOL_ENQUEUELIMIT` errors since the latest backend rollout.
+10. Confirm TopUp has `maxUnavailable: 0`, its TCP readiness probe targets port
+    3000, and the current replica count remains available during replacement.
 
 The check script is read-only. It never creates a snapshot, changes a secret,
 or applies a manifest.
