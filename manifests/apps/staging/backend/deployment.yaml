@@ -46,7 +46,7 @@ spec:
             - name: BYTEPLUS_DELIVERY_PILOT_ENABLED
               value: "true"
             - name: BYTEPLUS_DELIVERY_PILOT_PROFILE_KEY
-              value: "abr-v3-1080p-2026-09"
+              value: "abr-v4-final-2026-09"
             - name: BYTEPLUS_VIDEO_LAB_APP_ID
               value: "1061536"
             - name: BYTEPLUS_VIDEO_LAB_SPACE_NAME
