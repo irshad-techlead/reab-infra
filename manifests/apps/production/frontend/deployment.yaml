@@ -10,6 +10,10 @@ spec:
       containers:
         - name: frontend
           image: frontend
+          env:
+            # Route remains protected by the server-side admin capability gate.
+            - name: VIDEO_LAB_ENABLED
+              value: "true"
           envFrom:
             - secretRef:
                 name: frontend-secrets
