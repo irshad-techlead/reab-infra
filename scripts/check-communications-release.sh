@@ -109,13 +109,17 @@ if [[ "${live_checks}" == true ]]; then
   kubectl -n production get deployment backend frontend admin topup \
     -o custom-columns='NAME:.metadata.name,READY:.status.readyReplicas,DESIRED:.spec.replicas,IMAGE:.spec.template.spec.containers[0].image'
 
+  internal_api_key_missing=false
   for secret_name in backend-secrets topup-secrets; do
     if ! kubectl -n production get secret "${secret_name}" \
       -o jsonpath='{.data.REAB_INTERNAL_API_KEY}' | grep -q .; then
       echo "Missing REAB_INTERNAL_API_KEY in ${secret_name}" >&2
-      exit 1
+      internal_api_key_missing=true
     fi
   done
+  if [[ "${internal_api_key_missing}" == true ]]; then
+    exit 1
+  fi
   echo "PASS: shared internal API key is present in both secrets (value not printed)."
 fi
 
