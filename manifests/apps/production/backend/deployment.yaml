@@ -35,6 +35,11 @@ spec:
       containers:
         - name: backend
           env:
+            # A view is displayed as 3, rising to 5 once ten seconds are watched
+            # and 7 at thirty. Release timings are deliberately left unset so the
+            # bonus appears gradually over ~40 minutes (600s delay, 300s tick).
+            - name: VIEW_MULTIPLIER_TIERS
+              value: "0:3,10:5,30:7"
             # Deploy the automation engine in shadow mode first. Enabling
             # delivery or scans requires a separate, reviewed production PR.
             - name: AUTOMATION_ENGINE_ENABLED
