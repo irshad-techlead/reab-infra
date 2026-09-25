@@ -14,7 +14,7 @@ namespace: production
 images:
   - name: backend
     newName: 851725225123.dkr.ecr.eu-west-1.amazonaws.com/reab-backend
-    newTag: main-b8769b81c844b3de36e90d4904b9d8f1c44a5e3c
+    newTag: main-dc7b3350df5f63e8069abd669c7360be951f11d5
   - name: frontend
     newName: 851725225123.dkr.ecr.eu-west-1.amazonaws.com/reab-frontend
     newTag: oxam-prod-20260922-197caa7a-a2
