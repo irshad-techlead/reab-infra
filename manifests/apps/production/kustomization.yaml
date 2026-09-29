@@ -8,6 +8,7 @@ resources:
   - dozzle
   - gorse
   - recommendation-ai
+  - meilisearch
   - certs.yaml
   - namespace.yaml
 namespace: production
