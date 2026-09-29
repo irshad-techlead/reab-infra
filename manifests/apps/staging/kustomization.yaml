@@ -8,6 +8,7 @@ resources:
   - dozzle
   - gorse
   - recommendation-ai
+  - meilisearch
   - namespace.yaml
   - certs.yaml
 namespace: staging
