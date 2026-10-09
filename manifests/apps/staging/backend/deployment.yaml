@@ -26,7 +26,7 @@ spec:
             # View multiplier ladder: a view is displayed as 3, rising to 5 once
             # ten seconds are watched and 7 at thirty. Staging only.
             - name: VIEW_MULTIPLIER_TIERS
-              value: "0:3,10:5,30:7"
+              value: "0:4,10:7,30:10"
             # Fast release timings so the gradual reveal can be watched in a few
             # minutes on staging. Production uses the defaults (600s / 300s).
             - name: VIEW_BONUS_INITIAL_DELAY_SECONDS

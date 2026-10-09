@@ -39,7 +39,7 @@ spec:
             # and 7 at thirty. Release timings are deliberately left unset so the
             # bonus appears gradually over ~40 minutes (600s delay, 300s tick).
             - name: VIEW_MULTIPLIER_TIERS
-              value: "0:3,10:5,30:7"
+              value: "0:4,10:7,30:10"
             # Deploy the automation engine in shadow mode first. Enabling
             # delivery or scans requires a separate, reviewed production PR.
             - name: AUTOMATION_ENGINE_ENABLED
