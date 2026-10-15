@@ -1,0 +1,88 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: content-moderation
+  annotations:
+    reloader.stakater.com/auto: "true"
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: content-moderation
+  template:
+    metadata:
+      labels:
+        app: content-moderation
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - name: content-moderation
+          image: content-moderation
+          ports:
+            - name: http
+              containerPort: 8000
+          env:
+            # Bind this pipeline to the same staging data as the uploader.
+            # Do not load the moderator repository's legacy .env-stage file.
+            - name: DB_HOST
+              valueFrom:
+                secretKeyRef: { name: backend-secrets, key: DB_HOST }
+            - name: DB_PORT
+              valueFrom:
+                secretKeyRef: { name: backend-secrets, key: DB_PORT }
+            - name: DB_NAME
+              valueFrom:
+                secretKeyRef: { name: backend-secrets, key: DB_DATABASE }
+            - name: DB_USER
+              valueFrom:
+                secretKeyRef: { name: backend-secrets, key: DB_USERNAME }
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef: { name: backend-secrets, key: DB_PASSWORD }
+            - name: openai_api
+              valueFrom:
+                secretKeyRef: { name: backend-secrets, key: OPENAI_API_KEY }
+            - name: OPENAI_API_KEY
+              valueFrom:
+                secretKeyRef: { name: backend-secrets, key: OPENAI_API_KEY }
+            - name: MODERATION_INTERNAL_TOKEN
+              valueFrom:
+                secretKeyRef: { name: backend-secrets, key: MODERATION_INTERNAL_TOKEN }
+            - { name: backend_url, value: "http://backend.staging.svc.cluster.local" }
+            - { name: deployment, value: stage }
+            - { name: PORT, value: "8000" }
+            - { name: workers, value: "1" }
+            - { name: threads, value: "1" }
+            - { name: timeout, value: "240" }
+            - { name: DB_CONNECTION_TIMEOUT, value: "5" }
+            - { name: DB_POOL_SIZE, value: "4" }
+            - { name: GATHER_TIMEOUT_SECONDS, value: "120" }
+            - { name: VIDEO_DOWNLOAD_TIMEOUT_SECONDS, value: "45" }
+            - { name: VIDEO_DOWNLOAD_CONNECT_TIMEOUT_SECONDS, value: "5" }
+            - { name: FFMPEG_PROCESS_TIMEOUT_SECONDS, value: "45" }
+            - { name: OMP_NUM_THREADS, value: "2" }
+            - { name: MKL_NUM_THREADS, value: "2" }
+            # Retain the existing staging model and decision configuration.
+            - { name: asr_model_name, value: tiny }
+            - { name: text_model_name, value: gpt-4o-mini }
+            - { name: multimodalname, value: gpt-4o }
+            - { name: flag_threshold, value: "0.4" }
+            - { name: reject_threshold, value: "0.5" }
+            - { name: PENDING_VIDEOS_SCHEDULER_ENABLED, value: "false" }
+          startupProbe:
+            httpGet: { path: /health/ready, port: http }
+            periodSeconds: 10
+            timeoutSeconds: 8
+            failureThreshold: 60
+          readinessProbe:
+            httpGet: { path: /health/ready, port: http }
+            periodSeconds: 15
+            timeoutSeconds: 8
+            failureThreshold: 3
+          livenessProbe:
+            tcpSocket: { port: http }
+            periodSeconds: 30
+            failureThreshold: 5
+          resources:
+            requests: { cpu: 500m, memory: 2Gi }
+            limits: { cpu: "2", memory: 4Gi }
