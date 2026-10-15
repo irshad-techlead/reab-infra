@@ -33,6 +33,9 @@ spec:
               value: "30"
             - name: VIEW_BONUS_TICK_SECONDS
               value: "30"
+            # Enable only after account-completion API/migration and web rollout.
+            - name: PROFILE_COMPLETION_ENABLED
+              value: "true"
             - name: COMMENT_IMAGE_MODERATION_V2_ENABLED
               value: "true"
             - name: COMMENT_IMAGE_POLICY_SERVICE_TIER
