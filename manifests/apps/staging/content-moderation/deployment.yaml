@@ -6,6 +6,13 @@ metadata:
     reloader.stakater.com/auto: "true"
 spec:
   replicas: 1
+  # The CPU staging node group cannot always reserve a second ML pod. Release
+  # this private service's old replica before scheduling its replacement.
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 0
+      maxUnavailable: 1
   selector:
     matchLabels:
       app: content-moderation
