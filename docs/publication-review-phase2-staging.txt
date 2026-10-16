@@ -1,0 +1,23 @@
+PUBLICATION REVIEW PHASE 2 — STAGING ENABLEMENT
+16 October 2026
+
+Merge order and prerequisites
+1. Moderation PR Ulearna-Tech/content_moderation#78: image build/tests pass; deploy the compatible authenticated contract-v2 API first. Legacy auth remains optional until this infrastructure change.
+2. Backend PR Ulearna-Tech/Reab-Backend#1141: image/build/tests and disposable MySQL transaction gate pass. Deploy with the feature absent/false; confirm migration 1819256816900 has completed and both new durable tables exist.
+3. Only then merge this staging-only enablement. The deployment patches do not pin or replace image tags. Flux uses the compatible images already updated by those repositories' staging workflows.
+
+Configuration
+- Enable VIDEO_PUBLICATION_REVIEW_V2 on staging backend only.
+- Enable MODERATION_LEGACY_AUTH_REQUIRED on staging moderator only, after all service callers carry MODERATION_INTERNAL_TOKEN. The existing shared secret references remain in use.
+- Keep one v2 review worker on the existing CPU/memory limit.
+- Restrict media downloads to exact configured platform-owned hostnames. The allowlist was read from the running staging backend's public media-origin configuration on 16 October; no credentials or signed URLs were copied. Reconfirm it if uploader/provider configuration changes. Direct downloads do not follow redirects. Trusted HLS manifests/segments must remain platform-controlled.
+- Keep the staging legacy pending-video scheduler disabled. Backend owns versioned jobs, attempt leases and retry limits.
+
+Verification
+Confirm both rollouts, migration status and authenticated moderator readiness. With dedicated test accounts/demo content, verify ordinary, edited, draft, scheduled, batch and private posts; no public visibility before explicit safety approval. Exercise stale/duplicate callback, failed/unknown coverage, service timeout/restart and retryable index/notification failures. Use current-revision human review for explicit accept/reject. Confirm guest/authenticated feed fallbacks cannot expose pending/private/rejected fixtures. Retire dedicated fixtures only.
+
+Rollback
+Set VIDEO_PUBLICATION_REVIEW_V2=false to stop new opt-in and pause automated recovery. Keep compatible code, additive tables and authenticated routes while tracked jobs are drained/reviewed. Existing tracked posts cannot use legacy approval, and existing delivery effects still drain with visibility checks. Do not drop state or deploy pre-v2 code over tracked jobs to clear a queue. Keep legacy auth enforced after compatible callers are deployed unless a separate coordinated rollback explicitly requires otherwise.
+
+Scope
+No production manifest, public preference UI, mobile source, topic classification or age-aware ranking change.
