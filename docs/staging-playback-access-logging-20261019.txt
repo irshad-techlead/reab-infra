@@ -1,0 +1,34 @@
+STAGING GATEWAY ACCESS LOGS — PHASE 2
+
+A live harmless reab_grant marker was found in the staging gateway access log;
+no real token or raw log record was printed. Default Envoy access logging
+includes the raw request URI. Playback grants and
+provider signatures are bearer credentials in URL queries. Backend error-log
+redaction cannot remove credentials already written by the ingress proxy.
+
+Bind a staging-only EnvoyProxy to staging-gateway and replace its default access
+format with an explicit JSON allowlist. Keep timestamp, method, protocol,
+response status/flags, bytes, duration, route and upstream cluster. Request URLs,
+query arguments, request/response headers and bodies are excluded. Route-level
+traffic, failures and latency remain available, but individual request paths
+must be diagnosed through the backend's sanitized logs and bounded metrics.
+
+The production Gateway/EnvoyProxy, route definitions, TLS references, replica
+settings, service parameters and BytePlus settings are not edited. Applying
+this change reconciles the staging gateway; verify actual generated access-log
+configuration and healthy public/API routes before any playback/CDN activation.
+This does not delete historical logs, modify their retention or prove provider
+log redaction. Historical credential exposure and BytePlus access-log controls
+remain separate review items. No live change is applied by creating the PR.
+
+Post-merge verification:
+1. Confirm staging-proxy and staging-gateway are accepted/programmed.
+2. Inspect the generated Envoy access-log configuration without dumping live
+   traffic or credentials; ensure no second default raw-URI sink remains.
+3. Send a harmless unique query marker (not a real grant) on a staging health
+   request; verify its request status and a new structured log record while
+   ensuring the marker is absent from that staging proxy's logs.
+4. Check ordinary web, API and media routes and gateway health. Confirm no
+   production manifest was changed. Then start the separately approved canary.
+
+Reference: https://gateway.envoyproxy.io/docs/tasks/observability/proxy-accesslog/
