@@ -5,6 +5,11 @@ metadata:
   namespace: staging
 spec:
   gatewayClassName: eg
+  infrastructure:
+    parametersRef:
+      group: gateway.envoyproxy.io
+      kind: EnvoyProxy
+      name: staging-proxy
   listeners:
     - name: http
       protocol: HTTP

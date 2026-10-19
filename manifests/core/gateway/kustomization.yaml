@@ -3,6 +3,7 @@ kind: Kustomization
 resources:
   - gateway-class.yaml
   - envoy-proxy-production.yaml
+  - envoy-proxy-staging.yaml
   - gateway-production.yaml
   - gateway-staging.yaml
   - policies-production.yaml
