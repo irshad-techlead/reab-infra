@@ -4,6 +4,7 @@ on:
     paths:
       - 'terraform/dashboard-pilot/**'
       - 'manifests/analytics-pilot/**'
+      - 'manifests/apps/staging/backend/**'
       - 'scripts/dashboard/**'
       - '.github/workflows/dashboard-pilot-validate.yml'
 permissions:
@@ -36,6 +37,7 @@ jobs:
           git diff --exit-code -- manifests/analytics-pilot
           python scripts/dashboard/check-pilot.py staging
           python scripts/dashboard/check-pilot.py production
+          python scripts/dashboard/check-staging-runtime.py
           python scripts/dashboard/test_backup.py
           sh -n manifests/analytics-pilot/base/config/valkey-start.sh
           bash -n manifests/analytics-pilot/base/config/mariadb-runtime.sh

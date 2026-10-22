@@ -31,7 +31,7 @@ patches:
     patch: |-
       - op: replace
         path: /spec/template/spec/containers/0/image
-        value: 851725225123.dkr.ecr.eu-west-1.amazonaws.com/reab-backend@sha256:aaff8dbb1c5b66369d238f3913b1dfa09642601f993947c8abfa0b64e997079b
+        value: 851725225123.dkr.ecr.eu-west-1.amazonaws.com/reab-backend@sha256:045f3043bb0065484360d9a90c2d77325793f2567187c043625b3f3e1aeb0fe0
   - target:
       kind: CronJob
     patch: |-

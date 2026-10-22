@@ -72,6 +72,28 @@ spec:
               value: "60"
             - name: BYTEPLUS_WEB_PLAYER_LICENSE_URL
               value: "https://sf16-vod-license-multi.byteplusvod.com/obj/vod-license-sgcom/l-29507581457-ch-vod-a-1061536.lic"
+            - name: DASHBOARD_PROCESS_ROLE
+              value: "api"
+            - name: DASHBOARD_REPORT_PROVIDER
+              value: "clickhouse"
+            - name: ANALYTICS_TRANSPORT
+              value: "tos_sqs"
+            - name: NODE_EXTRA_CA_CERTS
+              value: "/etc/analytics-tls/ca.crt"
+            - name: ANALYTICS_CA_FILE
+              value: "/etc/analytics-tls/ca.crt"
+            - name: CREATOR_DASHBOARD_REPORTS_ENABLED
+              value: "false"
+            - name: ANALYTICS_COLLECTION_ENABLED
+              value: "false"
+            - name: DASHBOARD_SERVER_EVENTS_ENABLED
+              value: "false"
+            - name: DASHBOARD_REPORT_WORKER_ENABLED
+              value: "false"
+            - name: ARTICLE_DRAFTS_ENABLED
+              value: "false"
+            - name: DASHBOARD_MEASUREMENT_PROJECTIONS_ENABLED
+              value: "false"
             - name: STRIPE_SECRET_KEY_BOXO
               valueFrom:
                 secretKeyRef:
@@ -82,3 +104,16 @@ spec:
                 secretKeyRef:
                   name: frontend-secrets
                   key: NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY
+          envFrom:
+            - secretRef:
+                name: backend-secrets
+            - secretRef:
+                name: dashboard-runtime
+          volumeMounts:
+            - name: dashboard-ca
+              mountPath: /etc/analytics-tls
+              readOnly: true
+      volumes:
+        - name: dashboard-ca
+          configMap:
+            name: dashboard-analytics-ca

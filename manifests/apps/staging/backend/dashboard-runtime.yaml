@@ -1,0 +1,16 @@
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: dashboard-runtime
+  namespace: staging
+spec:
+  refreshInterval: 5m
+  secretStoreRef:
+    name: aws-secrets-manager
+    kind: ClusterSecretStore
+  target:
+    name: dashboard-runtime
+    creationPolicy: Owner
+  dataFrom:
+  - extract:
+      key: staging/dashboard/api

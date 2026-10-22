@@ -5,6 +5,7 @@ resources:
   - httproute.yaml
   - hpa.yaml
   - external-secrets.yaml
+  - dashboard-runtime.yaml
 
 namespace: staging
 patches:
@@ -16,3 +17,8 @@ patches:
     target:
       kind: Service
       name: backend
+
+configMapGenerator:
+  - name: dashboard-analytics-ca
+    files:
+      - ca.crt=dashboard-ca.crt
