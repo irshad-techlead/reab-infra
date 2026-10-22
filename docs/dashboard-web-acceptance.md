@@ -2,7 +2,11 @@
 
 Updated 22 October 2026. Validate the dashboard collection and delivery flow on staging web before starting native integration. The mobile team will implement against the same API contract after web acceptance; device lifecycle tests will still be required.
 
-## Current evidence
+## Latest two-account pilot
+
+The subsequent bounded pilot used the merged backend #1190 and infrastructure #44, with owned creator `hamzariaz` and viewer `reab_eng`. Owner isolation, duplicate redelivery, logout/account switch, outage/reload recovery and automatic refresh passed their scoped checks. It found a missing web like/follow origin context; the correction requires merge and a live retest. Actual network-offline/hidden-tab tests and comparative browser performance remain open. Capture is paused again. See the complete [22 October pilot record](dashboard-web-pilot-2026-10-22.md) for measurements, revisions, limitations and remaining gates.
+
+## Earlier single-account smoke
 
 On 22 October, the bounded staging browser → collector → private TOS/SQS → canonical ClickHouse facts → automatic current-dimension export → projection → report worker → web dashboard flow passed for the approved account. This is a smoke test of the complete path; the wider acceptance matrix below is still open.
 
@@ -30,7 +34,7 @@ Local verification: 172 backend tests before the pagination correction, then 16 
 
 ## Web acceptance cases
 
-The table is the full acceptance matrix. The single-account Chromium path and rollback above passed; full lifecycle/offline/authorization/account-switch, independent second-account browser checks, Firefox/Safari, comparative application performance and capacity tests remain. Existing unit/private integration checks do not replace those live cases. Browser coverage is separate from native device coverage.
+The table is the full acceptance matrix. The later two-account pilot adds the scoped results linked above; it does not close every row. Actual offline/hidden-tab, broader authorization, Firefox/Safari, comparative browser performance and capacity cases remain, along with a live retest of the attribution correction. Existing unit/private integration checks do not replace those cases. Browser coverage is separate from native device coverage.
 
 | Case | Required result |
 | --- | --- |

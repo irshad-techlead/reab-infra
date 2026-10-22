@@ -18,7 +18,9 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: {python-version: '3.12'}
-      - run: python -m pip install PyYAML==6.0.3
+      - uses: actions/setup-node@v4
+        with: {node-version: '22.16.0'}
+      - run: python -m pip install PyYAML==6.0.3 boto3==1.43.116
       - uses: hashicorp/setup-terraform@v3
         with: {terraform_version: '1.14.3'}
       - name: Install verified kubectl client
@@ -41,6 +43,7 @@ jobs:
           python scripts/dashboard/check-staging-runtime.py
           python scripts/dashboard/test_backup.py
           python scripts/dashboard/test_byteplus_policies.py
+          python scripts/dashboard/test_staging_outbox.py
           sh -n manifests/analytics-pilot/base/config/valkey-start.sh
           bash -n manifests/analytics-pilot/base/config/mariadb-runtime.sh
       - name: Build operations image without cloud credentials
