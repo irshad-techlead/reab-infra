@@ -105,3 +105,23 @@ CREATE TABLE IF NOT EXISTS dashboard_measurement_projections (
   PRIMARY KEY (owner_id, query_key),
   KEY measurement_expiry (expires_ms)
 ) ENGINE=InnoDB;
+
+-- Persistent, private first-observed viewer state. Owner/actor IDs never appear
+-- in reporting JSON. Runtime writes occur only under dashboard_privacy_v2.
+CREATE TABLE IF NOT EXISTS dashboard_viewer_history (
+ owner_id INT NOT NULL, actor_id INT NOT NULL, first_ms BIGINT UNSIGNED NOT NULL, updated_ms BIGINT UNSIGNED NOT NULL,
+ PRIMARY KEY(owner_id,actor_id), KEY idx_viewer_history_actor(actor_id,owner_id)
+) ENGINE=InnoDB;
+CREATE TABLE IF NOT EXISTS dashboard_lifecycle_checkpoint (
+ id TINYINT PRIMARY KEY, fingerprint CHAR(64) CHARACTER SET ascii NOT NULL, checked_ms BIGINT UNSIGNED NOT NULL
+) ENGINE=InnoDB;
+
+INSERT IGNORE INTO dashboard_lifecycle_checkpoint(id,fingerprint,checked_ms) VALUES(1,REPEAT('0',64),0);
+CREATE TABLE IF NOT EXISTS dashboard_pending_erasure (
+ control_key CHAR(64) CHARACTER SET ascii PRIMARY KEY,record_json JSON NOT NULL,created_ms BIGINT UNSIGNED NOT NULL,
+ completed_ms BIGINT UNSIGNED NULL,KEY idx_pending_erasure(completed_ms,created_ms)
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS dashboard_viewer_history_progress (
+ owner_id INT PRIMARY KEY,checked_ms BIGINT UNSIGNED NOT NULL,status VARCHAR(16) CHARACTER SET ascii NOT NULL
+) ENGINE=InnoDB;

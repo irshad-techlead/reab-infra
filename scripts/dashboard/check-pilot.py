@@ -311,7 +311,7 @@ journal = next(
 )
 assert not journal.get("data"), "Rendering must not reset a pending operational journal"
 if args.backend:
-    for name in ["analytics.sql", "report-store.sql", "privacy-runtime-grants.sql"]:
+    for name in ["analytics.sql", "report-store.sql", "privacy-runtime-grants.sql", "report-collection-grants.sql"]:
         assert (root / "manifests/analytics-pilot/base/config" / name).read_bytes() == (
             args.backend / "scripts/dashboard" / name
         ).read_bytes(), f"{name} differs from backend"

@@ -9,3 +9,8 @@ GRANT SELECT(id),UPDATE(used_bytes) ON dashboard.dashboard_report_storage TO 'da
 GRANT SELECT,INSERT,UPDATE ON dashboard.dashboard_erasure_jobs TO 'dashboard_privacy'@'%';
 GRANT UPDATE(status,result_json,storage_bytes,error_code,lease_token,lease_until_ms) ON dashboard.dashboard_reports TO 'dashboard_privacy'@'%';
 GRANT SELECT,INSERT,UPDATE ON dashboard.dashboard_retention_state TO 'dashboard_retention'@'%';
+
+-- Collection-history schema must exist before enabling its flag.
+GRANT DELETE ON dashboard.dashboard_viewer_history TO 'dashboard_privacy'@'%';
+GRANT DELETE ON dashboard.dashboard_viewer_history_progress TO 'dashboard_privacy'@'%';
+GRANT SELECT,UPDATE ON dashboard.dashboard_pending_erasure TO 'dashboard_privacy'@'%';

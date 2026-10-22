@@ -10,6 +10,7 @@ configMapGenerator:
   - config/mariadb-runtime.sh
   - config/report-store.sql
   - config/privacy-runtime-grants.sql
+  - config/report-collection-grants.sql
   - config/analytics.sql
   - config/snapshot-backup.py
   - config/valkey-start.sh

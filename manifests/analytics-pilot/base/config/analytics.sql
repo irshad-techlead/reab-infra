@@ -51,3 +51,17 @@ TTL fromUnixTimestamp64Milli(toInt64(expires_ms)) DELETE;
 
 -- New tokens fence old projections; the legacy timestamp is no longer an authority.
 ALTER TABLE analytics.report_projections ADD COLUMN IF NOT EXISTS privacy_generation String DEFAULT '';
+
+-- Trusted database-trigger lifecycle states, independent of delivery order.
+-- Keep the latest committed version per entity; conflicting event identities
+-- cannot change authoritative lifecycle state.
+CREATE OR REPLACE VIEW analytics.lifecycle_latest AS
+SELECT aggregate_key,tupleElement(s,1) AS creator_id,tupleElement(s,2) AS actor_id,
+ tupleElement(s,3) AS content_id,tupleElement(s,4) AS content_type,tupleElement(s,5) AS properties_json,
+ tupleElement(s,6) AS aggregate_version,tupleElement(s,7) AS occurred_ms
+FROM (SELECT aggregate_key,argMax(tuple(creator_id,actor_id,content_id,content_type,properties_json,aggregate_version,occurred_ms),
+ tuple(aggregate_version,accepted_ms)) AS s FROM analytics.events
+ WHERE producer='core' AND type='lifecycle.changed' AND identity NOT IN (SELECT identity FROM analytics.event_conflicts)
+ GROUP BY aggregate_key);
+
+ALTER TABLE analytics.report_projections ADD COLUMN IF NOT EXISTS lifecycle_generation String DEFAULT 'legacy';

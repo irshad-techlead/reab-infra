@@ -27,3 +27,5 @@ for dashboard_table in dashboard_report_owners dashboard_projection_revisions da
 GRANT SELECT,INSERT,UPDATE,DELETE ON dashboard.${dashboard_table} TO 'dashboard_runtime'@'%';
 SQL
 done
+
+docker_process_sql --database=dashboard < /etc/analytics-config/report-collection-grants.sql
