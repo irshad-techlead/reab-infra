@@ -965,12 +965,12 @@ spec:
             - name: ANALYTICS_CLICKHOUSE_READER_PASSWORD
               valueFrom:
                 secretKeyRef:
-                  name: analytics-database-credentials
+                  name: clickhouse-credentials
                   key: ANALYTICS_PUBLISHER_PASSWORD
             - name: ANALYTICS_CLICKHOUSE_WRITER_PASSWORD
               valueFrom:
                 secretKeyRef:
-                  name: analytics-database-credentials
+                  name: clickhouse-credentials
                   key: ANALYTICS_PUBLISHER_PASSWORD
             - name: DASHBOARD_STORE_DB_URL
               valueFrom:

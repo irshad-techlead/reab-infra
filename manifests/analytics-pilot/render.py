@@ -551,7 +551,7 @@ refresh_container["env"] = [
             name=name,
             valueFrom=dict(
                 secretKeyRef=dict(
-                    name="analytics-database-credentials",
+                    name="clickhouse-credentials",
                     key="ANALYTICS_PUBLISHER_PASSWORD",
                 )
             ),

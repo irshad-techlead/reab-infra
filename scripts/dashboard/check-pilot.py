@@ -1,4 +1,4 @@
-"""Validate rendered deployment safeguards; never apply resources or read secrets."""
+"""Validate deployment safeguards; never apply resources or read secret values."""
 
 import argparse, json, subprocess
 import re
@@ -174,9 +174,22 @@ for key in [
     "ANALYTICS_CLICKHOUSE_WRITER_PASSWORD",
 ]:
     assert refresh_env[key]["valueFrom"]["secretKeyRef"] == {
-        "name": "analytics-database-credentials",
+        "name": "clickhouse-credentials",
         "key": "ANALYTICS_PUBLISHER_PASSWORD",
     }
+refresh_secret_refs = [
+    e["valueFrom"]["secretKeyRef"]
+    for e in refresh_env.values()
+    if "secretKeyRef" in e.get("valueFrom", {})
+]
+declared_secret_names = {
+    d["spec"].get("target", {}).get("name", d["metadata"]["name"])
+    for d in docs
+    if d["kind"] == "ExternalSecret"
+}
+assert all(
+    ref["name"] in declared_secret_names for ref in refresh_secret_refs
+), "Refresh credentials must reference a declared ExternalSecret target"
 assert refresh_container["securityContext"]["readOnlyRootFilesystem"] is True
 assert refresh_container["securityContext"]["allowPrivilegeEscalation"] is False
 assert refresh_container["securityContext"]["capabilities"]["drop"] == ["ALL"]
@@ -320,6 +333,30 @@ if args.live:
             )
             for s in secrets
         ), "Populate and verify the seven scoped workload secrets"
+        for name in sorted({ref["name"] for ref in refresh_secret_refs}):
+            # Ask Kubernetes to return key names only; credential values never
+            # enter this process, diagnostic output or saved preflight artifacts.
+            available_keys = set(
+                subprocess.check_output(
+                    [
+                        "kubectl",
+                        "-n",
+                        namespace,
+                        "get",
+                        "secret",
+                        name,
+                        "-o",
+                        'go-template={{range $key, $value := .data}}{{$key}}{{"\\n"}}{{end}}',
+                    ],
+                    text=True,
+                ).splitlines()
+            )
+            required_keys = {
+                ref["key"] for ref in refresh_secret_refs if ref["name"] == name
+            }
+            assert (
+                required_keys <= available_keys
+            ), f"Missing refresh credential keys in {name}"
 print(
     f"{args.environment}: static safeguards passed; data={sum(sizes)} GiB; no changes applied"
 )
