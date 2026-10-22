@@ -209,6 +209,7 @@ spec:
       for: 5m
       labels:
         severity: critical
+        namespace: dashboard-analytics-staging
       annotations:
         summary: Measured report refresh failed without a newer successful run
     - alert: DashboardAnalyticsDiskLow
@@ -218,6 +219,7 @@ spec:
       for: 10m
       labels:
         severity: warning
+        namespace: dashboard-analytics-staging
       annotations:
         summary: Analytics PVC has less than 20% free space; restrict admission before
           expanding storage
@@ -228,6 +230,7 @@ spec:
       for: 10m
       labels:
         severity: critical
+        namespace: dashboard-analytics-staging
       annotations:
         summary: A requested analytics database replica is unavailable
     - alert: DashboardAnalyticsWorkerUnavailable
@@ -237,6 +240,7 @@ spec:
       for: 10m
       labels:
         severity: critical
+        namespace: dashboard-analytics-staging
       annotations:
         summary: A requested analytics worker replica is unavailable
     - alert: DashboardAnalyticsBackupFailed
@@ -245,6 +249,7 @@ spec:
       for: 5m
       labels:
         severity: critical
+        namespace: dashboard-analytics-staging
       annotations:
         summary: Analytics backup failed; inspect replicas and partial snapshots
     - alert: DashboardAnalyticsBackupStale
@@ -256,6 +261,7 @@ spec:
       for: 15m
       labels:
         severity: critical
+        namespace: dashboard-analytics-staging
       annotations:
         summary: No successful analytics backup within 25 hours
     - alert: DashboardArchiveRetentionFailed
@@ -264,6 +270,7 @@ spec:
       for: 5m
       labels:
         severity: critical
+        namespace: dashboard-analytics-staging
       annotations:
         summary: Accepted-date raw archive retention job failed; inspect its checkpoint
     - alert: DashboardArchiveRetentionStale
@@ -275,6 +282,7 @@ spec:
       for: 10m
       labels:
         severity: critical
+        namespace: dashboard-analytics-staging
       annotations:
         summary: Enabled raw archive retention scheduler has not succeeded for one
           hour

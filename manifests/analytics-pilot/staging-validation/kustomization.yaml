@@ -24,7 +24,7 @@ patches:
             effect: NoSchedule
       - op: replace
         path: /spec/jobTemplate/spec/template/spec/containers/0/image
-        value: 851725225123.dkr.ecr.eu-west-1.amazonaws.com/reab-backend@sha256:aa196facc576602df44b126aab34d1a080550717b030e0da843fa75a330145fb
+        value: 851725225123.dkr.ecr.eu-west-1.amazonaws.com/reab-backend@sha256:82717a0c40c97957069fc072bb86f81f6051bfdf3539009cae5645c3acdc93a9
   - target:
       kind: Deployment|StatefulSet
     patch: |-
@@ -51,7 +51,7 @@ patches:
     patch: |-
       - op: replace
         path: /spec/template/spec/containers/0/image
-        value: 851725225123.dkr.ecr.eu-west-1.amazonaws.com/reab-backend@sha256:aa196facc576602df44b126aab34d1a080550717b030e0da843fa75a330145fb
+        value: 851725225123.dkr.ecr.eu-west-1.amazonaws.com/reab-backend@sha256:82717a0c40c97957069fc072bb86f81f6051bfdf3539009cae5645c3acdc93a9
   - target:
       kind: CronJob
       name: analytics-backup|analytics-backup-recovery

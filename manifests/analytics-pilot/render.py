@@ -1057,6 +1057,8 @@ for env in ["staging", "production"]:
             },
         ),
     ]
+    for rule in rules:
+        rule["labels"]["namespace"] = ns
     extras.append(
         dict(
             apiVersion="monitoring.coreos.com/v1",
