@@ -1,0 +1,11 @@
+-- Schema owner only, after report-store.sql and dedicated user creation.
+-- No password, DDL, business database or runtime grant-option access.
+GRANT SELECT,UPDATE ON dashboard.dashboard_report_privacy TO 'dashboard_privacy'@'%';
+GRANT DELETE ON dashboard.dashboard_projection_revisions TO 'dashboard_privacy'@'%';
+GRANT DELETE ON dashboard.dashboard_refresh_jobs TO 'dashboard_privacy'@'%';
+GRANT DELETE ON dashboard.dashboard_report_items TO 'dashboard_privacy'@'%';
+GRANT DELETE ON dashboard.dashboard_measurement_projections TO 'dashboard_privacy'@'%';
+GRANT SELECT(id),UPDATE(used_bytes) ON dashboard.dashboard_report_storage TO 'dashboard_privacy'@'%';
+GRANT SELECT,INSERT,UPDATE ON dashboard.dashboard_erasure_jobs TO 'dashboard_privacy'@'%';
+GRANT UPDATE(status,result_json,storage_bytes,error_code,lease_token,lease_until_ms) ON dashboard.dashboard_reports TO 'dashboard_privacy'@'%';
+GRANT SELECT,INSERT,UPDATE ON dashboard.dashboard_retention_state TO 'dashboard_retention'@'%';

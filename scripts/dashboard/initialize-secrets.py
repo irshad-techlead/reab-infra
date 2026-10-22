@@ -71,8 +71,9 @@ def main():
     password("report-db", "MARIADB_ROOT_PASSWORD")
     runtime = password("report-db", "DASHBOARD_DB_PASSWORD")
     privacy = password("report-db", "DASHBOARD_PRIVACY_DB_PASSWORD")
+    retention = password("report-db", "DASHBOARD_RETENTION_DB_PASSWORD")
     values["report-db"]["MARIADB_DATABASE"] = "dashboard"
-    for role in ["OPERATOR", "API", "COLLECTOR", "RELAY", "PROCESSOR"]:
+    for role in ["OPERATOR", "API", "COLLECTOR", "RELAY", "PROCESSOR", "PRIVACY"]:
         password("analytics-state", f"VALKEY_{role}_PASSWORD")
     namespace = "dashboard-analytics-staging"
     sql = f"mysql://dashboard_runtime:{runtime}@report-db.{namespace}.svc.cluster.local:3306/dashboard"
@@ -85,11 +86,14 @@ def main():
     }
     for role in ["collector", "relay", "processor", "privacy"]:
         values[role].update(common)
-    for role in ["api", "collector", "relay", "processor"]:
+    for role in ["api", "collector", "relay", "processor", "privacy"]:
         pwd = values["analytics-state"][f"VALKEY_{role.upper()}_PASSWORD"]
         values[role][
             "ANALYTICS_REDIS_URL"
         ] = f"rediss://{role}:{pwd}@analytics-state.{namespace}.svc.cluster.local:6379"
+    values["privacy"][
+        "ANALYTICS_BUDGET_REDIS_URL"
+    ] = f"rediss://operator:{values['analytics-state']['VALKEY_OPERATOR_PASSWORD']}@analytics-state.{namespace}.svc.cluster.local:6379"
     for role in ["collector", "relay", "processor"]:
         for lane in ["client", "core"]:
             values[role][
@@ -148,6 +152,7 @@ def main():
         {
             "ANALYTICS_CLICKHOUSE_URL": ch_url,
             "DASHBOARD_STORE_DB_URL": f"mysql://dashboard_privacy:{privacy}@report-db.{namespace}.svc.cluster.local:3306/dashboard",
+            "DASHBOARD_RETENTION_DB_URL": f"mysql://dashboard_retention:{retention}@report-db.{namespace}.svc.cluster.local:3306/dashboard",
         }
     )
     for name, payload in values.items():

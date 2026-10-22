@@ -84,6 +84,17 @@ CREATE TABLE IF NOT EXISTS dashboard_report_items (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Private collection -> delivery boundary. Writer is a separate trusted processing role;
+CREATE TABLE IF NOT EXISTS dashboard_erasure_jobs (
+ control_key CHAR(64) CHARACTER SET ascii NOT NULL PRIMARY KEY,
+ created_ms BIGINT UNSIGNED NOT NULL,
+ progress_json TEXT NOT NULL CHECK(JSON_VALID(progress_json) AND OCTET_LENGTH(progress_json)<=65536)
+) ENGINE=InnoDB;
+CREATE TABLE IF NOT EXISTS dashboard_retention_state (
+ id TINYINT UNSIGNED NOT NULL PRIMARY KEY,
+ created_ms BIGINT UNSIGNED NOT NULL,
+ progress_json TEXT NOT NULL CHECK(JSON_VALID(progress_json) AND OCTET_LENGTH(progress_json)<=65536)
+) ENGINE=InnoDB;
+
 -- report API/worker need SELECT only on this table. No public ingestion endpoint writes it.
 CREATE TABLE IF NOT EXISTS dashboard_measurement_projections (
   owner_id BIGINT UNSIGNED NOT NULL,

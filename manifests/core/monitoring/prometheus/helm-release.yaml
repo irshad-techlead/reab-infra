@@ -69,9 +69,11 @@ spec:
           routes:
             - matchers:
                 - severity="critical"
+                - namespace!="dashboard-analytics-staging"
               receiver: "slack-notifications"
             - matchers:
                 - severity="warning"
+                - namespace!="dashboard-analytics-staging"
               receiver: "slack-notifications"
         receivers:
           - name: "slack-notifications"

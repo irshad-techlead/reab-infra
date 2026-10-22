@@ -37,7 +37,17 @@
       <password from_env="ANALYTICS_PRIVACY_PASSWORD"/>
       <profile>pilot</profile>
       <networks><ip>0.0.0.0/0</ip></networks>
-      <grants><query>GRANT SELECT ON analytics.tombstones</query><query>GRANT INSERT ON analytics.tombstones</query></grants>
+      <grants>
+        <query>GRANT SELECT ON analytics.tombstones</query>
+        <query>GRANT SELECT ON analytics.events</query>
+        <query>GRANT INSERT ON analytics.tombstones</query>
+        <query>GRANT INSERT ON analytics.event_conflicts</query>
+        <query>GRANT ALTER DELETE ON analytics.events</query>
+        <query>GRANT ALTER DELETE ON analytics.event_identities</query>
+        <query>GRANT ALTER DELETE ON analytics.event_conflicts</query>
+        <query>GRANT ALTER DELETE ON analytics.report_projections</query>
+        <query>GRANT ALTER DELETE ON analytics.content_versions</query>
+      </grants>
     </privacy_operator>
   </users>
 </clickhouse>

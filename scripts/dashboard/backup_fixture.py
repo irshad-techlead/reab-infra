@@ -58,6 +58,16 @@ def kube(ns, *args, _input=None):
         )
     if args[:2] == ("get", "configmap"):
         return json.dumps(value["journal"])
+    if args[:2] == ("get", "cronjob"):
+        return json.dumps(
+            {"spec": {"suspend": value.get("cron_suspensions", {}).get(args[2], True)}}
+        )
+    if args[:2] == ("patch", "cronjob"):
+        suspended = json.loads(args[-1])["spec"]["suspend"]
+        value.setdefault("cron_suspensions", {})[args[2]] = suspended
+        value["events"].append(f"suspend:{args[2]}:{suspended}")
+        write(value)
+        return ""
     if args[0] == "replace":
         row = json.loads(_input)
         if (

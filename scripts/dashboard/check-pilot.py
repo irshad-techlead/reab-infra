@@ -37,6 +37,17 @@ text = subprocess.check_output(
 )
 docs = list(yaml.safe_load_all(text))
 namespace = f"dashboard-analytics-{args.environment}"
+# Operator-generated namespace routes continue to sibling global routes. Keep
+# staging SNS alerts out of production Slack notification routes.
+monitoring = yaml.safe_load(
+    (root / "manifests/core/monitoring/prometheus/helm-release.yaml").read_text()
+)
+alert_routes = monitoring["spec"]["values"]["alertmanager"]["config"]["route"]["routes"]
+for route in alert_routes:
+    if route.get("receiver") == "slack-notifications":
+        assert 'namespace!="dashboard-analytics-staging"' in route.get(
+            "matchers", []
+        ), "Staging SNS alerts must not fall through to Slack"
 workloads = [d for d in docs if d["kind"] in ["Deployment", "StatefulSet"]]
 assert len(workloads) == 7, "Expected three databases and four bounded processes"
 sql_container = next(w for w in workloads if w["metadata"]["name"] == "report-db")[
@@ -182,6 +193,52 @@ refresh_secret_refs = [
     for e in refresh_env.values()
     if "secretKeyRef" in e.get("valueFrom", {})
 ]
+retention = next(
+    d
+    for d in docs
+    if d["kind"] == "CronJob" and d["metadata"]["name"] == "dashboard-archive-retention"
+)
+if not args.activation:
+    assert retention["spec"]["suspend"] is True
+assert retention["spec"]["concurrencyPolicy"] == "Forbid"
+retention_job = retention["spec"]["jobTemplate"]["spec"]
+assert (
+    retention_job["backoffLimit"] == 0 and retention_job["activeDeadlineSeconds"] == 120
+)
+retention_pod = retention_job["template"]["spec"]
+assert retention_pod["serviceAccountName"] == "worker"
+retention_container = retention_pod["containers"][0]
+assert retention_container["command"][-1] == "expire-archives"
+assert retention_container["envFrom"] == [
+    {"configMapRef": {"name": "analytics-runtime"}}
+]
+retention_env = {e["name"]: e for e in retention_container["env"]}
+assert retention_env["ANALYTICS_PRIVACY_MAINTENANCE_ENABLED"]["value"] == "true"
+for target, source in [
+    ("DASHBOARD_STORE_DB_URL", "DASHBOARD_RETENTION_DB_URL"),
+    ("ANALYTICS_TOS_ACCESS_KEY", "ANALYTICS_RETENTION_TOS_ACCESS_KEY"),
+    ("ANALYTICS_TOS_SECRET_KEY", "ANALYTICS_RETENTION_TOS_SECRET_KEY"),
+]:
+    assert retention_env[target]["valueFrom"]["secretKeyRef"] == {
+        "name": "privacy-credentials",
+        "key": source,
+    }
+assert not any(
+    k in retention_env
+    for k in [
+        "ANALYTICS_REDIS_URL",
+        "ANALYTICS_CLICKHOUSE_READER_PASSWORD",
+        "ANALYTICS_CLICKHOUSE_WRITER_PASSWORD",
+        "DB_HOST",
+        "AWS_ACCESS_KEY_ID",
+        "ANALYTICS_BUDGET_REDIS_URL",
+    ]
+)
+refresh_secret_refs += [
+    e["valueFrom"]["secretKeyRef"]
+    for e in retention_env.values()
+    if "secretKeyRef" in e.get("valueFrom", {})
+]
 declared_secret_names = {
     d["spec"].get("target", {}).get("name", d["metadata"]["name"])
     for d in docs
@@ -254,7 +311,7 @@ journal = next(
 )
 assert not journal.get("data"), "Rendering must not reset a pending operational journal"
 if args.backend:
-    for name in ["analytics.sql", "report-store.sql"]:
+    for name in ["analytics.sql", "report-store.sql", "privacy-runtime-grants.sql"]:
         assert (root / "manifests/analytics-pilot/base/config" / name).read_bytes() == (
             args.backend / "scripts/dashboard" / name
         ).read_bytes(), f"{name} differs from backend"
@@ -326,13 +383,13 @@ if args.live:
                 ["kubectl", "-n", namespace, "get", "externalsecrets", "-o", "json"]
             )
         )["items"]
-        assert len(secrets) == 7 and all(
+        assert len(secrets) == 8 and all(
             any(
                 c["type"] == "Ready" and c["status"] == "True"
                 for c in s.get("status", {}).get("conditions", [])
             )
             for s in secrets
-        ), "Populate and verify the seven scoped workload secrets"
+        ), "Populate and verify the eight scoped workload secrets"
         for name in sorted({ref["name"] for ref in refresh_secret_refs}):
             # Ask Kubernetes to return key names only; credential values never
             # enter this process, diagnostic output or saved preflight artifacts.

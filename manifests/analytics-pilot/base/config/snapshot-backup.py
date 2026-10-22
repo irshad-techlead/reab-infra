@@ -65,9 +65,12 @@ def kube(namespace, *args, _input=None):
 def wait_gone(namespace, names):
     until = time.monotonic() + 240
     selector = "app in (" + ",".join(names) + ")"
-    while json.loads(kube(namespace, "get", "pods", "-l", selector, "-o", "json"))[
-        "items"
-    ]:
+    while any(
+        p.get("status", {}).get("phase") not in ["Succeeded", "Failed"]
+        for p in json.loads(
+            kube(namespace, "get", "pods", "-l", selector, "-o", "json")
+        )["items"]
+    ):
         if time.monotonic() > until:
             raise RuntimeError("Workloads did not stop cleanly; snapshot cancelled")
         time.sleep(3)
@@ -83,6 +86,21 @@ WORKLOADS = [("deployment", n) for n in DEPLOYMENTS] + [
     ("statefulset", n) for n in STATES
 ]
 JOURNAL = "analytics-backup-state"
+MAINTENANCE_CRONS = ["dashboard-report-refresh", "dashboard-archive-retention"]
+
+
+def suspend_cron(namespace, name, suspended):
+    if name not in MAINTENANCE_CRONS or type(suspended) is not bool:
+        raise ValueError("Invalid maintenance schedule")
+    kube(
+        namespace,
+        "patch",
+        "cronjob",
+        name,
+        "--type=merge",
+        "-p",
+        json.dumps({"spec": {"suspend": suspended}}),
+    )
 
 
 def journal(namespace):
@@ -101,6 +119,15 @@ def save_journal(namespace, row, state):
 def state_of(row):
     state = json.loads(row.get("data", {}).get("state", "{}"))
     if state:
+        schedules = state.get("cron_suspensions", {})
+        if (
+            not isinstance(schedules, dict)
+            or not set(schedules) <= set(MAINTENANCE_CRONS)
+            or any(type(v) is not bool for v in schedules.values())
+        ):
+            raise ValueError(
+                "Invalid persisted schedule journal; manual repair required"
+            )
         expected = {f"{k}/{n}" for k, n in WORKLOADS}
         if set(state.get("replicas", {})) != expected or any(
             type(v) is not int or v < 0 or v > 1 for v in state["replicas"].values()
@@ -166,6 +193,12 @@ def restore(namespace, state, owned):
                 wait_ready(
                     namespace, kind, name, state["replicas"][f"{kind}/{name}"], owned
                 )
+    # Resume scheduled work only after all originally requested services are
+    # healthy. Older replica-only journals remain recoverable without inventing
+    # the former state of a schedule they never changed.
+    for name, suspended in state.get("cron_suspensions", {}).items():
+        owned()
+        suspend_cron(namespace, name, suspended)
 
 
 def recover(namespace):
@@ -283,12 +316,20 @@ def main():
         ]["replicas"]
         for kind, name in WORKLOADS
     }
+    cron_suspensions = {}
+    for name in MAINTENANCE_CRONS:
+        value = kube(
+            namespace, "get", "cronjob", name, "--ignore-not-found", "-o", "json"
+        )
+        if value.strip():
+            cron_suspensions[name] = json.loads(value)["spec"].get("suspend", False)
     state = dict(
         owner=str(uuid4()),
         pod=os.environ["POD_NAME"],
         pod_uid=os.environ["POD_UID"],
         phase="stopping",
         replicas=replicas,
+        cron_suspensions=cron_suspensions,
     )
     state_of({"data": {"state": json.dumps(state)}})
     save_journal(namespace, row, state)  # Durable before the first scale mutation.
@@ -306,6 +347,9 @@ def main():
     generation = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     snapshots = []
     try:
+        for name in cron_suspensions:
+            owned()
+            suspend_cron(namespace, name, True)
         for name in deployments:
             fenced_scale(namespace, "deployment", name, 0)
         wait_gone(namespace, deployments)

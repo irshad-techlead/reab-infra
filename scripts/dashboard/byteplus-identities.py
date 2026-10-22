@@ -64,7 +64,7 @@ def allow(actions, resources, condition=None):
     return row
 
 
-def policies():
+def policies(privacy_erasure=True):
     bucket = f"trn:tos:::{EVENTS}"
     inspect = allow(["tos:GetBucketACL", "tos:GetBucketPolicy"], [bucket])
     rows = {}
@@ -92,7 +92,8 @@ def policies():
             ),
             allow(
                 ["tos:GetObject"],
-                [f"{bucket}/events/*", f"{bucket}/control/tombstones/*"],
+                [f"{bucket}/events/*", f"{bucket}/control/tombstones/*"]
+                + ([f"{bucket}/control/redactions/*"] if privacy_erasure else []),
             ),
         ]
     }
@@ -108,17 +109,74 @@ def policies():
     }
     rows["privacy"] = {
         "Statement": [
-            inspect,
+            (
+                allow(
+                    [
+                        "tos:GetBucketACL",
+                        "tos:GetBucketPolicy",
+                        "tos:GetBucketVersioning",
+                        "tos:GetLifecycleConfiguration",
+                    ],
+                    [bucket],
+                )
+                if privacy_erasure
+                else inspect
+            ),
             allow(
                 ["tos:ListBucket"],
                 [bucket],
-                {"StringLike": {"tos:prefix": ["control/tombstones/*"]}},
+                {
+                    "StringLike": {
+                        "tos:prefix": ["control/tombstones/*"]
+                        + (
+                            ["events/client/*", "events/core/*"]
+                            if privacy_erasure
+                            else []
+                        )
+                    }
+                },
             ),
             allow(
-                ["tos:GetObject", "tos:PutObject"], [f"{bucket}/control/tombstones/*"]
+                ["tos:GetObject", "tos:PutObject"],
+                [f"{bucket}/control/tombstones/*"]
+                + (
+                    [f"{bucket}/control/redactions/*", f"{bucket}/control/budgets/*"]
+                    if privacy_erasure
+                    else []
+                ),
             ),
         ]
     }
+    if privacy_erasure:
+        rows["privacy"]["Statement"].append(
+            allow(
+                ["tos:GetObject", "tos:PutObject", "tos:DeleteObject"],
+                [f"{bucket}/events/*"],
+            )
+        )
+        rows["retention"] = {
+            "Statement": [
+                allow(
+                    [
+                        "tos:GetBucketACL",
+                        "tos:GetBucketPolicy",
+                        "tos:GetBucketVersioning",
+                        "tos:GetLifecycleConfiguration",
+                    ],
+                    [bucket],
+                ),
+                allow(
+                    ["tos:ListBucket"],
+                    [bucket],
+                    {
+                        "StringLike": {
+                            "tos:prefix": ["events/client/*", "events/core/*"]
+                        }
+                    },
+                ),
+                allow(["tos:GetObject", "tos:DeleteObject"], [f"{bucket}/events/*"]),
+            ]
+        }
     return rows
 
 
@@ -189,9 +247,16 @@ def main():
         action="store_true",
         help="Upgrade only the exact prior covers policy with scoped DeleteObject; preserve all keys",
     )
+    parser.add_argument(
+        "--upgrade-privacy-erasure",
+        action="store_true",
+        help="Upgrade only the exact prior privacy/processor policies for bounded archive erasure; preserve existing keys",
+    )
     args = parser.parse_args()
     if args.upgrade_cover_cleanup and not args.apply:
         raise RuntimeError("Cover policy upgrade requires explicit apply")
+    if args.upgrade_privacy_erasure and not args.apply:
+        raise RuntimeError("Privacy policy upgrade requires explicit apply")
     if aws("sts", "get-caller-identity")["Account"] != "851725225123":
         raise RuntimeError("Unexpected AWS account")
     for role, document in policies().items():
@@ -244,11 +309,18 @@ def main():
             previous = json.loads(json.dumps(document))
             if role == "covers":
                 previous["Statement"][1]["Action"].remove("tos:DeleteObject")
-            if not (
+            cover_upgrade = (
                 args.upgrade_cover_cleanup
                 and role == "covers"
                 and json.loads(existing_document) == previous
-            ):
+            )
+            privacy_upgrade = (
+                args.upgrade_privacy_erasure
+                and role in ["privacy", "processor"]
+                and json.loads(existing_document)
+                == policies(privacy_erasure=False)[role]
+            )
+            if not (cover_upgrade or privacy_upgrade):
                 raise RuntimeError(f"Existing {user} policy differs; no overwrite")
             iam(
                 "UpdatePolicy",
@@ -259,7 +331,7 @@ def main():
                 "GetPolicy", PolicyName=policy_name, PolicyType=policy["PolicyType"]
             )["Policy"]
             if json.loads(verified["PolicyDocument"]) != document:
-                raise RuntimeError("Cover policy upgrade verification failed")
+                raise RuntimeError("Scoped policy upgrade verification failed")
         if not attached:
             iam(
                 "AttachUserPolicy",
@@ -271,12 +343,20 @@ def main():
         ak_name = (
             "ARTICLE_DRAFT_COVER_ACCESS_KEY"
             if role == "covers"
-            else "ANALYTICS_TOS_ACCESS_KEY"
+            else (
+                "ANALYTICS_RETENTION_TOS_ACCESS_KEY"
+                if role == "retention"
+                else "ANALYTICS_TOS_ACCESS_KEY"
+            )
         )
         sk_name = (
             "ARTICLE_DRAFT_COVER_SECRET_KEY"
             if role == "covers"
-            else "ANALYTICS_TOS_SECRET_KEY"
+            else (
+                "ANALYTICS_RETENTION_TOS_SECRET_KEY"
+                if role == "retention"
+                else "ANALYTICS_TOS_SECRET_KEY"
+            )
         )
         if values.get(ak_name) and values.get(sk_name):
             print(f"{user}: scoped policy checked; existing secret retained")

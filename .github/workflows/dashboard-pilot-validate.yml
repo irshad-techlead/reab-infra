@@ -5,6 +5,7 @@ on:
       - 'terraform/dashboard-pilot/**'
       - 'manifests/analytics-pilot/**'
       - 'manifests/apps/staging/backend/**'
+      - 'manifests/core/monitoring/prometheus/helm-release.yaml'
       - 'scripts/dashboard/**'
       - '.github/workflows/dashboard-pilot-validate.yml'
 permissions:
@@ -39,6 +40,7 @@ jobs:
           python scripts/dashboard/check-pilot.py production
           python scripts/dashboard/check-staging-runtime.py
           python scripts/dashboard/test_backup.py
+          python scripts/dashboard/test_byteplus_policies.py
           sh -n manifests/analytics-pilot/base/config/valkey-start.sh
           bash -n manifests/analytics-pilot/base/config/mariadb-runtime.sh
       - name: Build operations image without cloud credentials

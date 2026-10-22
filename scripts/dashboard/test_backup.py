@@ -23,6 +23,33 @@ def generation(name, count=3, state="completed"):
 
 
 class BackupRetention(unittest.TestCase):
+    def test_terminal_maintenance_pods_do_not_prevent_a_cold_backup(self):
+        import json
+
+        with patch.object(
+            backup,
+            "kube",
+            return_value=json.dumps(
+                {
+                    "items": [
+                        {"status": {"phase": "Succeeded"}},
+                        {"status": {"phase": "Failed"}},
+                    ]
+                }
+            ),
+        ):
+            backup.wait_gone("dashboard-analytics-staging", ["worker"])
+
+    def test_arbitrary_schedules_cannot_be_injected_into_a_recovery_journal(self):
+        import json
+
+        state = {
+            "replicas": {f"{kind}/{name}": 0 for kind, name in backup.WORKLOADS},
+            "cron_suspensions": {"unrelated-production-job": False},
+        }
+        with self.assertRaises(ValueError):
+            backup.state_of({"data": {"state": json.dumps(state)}})
+
     def test_keep_two_complete_generations(self):
         rows = generation("20261019") + generation("20261020") + generation("20261021")
         self.assertEqual(
@@ -62,10 +89,15 @@ class BackupCancellation(unittest.TestCase):
             f"{k}/{n}": (0 if n in ["collector", "relay"] else 1)
             for k, n in backup.WORKLOADS
         }
+        self.original_crons = {
+            "dashboard-report-refresh": False,
+            "dashboard-archive-retention": True,
+        }
         self.state.write_text(
             json.dumps(
                 dict(
                     replicas=self.original,
+                    cron_suspensions=self.original_crons,
                     events=[],
                     journal={
                         "metadata": {"name": backup.JOURNAL, "resourceVersion": "1"},
@@ -137,10 +169,19 @@ class BackupCancellation(unittest.TestCase):
         p.wait(timeout=10)
         value = self.read()
         self.assertEqual(value["replicas"], self.original)
+        self.assertEqual(value["cron_suspensions"], self.original_crons)
         self.assertEqual(value["journal"]["data"]["state"], "{}")
         events = value["events"]
         first_app = events.index("scale:deployment/collector:0", 7)
         self.assertLess(events.index("ready:statefulset/report-db"), first_app)
+        self.assertLess(
+            events.index("suspend:dashboard-report-refresh:True"),
+            events.index("scale:deployment/collector:0"),
+        )
+        self.assertLess(
+            events.index("ready:statefulset/report-db"),
+            events.index("suspend:dashboard-report-refresh:False"),
+        )
 
     def test_sigkill_cannot_overwrite_journal_and_independent_recovery_restores_it(
         self,

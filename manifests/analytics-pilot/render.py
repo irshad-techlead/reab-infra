@@ -39,7 +39,7 @@ objects.append(
                 "limits.memory": "12Gi",
                 "requests.storage": "120Gi",
                 "persistentvolumeclaims": "3",
-                "pods": "10",
+                "pods": "11",
             }
         ),
     )
@@ -445,7 +445,7 @@ for role, entry, cpu, mem, maxcpu, maxmem in roles:
         container.update(
             ports=[dict(name="http", containerPort=3011)],
             readinessProbe=dict(
-                httpGet=dict(path="/analytics/health/live", port="http"),
+                httpGet=dict(path="/analytics/health/ready", port="http"),
                 periodSeconds=10,
             ),
             livenessProbe=dict(
@@ -568,7 +568,10 @@ refresh_container["env"] = [
         ),
     ),
 ]
-refresh_container["resources"] = limits("50m", "384Mi", "300m", "768Mi")
+refresh_container["resources"] = limits("50m", "384Mi", "300m", "512Mi")
+next(e for e in refresh_container["env"] if e["name"] == "NODE_OPTIONS")[
+    "value"
+] = "--max-old-space-size=256"
 objects.append(
     resource(
         "batch/v1",
@@ -588,6 +591,55 @@ objects.append(
         ),
     )
 )
+# Retention can only remove expired raw partitions. Its selected TOS identity
+# cannot upload data or controls, and its SQL identity only owns one checkpoint.
+retention_template = deepcopy(refresh_template)
+retention_template["metadata"]["labels"]["component"] = "archive-retention"
+retention_container = retention_template["spec"]["containers"][0]
+retention_container["name"] = "archive-retention"
+retention_container["command"][-1] = "expire-archives"
+retention_container["resources"] = limits("25m", "128Mi", "50m", "256Mi")
+retention_container["env"] = [
+    dict(name="DASHBOARD_PROCESS_ROLE", value="maintenance"),
+    dict(name="ANALYTICS_MAINTENANCE_ENABLED", value="true"),
+    dict(name="ANALYTICS_PRIVACY_MAINTENANCE_ENABLED", value="true"),
+    dict(name="NODE_OPTIONS", value="--max-old-space-size=128"),
+    *[
+        dict(
+            name=target,
+            valueFrom=dict(secretKeyRef=dict(name="privacy-credentials", key=source)),
+        )
+        for target, source in [
+            ("DASHBOARD_STORE_DB_URL", "DASHBOARD_RETENTION_DB_URL"),
+            ("ANALYTICS_TOS_ACCESS_KEY", "ANALYTICS_RETENTION_TOS_ACCESS_KEY"),
+            ("ANALYTICS_TOS_SECRET_KEY", "ANALYTICS_RETENTION_TOS_SECRET_KEY"),
+            ("ANALYTICS_TOS_BUCKET", "ANALYTICS_TOS_BUCKET"),
+            ("ANALYTICS_TOS_REGION", "ANALYTICS_TOS_REGION"),
+            ("ANALYTICS_TOS_ENDPOINT", "ANALYTICS_TOS_ENDPOINT"),
+        ]
+    ],
+]
+objects.append(
+    resource(
+        "batch/v1",
+        "CronJob",
+        "dashboard-archive-retention",
+        dict(
+            schedule="*/10 * * * *",
+            suspend=True,
+            concurrencyPolicy="Forbid",
+            successfulJobsHistoryLimit=1,
+            failedJobsHistoryLimit=2,
+            jobTemplate=dict(
+                spec=dict(
+                    backoffLimit=0,
+                    activeDeadlineSeconds=120,
+                    template=retention_template,
+                )
+            ),
+        ),
+    )
+)
 objects.append(
     dict(apiVersion="v1", kind="ServiceAccount", metadata=dict(name="backup"))
 )
@@ -597,6 +649,15 @@ objects.append(
         kind="Role",
         metadata=dict(name="backup"),
         rules=[
+            dict(
+                apiGroups=["batch"],
+                resources=["cronjobs"],
+                verbs=["get", "patch"],
+                resourceNames=[
+                    "dashboard-report-refresh",
+                    "dashboard-archive-retention",
+                ],
+            ),
             dict(
                 apiGroups=[""],
                 resources=["pods", "persistentvolumeclaims"],
@@ -805,6 +866,7 @@ write(
                         "config/clickhouse-users.xml",
                         "config/mariadb-runtime.sh",
                         "config/report-store.sql",
+                        "config/privacy-runtime-grants.sql",
                         "config/analytics.sql",
                         "config/snapshot-backup.py",
                         "config/valkey-start.sh",
@@ -904,6 +966,7 @@ for env in ["staging", "production"]:
         "processor",
         "worker",
         "relay",
+        "privacy",
     ]:
         extras.append(
             resource(
@@ -975,6 +1038,24 @@ for env in ["staging", "production"]:
             labels={"severity": "critical"},
             annotations={"summary": "No successful analytics backup within 25 hours"},
         ),
+        dict(
+            alert="DashboardArchiveRetentionFailed",
+            expr=f'kube_job_status_failed{{namespace="{ns}",job_name=~"dashboard-archive-retention.*"}} > 0',
+            **{"for": "5m"},
+            labels={"severity": "critical"},
+            annotations={
+                "summary": "Accepted-date raw archive retention job failed; inspect its checkpoint"
+            },
+        ),
+        dict(
+            alert="DashboardArchiveRetentionStale",
+            expr=f'((time() - kube_cronjob_status_last_successful_time{{namespace="{ns}",cronjob="dashboard-archive-retention"}} > 3600) or ((time() - kube_cronjob_created{{namespace="{ns}",cronjob="dashboard-archive-retention"}} > 3600) unless on(namespace,cronjob) kube_cronjob_status_last_successful_time{{namespace="{ns}",cronjob="dashboard-archive-retention"}})) and on(namespace,cronjob) (kube_cronjob_spec_suspend{{namespace="{ns}",cronjob="dashboard-archive-retention"}} == 0)',
+            **{"for": "10m"},
+            labels={"severity": "critical"},
+            annotations={
+                "summary": "Enabled raw archive retention scheduler has not succeeded for one hour"
+            },
+        ),
     ]
     extras.append(
         dict(
@@ -986,6 +1067,14 @@ for env in ["staging", "production"]:
             spec=dict(groups=[dict(name="dashboard-pilot", rules=rules)]),
         )
     )
+    if env == "staging":
+        # Keep the existing namespace-scoped SNS route under the same GitOps
+        # ownership as its alerts; the global Slack routes exclude this namespace.
+        extras.append(
+            yaml.safe_load(
+                (ROOT / "routing/alertmanager-staging.yaml.example").read_text()
+            )
+        )
     write(directory / "environment.yaml", extras)
     patches = [
         dict(
@@ -1042,7 +1131,8 @@ for env in ["staging", "production"]:
         patches.append(
             dict(
                 target=dict(
-                    kind="CronJob", name="analytics-backup|dashboard-report-refresh"
+                    kind="CronJob",
+                    name="analytics-backup|dashboard-report-refresh|dashboard-archive-retention",
                 ),
                 patch=yaml.safe_dump(
                     [

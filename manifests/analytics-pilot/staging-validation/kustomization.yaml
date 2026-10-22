@@ -8,7 +8,7 @@ patches:
   # The publisher remains suspended until source/usage/privacy activation gates pass.
   - target:
       kind: CronJob
-      name: dashboard-report-refresh
+      name: dashboard-report-refresh|dashboard-archive-retention
     patch: |-
       - op: replace
         path: /spec/jobTemplate/spec/template/spec/nodeSelector

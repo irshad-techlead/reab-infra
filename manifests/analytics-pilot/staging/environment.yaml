@@ -173,6 +173,22 @@ spec:
   - extract:
       key: staging/dashboard/relay
 ---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: privacy-credentials
+spec:
+  refreshInterval: 5m0s
+  secretStoreRef:
+    name: aws-secrets-manager
+    kind: ClusterSecretStore
+  target:
+    name: privacy-credentials
+    creationPolicy: Owner
+  dataFrom:
+  - extract:
+      key: staging/dashboard/privacy
+---
 apiVersion: monitoring.coreos.com/v1
 kind: PrometheusRule
 metadata:
@@ -242,3 +258,48 @@ spec:
         severity: critical
       annotations:
         summary: No successful analytics backup within 25 hours
+    - alert: DashboardArchiveRetentionFailed
+      expr: kube_job_status_failed{namespace="dashboard-analytics-staging",job_name=~"dashboard-archive-retention.*"}
+        > 0
+      for: 5m
+      labels:
+        severity: critical
+      annotations:
+        summary: Accepted-date raw archive retention job failed; inspect its checkpoint
+    - alert: DashboardArchiveRetentionStale
+      expr: ((time() - kube_cronjob_status_last_successful_time{namespace="dashboard-analytics-staging",cronjob="dashboard-archive-retention"}
+        > 3600) or ((time() - kube_cronjob_created{namespace="dashboard-analytics-staging",cronjob="dashboard-archive-retention"}
+        > 3600) unless on(namespace,cronjob) kube_cronjob_status_last_successful_time{namespace="dashboard-analytics-staging",cronjob="dashboard-archive-retention"}))
+        and on(namespace,cronjob) (kube_cronjob_spec_suspend{namespace="dashboard-analytics-staging",cronjob="dashboard-archive-retention"}
+        == 0)
+      for: 10m
+      labels:
+        severity: critical
+      annotations:
+        summary: Enabled raw archive retention scheduler has not succeeded for one
+          hour
+---
+apiVersion: monitoring.coreos.com/v1alpha1
+kind: AlertmanagerConfig
+metadata:
+  name: dashboard-staging
+  namespace: dashboard-analytics-staging
+spec:
+  route:
+    receiver: dashboard-staging-email
+    groupBy:
+    - alertname
+    - namespace
+    groupWait: 30s
+    groupInterval: 5m
+    repeatInterval: 3h
+  receivers:
+  - name: dashboard-staging-email
+    snsConfigs:
+    - topicARN: arn:aws:sns:eu-west-1:851725225123:dashboard-staging-alerts
+      sigv4:
+        region: eu-west-1
+      sendResolved: true
+      subject: REAB staging dashboard alert
+      message: '{{ range .Alerts }}{{ .Labels.alertname }}: {{ .Annotations.summary
+        }} ({{ .Status }}){{ "\n" }}{{ end }}'
