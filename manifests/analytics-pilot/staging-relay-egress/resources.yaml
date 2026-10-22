@@ -1,0 +1,134 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: relay-rds-egress
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: relay-rds-egress
+rules:
+  - apiGroups: [networking.k8s.io]
+    resources: [networkpolicies]
+    resourceNames: [relay-staging-rds]
+    verbs: [get, patch]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: relay-rds-egress
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: relay-rds-egress
+subjects:
+  - kind: ServiceAccount
+    name: relay-rds-egress
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: relay-staging-rds
+  labels:
+    dashboard-policy-owner: dashboard-staging-rds-dns
+spec:
+  podSelector:
+    matchLabels:
+      app: relay
+  policyTypes: [Egress]
+  egress: []
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: relay-rds-egress-api
+spec:
+  podSelector:
+    matchLabels:
+      app: relay-rds-egress
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - ipBlock:
+            cidr: 10.0.0.0/16
+      ports:
+        - protocol: TCP
+          port: 443
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: relay-rds-egress
+spec:
+  schedule: '* * * * *'
+  suspend: true
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 45
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 1
+  jobTemplate:
+    spec:
+      activeDeadlineSeconds: 40
+      backoffLimit: 0
+      template:
+        metadata:
+          labels:
+            app: relay-rds-egress
+        spec:
+          serviceAccountName: relay-rds-egress
+          restartPolicy: Never
+          securityContext:
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: reconcile
+              image: analytics-ops
+              command: [python3, /etc/relay-rds-egress/reconcile.py]
+              securityContext:
+                runAsNonRoot: true
+                runAsUser: 1000
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: [ALL]
+              env:
+                - name: PYTHONDONTWRITEBYTECODE
+                  value: '1'
+              resources:
+                requests:
+                  cpu: 10m
+                  memory: 32Mi
+                  ephemeral-storage: 8Mi
+                limits:
+                  cpu: 100m
+                  memory: 64Mi
+                  ephemeral-storage: 32Mi
+              volumeMounts:
+                - name: script
+                  mountPath: /etc/relay-rds-egress
+                  readOnly: true
+          volumes:
+            - name: script
+              configMap:
+                name: relay-rds-egress-script
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: relay-rds-egress
+spec:
+  groups:
+    - name: dashboard-staging-relay-dns
+      rules:
+        - alert: DashboardRelayDnsStale
+          expr: >-
+            ((time() - kube_cronjob_status_last_successful_time{namespace="dashboard-analytics-staging",cronjob="relay-rds-egress"} > 180)
+            or ((time() - kube_cronjob_created{namespace="dashboard-analytics-staging",cronjob="relay-rds-egress"} > 180)
+            unless on(namespace,cronjob) kube_cronjob_status_last_successful_time{namespace="dashboard-analytics-staging",cronjob="relay-rds-egress"}))
+            and on(namespace,cronjob) (kube_cronjob_spec_suspend{namespace="dashboard-analytics-staging",cronjob="relay-rds-egress"} == 0)
+          for: 2m
+          labels:
+            namespace: dashboard-analytics-staging
+            severity: critical
+          annotations:
+            summary: Staging relay RDS address rule has not refreshed; inspect DNS and the reconciler

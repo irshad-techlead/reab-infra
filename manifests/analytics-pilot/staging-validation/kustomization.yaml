@@ -2,9 +2,22 @@ apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
   - ../staging
+  - ../staging-relay-egress
 # Temporary owned staging validation uses the one dedicated budgeted node in 1b.
 # Public collection/reports and all four application workers remain disabled.
 patches:
+  - target:
+      kind: ResourceQuota
+      name: analytics-budget
+    patch: |-
+      - op: replace
+        path: /spec/hard/pods
+        value: '12'
+      # Admission accounting for the 100m-limit DNS Job; requests still fit
+      # the existing 1600m quota and the same dedicated node.
+      - op: replace
+        path: /spec/hard/limits.cpu
+        value: '4100m'
   # The publisher remains suspended until source/usage/privacy activation gates pass.
   - target:
       kind: CronJob
@@ -24,7 +37,7 @@ patches:
             effect: NoSchedule
       - op: replace
         path: /spec/jobTemplate/spec/template/spec/containers/0/image
-        value: 851725225123.dkr.ecr.eu-west-1.amazonaws.com/reab-backend@sha256:039b3dd0cbd1e7befcfd9be42670b41adcab51b6784abac9c6e42ebd587a993c
+        value: 851725225123.dkr.ecr.eu-west-1.amazonaws.com/reab-backend@sha256:2bb05dff8e48ad751a4daab6d55f87a1943106c7784b39eff876dbc5dd80be8e
   - target:
       kind: Deployment|StatefulSet
     patch: |-
@@ -51,10 +64,10 @@ patches:
     patch: |-
       - op: replace
         path: /spec/template/spec/containers/0/image
-        value: 851725225123.dkr.ecr.eu-west-1.amazonaws.com/reab-backend@sha256:039b3dd0cbd1e7befcfd9be42670b41adcab51b6784abac9c6e42ebd587a993c
+        value: 851725225123.dkr.ecr.eu-west-1.amazonaws.com/reab-backend@sha256:2bb05dff8e48ad751a4daab6d55f87a1943106c7784b39eff876dbc5dd80be8e
   - target:
       kind: CronJob
-      name: analytics-backup|analytics-backup-recovery
+      name: analytics-backup|analytics-backup-recovery|relay-rds-egress
     patch: |-
       - op: replace
         path: /spec/suspend

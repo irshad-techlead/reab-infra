@@ -13,8 +13,12 @@ collector_hash="$(role_hash VALKEY_COLLECTOR_PASSWORD)"
 relay_hash="$(role_hash VALKEY_RELAY_PASSWORD)"
 processor_hash="$(role_hash VALKEY_PROCESSOR_PASSWORD)"
 privacy_hash="$(role_hash VALKEY_PRIVACY_PASSWORD)"
+# Valkey #3983: AOF MULTI/EXEC replay checks the disabled default user's ACL.
+# Keep authentication disabled (off, no password) while permitting internal
+# replay. Named runtime identities retain their separate restricted ACLs.
+# https://github.com/valkey-io/valkey/issues/3983
 cat > /tmp/analytics-users.acl <<EOF
-user default off
+user default off +@all ~* &*
 user operator on #${operator_hash} ~* +@all
 user api on #${api_hash} ~dashboard:* ~analytics:account:* ~analytics:content:* ~analytics:issuer-quota:* %R~analytics:erased:* %R~analytics:collection:paused %R~analytics:budget:ready:* %R~analytics:capacity:healthy +get +mget +set +eval +incr +incrby +expire +pexpire +ping +info +select +client|setinfo
 user collector on #${collector_hash} %R~analytics:account:* %R~analytics:content:* %R~analytics:erased:* %R~analytics:collection:paused %R~analytics:budget:ready:* %R~analytics:capacity:healthy ~analytics:event-quota:* ~analytics:budget:day:client:* ~analytics:budget:month:* ~analytics:budget:nanousd:* +get +mget +eval +incr +incrby +expire +pexpire +ping +info +select +client|setinfo

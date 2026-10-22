@@ -4,3 +4,6 @@ GRANT SELECT,INSERT,UPDATE,DELETE ON dashboard.dashboard_viewer_history TO 'dash
 GRANT SELECT,INSERT,UPDATE,DELETE ON dashboard.dashboard_viewer_history_progress TO 'dashboard_runtime'@'%';
 GRANT SELECT,INSERT,UPDATE,DELETE ON dashboard.dashboard_lifecycle_checkpoint TO 'dashboard_runtime'@'%';
 GRANT SELECT,INSERT,UPDATE,DELETE ON dashboard.dashboard_pending_erasure TO 'dashboard_runtime'@'%';
+-- Lifecycle changes invalidate legacy SQL projections as well as CH revisions.
+-- This role can prune these rows, but cannot insert/update legacy projections.
+GRANT DELETE ON dashboard.dashboard_measurement_projections TO 'dashboard_runtime'@'%';

@@ -44,6 +44,9 @@ jobs:
           python scripts/dashboard/test_backup.py
           python scripts/dashboard/test_byteplus_policies.py
           python scripts/dashboard/test_staging_outbox.py
+          python scripts/dashboard/test_relay_egress.py
+          python scripts/dashboard/test_valkey_restart.py
+          python scripts/dashboard/check-pilot.py staging --activation --overlay manifests/analytics-pilot/staging-validation
           sh -n manifests/analytics-pilot/base/config/valkey-start.sh
           bash -n manifests/analytics-pilot/base/config/mariadb-runtime.sh
       - name: Build operations image without cloud credentials
