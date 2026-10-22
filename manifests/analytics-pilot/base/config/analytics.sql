@@ -7,6 +7,11 @@ CREATE TABLE IF NOT EXISTS analytics.events (
  aggregate_key String, aggregate_version UInt64
 ) ENGINE=MergeTree ORDER BY (creator_id,occurred_ms,identity,accepted_ms,fingerprint)
 TTL fromUnixTimestamp64Milli(toInt64(accepted_ms)) + INTERVAL 90 DAY DELETE;
+-- Preserve the instrumentation dimensions for adoption/coverage reconciliation.
+-- Old facts remain explicitly unknown; no platform history is fabricated.
+ALTER TABLE analytics.events ADD COLUMN IF NOT EXISTS platform LowCardinality(String) DEFAULT 'unknown';
+ALTER TABLE analytics.events ADD COLUMN IF NOT EXISTS app_version String DEFAULT '';
+ALTER TABLE analytics.events ADD COLUMN IF NOT EXISTS measurement_policy LowCardinality(String) DEFAULT 'unknown';
 CREATE TABLE IF NOT EXISTS analytics.event_identities (
  identity FixedString(64), fingerprint FixedString(64), accepted_ms UInt64
 ) ENGINE=MergeTree ORDER BY (identity,fingerprint)
@@ -21,13 +26,14 @@ TTL fromUnixTimestamp64Milli(toInt64(accepted_ms)) + INTERVAL 90 DAY DELETE;
 CREATE TABLE IF NOT EXISTS analytics.tombstones (
  kind Enum8('actor'=1,'creator'=2,'content'=3), subject_id UInt64, content_type String, erased_ms UInt64
 ) ENGINE=ReplacingMergeTree(erased_ms) ORDER BY (kind,subject_id,content_type);
-CREATE VIEW IF NOT EXISTS analytics.canonical_events AS
+CREATE OR REPLACE VIEW analytics.canonical_events AS
 SELECT identity, creator_id, occurred_ms, content_id, content_type, tupleElement(e,1) AS producer, tupleElement(e,2) AS event_id,
  tupleElement(e,3) AS actor_id, tupleElement(e,7) AS type,
  tupleElement(e,9) AS accepted_ms, tupleElement(e,10) AS surface, tupleElement(e,11) AS properties_json,
- tupleElement(e,12) AS duration_seconds, tupleElement(e,13) AS aggregate_key, tupleElement(e,14) AS aggregate_version
+ tupleElement(e,12) AS duration_seconds, tupleElement(e,13) AS aggregate_key, tupleElement(e,14) AS aggregate_version,
+ tupleElement(e,15) AS platform, tupleElement(e,16) AS app_version, tupleElement(e,17) AS measurement_policy
 FROM (
- SELECT identity,creator_id,occurred_ms,content_id,content_type, argMin(tuple(producer,event_id,actor_id,creator_id,content_id,content_type,type,occurred_ms,accepted_ms,surface,properties_json,duration_seconds,aggregate_key,aggregate_version), tuple(accepted_ms,fingerprint)) AS e
+ SELECT identity,creator_id,occurred_ms,content_id,content_type, argMin(tuple(producer,event_id,actor_id,creator_id,content_id,content_type,type,occurred_ms,accepted_ms,surface,properties_json,duration_seconds,aggregate_key,aggregate_version,platform,app_version,measurement_policy), tuple(accepted_ms,fingerprint,platform='unknown')) AS e
  FROM analytics.events WHERE identity NOT IN (SELECT identity FROM analytics.event_conflicts)
  GROUP BY creator_id,occurred_ms,content_id,content_type,identity HAVING uniqExact(fingerprint)=1
 )
