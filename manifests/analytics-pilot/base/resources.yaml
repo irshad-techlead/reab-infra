@@ -190,6 +190,8 @@ data:
   ANALYTICS_COLLECTION_ENABLED: 'false'
   ANALYTICS_PROCESSOR_ENABLED: 'false'
   ANALYTICS_MEASUREMENT_REDUCER_ENABLED: 'false'
+  DASHBOARD_AUTOMATIC_REFRESH_ENABLED: 'false'
+  DASHBOARD_REFRESH_ALLOWED_OWNERS: ''
   ANALYTICS_RECONCILER_ENABLED: 'false'
   DASHBOARD_OUTBOX_RELAY_ENABLED: 'false'
   DASHBOARD_REPORT_WORKER_ENABLED: 'false'
@@ -907,6 +909,111 @@ spec:
           items:
           - key: rds-ca.pem
             path: ca.pem
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: dashboard-report-refresh
+spec:
+  schedule: '* * * * *'
+  suspend: true
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 2
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      activeDeadlineSeconds: 120
+      template:
+        metadata:
+          labels:
+            app: worker
+            component: measurement-refresh
+        spec:
+          serviceAccountName: worker
+          terminationGracePeriodSeconds: 60
+          securityContext:
+            seccompProfile:
+              type: RuntimeDefault
+          nodeSelector:
+            workload: dashboard-analytics
+          tolerations:
+          - key: workload
+            operator: Equal
+            value: dashboard-analytics
+            effect: NoSchedule
+          containers:
+          - name: measurement-refresh
+            image: analytics-backend
+            command:
+            - node
+            - dist/creator-dashboard/analytics-maintenance.main.js
+            - refresh-projections
+            env:
+            - name: DASHBOARD_PROCESS_ROLE
+              value: maintenance
+            - name: ANALYTICS_MAINTENANCE_ENABLED
+              value: 'true'
+            - name: NODE_OPTIONS
+              value: --max-old-space-size=384
+            - name: ANALYTICS_CLICKHOUSE_READER
+              value: publisher
+            - name: ANALYTICS_CLICKHOUSE_WRITER
+              value: publisher
+            - name: ANALYTICS_CLICKHOUSE_URL
+              value: https://clickhouse:8443/
+            - name: ANALYTICS_CLICKHOUSE_READER_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: analytics-database-credentials
+                  key: ANALYTICS_PUBLISHER_PASSWORD
+            - name: ANALYTICS_CLICKHOUSE_WRITER_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: analytics-database-credentials
+                  key: ANALYTICS_PUBLISHER_PASSWORD
+            - name: DASHBOARD_STORE_DB_URL
+              valueFrom:
+                secretKeyRef:
+                  name: worker-credentials
+                  key: DASHBOARD_STORE_DB_URL
+            envFrom:
+            - configMapRef:
+                name: analytics-runtime
+            resources:
+              requests:
+                cpu: 50m
+                memory: 384Mi
+                ephemeral-storage: 128Mi
+              limits:
+                cpu: 300m
+                memory: 768Mi
+                ephemeral-storage: 2Gi
+            securityContext:
+              runAsNonRoot: true
+              runAsUser: 1000
+              readOnlyRootFilesystem: true
+              allowPrivilegeEscalation: false
+              capabilities:
+                drop:
+                - ALL
+            volumeMounts:
+            - name: ca
+              mountPath: /etc/analytics-tls
+              readOnly: true
+            - name: tmp
+              mountPath: /tmp
+          volumes:
+          - name: ca
+            secret:
+              secretName: analytics-server-tls
+              items:
+              - key: ca.crt
+                path: ca.crt
+          - name: tmp
+            emptyDir:
+              sizeLimit: 256Mi
+          restartPolicy: Never
 ---
 apiVersion: v1
 kind: ServiceAccount

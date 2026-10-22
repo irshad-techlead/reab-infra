@@ -1,6 +1,7 @@
 """Validate rendered deployment safeguards; never apply resources or read secrets."""
 
 import argparse, json, subprocess
+import re
 from pathlib import Path
 import yaml
 
@@ -121,6 +122,102 @@ for d in docs:
                 backup_pod["nodeSelector"]
             ), "Verify backup scheduling separately from database scheduling"
 # Recovery is independent of the killed backup and has no AWS identity.
+refresh = next(
+    d
+    for d in docs
+    if d["kind"] == "CronJob" and d["metadata"]["name"] == "dashboard-report-refresh"
+)
+if not args.activation:
+    assert refresh["spec"]["suspend"] is True
+if not refresh["spec"]["suspend"]:
+    refresh_config = next(
+        d["data"]
+        for d in docs
+        if d["kind"] == "ConfigMap" and d["metadata"]["name"] == "analytics-runtime"
+    )
+    assert refresh_config["DASHBOARD_AUTOMATIC_REFRESH_ENABLED"] == "true"
+    assert refresh_config["ANALYTICS_MEASUREMENT_REDUCER_ENABLED"] == "true"
+    owners = refresh_config["DASHBOARD_REFRESH_ALLOWED_OWNERS"].split(",")
+    assert 1 <= len(owners) <= 100 and all(
+        re.fullmatch(r"[1-9][0-9]*", x.strip()) and int(x) <= 9007199254740991
+        for x in owners
+    )
+assert refresh["spec"]["concurrencyPolicy"] == "Forbid"
+refresh_job = refresh["spec"]["jobTemplate"]["spec"]
+assert refresh_job["backoffLimit"] == 0 and refresh_job["activeDeadlineSeconds"] == 120
+refresh_pod = refresh_job["template"]["spec"]
+assert refresh_pod["serviceAccountName"] == "worker"
+refresh_container = refresh_pod["containers"][0]
+assert refresh_container["command"][-1] == "refresh-projections"
+assert refresh_container["envFrom"] == [{"configMapRef": {"name": "analytics-runtime"}}]
+refresh_env = {e["name"]: e for e in refresh_container["env"]}
+assert refresh_env["DASHBOARD_PROCESS_ROLE"]["value"] == "maintenance"
+assert refresh_env["ANALYTICS_CLICKHOUSE_READER"]["value"] == "publisher"
+assert refresh_env["ANALYTICS_CLICKHOUSE_WRITER"]["value"] == "publisher"
+assert refresh_env["DASHBOARD_STORE_DB_URL"]["valueFrom"]["secretKeyRef"] == {
+    "name": "worker-credentials",
+    "key": "DASHBOARD_STORE_DB_URL",
+}
+assert not any(
+    k in refresh_env
+    for k in [
+        "DB_HOST",
+        "DB_USERNAME",
+        "DB_PASSWORD",
+        "DASHBOARD_SOURCE_DB_URL",
+        "AWS_ACCESS_KEY_ID",
+        "TOS_ACCESS_KEY",
+    ]
+)
+for key in [
+    "ANALYTICS_CLICKHOUSE_READER_PASSWORD",
+    "ANALYTICS_CLICKHOUSE_WRITER_PASSWORD",
+]:
+    assert refresh_env[key]["valueFrom"]["secretKeyRef"] == {
+        "name": "analytics-database-credentials",
+        "key": "ANALYTICS_PUBLISHER_PASSWORD",
+    }
+assert refresh_container["securityContext"]["readOnlyRootFilesystem"] is True
+assert refresh_container["securityContext"]["allowPrivilegeEscalation"] is False
+assert refresh_container["securityContext"]["capabilities"]["drop"] == ["ALL"]
+refresh_sa = next(
+    d
+    for d in docs
+    if d["kind"] == "ServiceAccount" and d["metadata"]["name"] == "worker"
+)
+assert refresh_sa["automountServiceAccountToken"] is False
+assert "eks.amazonaws.com/role-arn" not in refresh_sa["metadata"].get("annotations", {})
+
+
+# Include one simultaneous run of every Forbid CronJob. A scheduler that fits
+# only while backups are idle is not a valid full pilot resource budget.
+def quantity(value, unit):
+    if unit == "cpu":
+        return float(value[:-1]) if value.endswith("m") else float(value) * 1000
+    if value.endswith("Gi"):
+        return float(value[:-2]) * 1024
+    return float(value[:-2])
+
+
+pods = [w["spec"]["template"]["spec"] for w in workloads] + [
+    d["spec"]["jobTemplate"]["spec"]["template"]["spec"]
+    for d in docs
+    if d["kind"] == "CronJob"
+]
+quota = next(d["spec"]["hard"] for d in docs if d["kind"] == "ResourceQuota")
+assert len(pods) <= int(
+    quota["pods"]
+), "Full pilot including concurrent jobs exceeds pod quota"
+for budget in ["requests", "limits"]:
+    for unit in ["cpu", "memory"]:
+        total = sum(
+            quantity(c["resources"][budget][unit], unit)
+            for pod in pods
+            for c in pod["containers"]
+        )
+        assert total <= quantity(
+            quota[f"{budget}.{unit}"], unit
+        ), f"Full pilot {budget}.{unit} exceeds its existing quota"
 recovery = next(
     d
     for d in docs

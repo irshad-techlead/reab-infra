@@ -5,6 +5,26 @@ resources:
 # Temporary owned staging validation uses the one dedicated budgeted node in 1b.
 # Public collection/reports and all four application workers remain disabled.
 patches:
+  # The publisher remains suspended until source/usage/privacy activation gates pass.
+  - target:
+      kind: CronJob
+      name: dashboard-report-refresh
+    patch: |-
+      - op: replace
+        path: /spec/jobTemplate/spec/template/spec/nodeSelector
+        value:
+          workload: dashboard-analytics
+          analytics-environment: staging
+      - op: add
+        path: /spec/jobTemplate/spec/template/spec/tolerations
+        value:
+          - key: workload
+            operator: Equal
+            value: dashboard-analytics
+            effect: NoSchedule
+      - op: replace
+        path: /spec/jobTemplate/spec/template/spec/containers/0/image
+        value: 851725225123.dkr.ecr.eu-west-1.amazonaws.com/reab-backend@sha256:aa196facc576602df44b126aab34d1a080550717b030e0da843fa75a330145fb
   - target:
       kind: Deployment|StatefulSet
     patch: |-
@@ -31,9 +51,10 @@ patches:
     patch: |-
       - op: replace
         path: /spec/template/spec/containers/0/image
-        value: 851725225123.dkr.ecr.eu-west-1.amazonaws.com/reab-backend@sha256:2a69146e1d74546e67de1dba0abce20dc4d289eb8e41b541b7aca8d52ea6f49f
+        value: 851725225123.dkr.ecr.eu-west-1.amazonaws.com/reab-backend@sha256:aa196facc576602df44b126aab34d1a080550717b030e0da843fa75a330145fb
   - target:
       kind: CronJob
+      name: analytics-backup|analytics-backup-recovery
     patch: |-
       - op: replace
         path: /spec/suspend

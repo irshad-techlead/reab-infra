@@ -226,6 +226,8 @@ configs = {
     "ANALYTICS_COLLECTION_ENABLED": "false",
     "ANALYTICS_PROCESSOR_ENABLED": "false",
     "ANALYTICS_MEASUREMENT_REDUCER_ENABLED": "false",
+    "DASHBOARD_AUTOMATIC_REFRESH_ENABLED": "false",
+    "DASHBOARD_REFRESH_ALLOWED_OWNERS": "",
     "ANALYTICS_RECONCILER_ENABLED": "false",
     "DASHBOARD_OUTBOX_RELAY_ENABLED": "false",
     "DASHBOARD_REPORT_WORKER_ENABLED": "false",
@@ -517,6 +519,75 @@ for role, entry, cpu, mem, maxcpu, maxmem in roles:
             ),
         )
     )
+# Reuse the worker's private-store network policy and tokenless service account.
+# No core DB credential, BytePlus key, AWS identity or new node is added.
+refresh_template = deepcopy(
+    next(
+        o
+        for o in objects
+        if o["kind"] == "Deployment" and o["metadata"]["name"] == "worker"
+    )["spec"]["template"]
+)
+refresh_template["metadata"]["labels"]["component"] = "measurement-refresh"
+refresh_pod = refresh_template["spec"]
+refresh_pod["restartPolicy"] = "Never"
+refresh_container = refresh_pod["containers"][0]
+refresh_container["name"] = "measurement-refresh"
+refresh_container["command"] = [
+    "node",
+    "dist/creator-dashboard/analytics-maintenance.main.js",
+    "refresh-projections",
+]
+refresh_container["envFrom"] = [dict(configMapRef=dict(name="analytics-runtime"))]
+refresh_container["env"] = [
+    dict(name="DASHBOARD_PROCESS_ROLE", value="maintenance"),
+    dict(name="ANALYTICS_MAINTENANCE_ENABLED", value="true"),
+    dict(name="NODE_OPTIONS", value="--max-old-space-size=384"),
+    dict(name="ANALYTICS_CLICKHOUSE_READER", value="publisher"),
+    dict(name="ANALYTICS_CLICKHOUSE_WRITER", value="publisher"),
+    dict(name="ANALYTICS_CLICKHOUSE_URL", value="https://clickhouse:8443/"),
+    *[
+        dict(
+            name=name,
+            valueFrom=dict(
+                secretKeyRef=dict(
+                    name="analytics-database-credentials",
+                    key="ANALYTICS_PUBLISHER_PASSWORD",
+                )
+            ),
+        )
+        for name in [
+            "ANALYTICS_CLICKHOUSE_READER_PASSWORD",
+            "ANALYTICS_CLICKHOUSE_WRITER_PASSWORD",
+        ]
+    ],
+    dict(
+        name="DASHBOARD_STORE_DB_URL",
+        valueFrom=dict(
+            secretKeyRef=dict(name="worker-credentials", key="DASHBOARD_STORE_DB_URL")
+        ),
+    ),
+]
+refresh_container["resources"] = limits("50m", "384Mi", "300m", "768Mi")
+objects.append(
+    resource(
+        "batch/v1",
+        "CronJob",
+        "dashboard-report-refresh",
+        dict(
+            schedule="* * * * *",
+            suspend=True,
+            concurrencyPolicy="Forbid",
+            successfulJobsHistoryLimit=1,
+            failedJobsHistoryLimit=2,
+            jobTemplate=dict(
+                spec=dict(
+                    backoffLimit=0, activeDeadlineSeconds=120, template=refresh_template
+                )
+            ),
+        ),
+    )
+)
 objects.append(
     dict(apiVersion="v1", kind="ServiceAccount", metadata=dict(name="backup"))
 )
@@ -849,7 +920,18 @@ for env in ["staging", "production"]:
                 ),
             )
         )
+    refresh_failure = f'max by(namespace) (kube_job_status_start_time{{namespace="{ns}",job_name=~"dashboard-report-refresh.*"}} and on(namespace,job_name) (kube_job_status_failed{{namespace="{ns}",job_name=~"dashboard-report-refresh.*"}} > 0))'
+    refresh_success = f'max by(namespace) (kube_cronjob_status_last_successful_time{{namespace="{ns}",cronjob="dashboard-report-refresh"}})'
     rules = [
+        dict(
+            alert="DashboardReportRefreshFailed",
+            expr=f"({refresh_failure} > on(namespace) {refresh_success}) or ({refresh_failure} unless on(namespace) {refresh_success})",
+            **{"for": "5m"},
+            labels={"severity": "critical"},
+            annotations={
+                "summary": "Measured report refresh failed without a newer successful run"
+            },
+        ),
         dict(
             alert="DashboardAnalyticsDiskLow",
             expr=f'kubelet_volume_stats_available_bytes{{namespace="{ns}"}} / kubelet_volume_stats_capacity_bytes{{namespace="{ns}"}} < 0.2',
@@ -959,7 +1041,9 @@ for env in ["staging", "production"]:
     if env == "staging":
         patches.append(
             dict(
-                target=dict(kind="CronJob", name="analytics-backup"),
+                target=dict(
+                    kind="CronJob", name="analytics-backup|dashboard-report-refresh"
+                ),
                 patch=yaml.safe_dump(
                     [
                         dict(

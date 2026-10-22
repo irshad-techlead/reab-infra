@@ -44,6 +44,20 @@ CREATE TABLE IF NOT EXISTS dashboard_reports (
   KEY idx_dashboard_expiry(expires_ms)
 ) ENGINE=InnoDB;
 ALTER TABLE dashboard_reports ADD COLUMN IF NOT EXISTS storage_bytes BIGINT UNSIGNED NOT NULL DEFAULT 0;
+ALTER TABLE dashboard_reports ADD COLUMN IF NOT EXISTS next_attempt_ms BIGINT UNSIGNED NOT NULL DEFAULT 0;
+CREATE TABLE IF NOT EXISTS dashboard_refresh_jobs (
+ report_id CHAR(36) CHARACTER SET ascii NOT NULL PRIMARY KEY,
+ phase ENUM('pending','seeded','ready','failed') NOT NULL DEFAULT 'pending',
+ created_ms BIGINT UNSIGNED NOT NULL, next_attempt_ms BIGINT UNSIGNED NOT NULL,
+ lease_token CHAR(36) CHARACTER SET ascii NULL, lease_until_ms BIGINT UNSIGNED NULL,
+ export_attempts TINYINT UNSIGNED NOT NULL DEFAULT 0, build_attempts TINYINT UNSIGNED NOT NULL DEFAULT 0,
+ seed_json MEDIUMTEXT NULL, seed_bytes INT UNSIGNED NOT NULL DEFAULT 0,
+ error_code VARCHAR(32) CHARACTER SET ascii NULL,
+ CHECK (seed_bytes<=1048576),
+ CHECK ((seed_json IS NULL AND seed_bytes=0) OR (seed_json IS NOT NULL AND JSON_VALID(seed_json) AND seed_bytes=OCTET_LENGTH(seed_json))),
+ KEY refresh_claim(phase,next_attempt_ms,created_ms),
+ CONSTRAINT fk_dashboard_refresh_report FOREIGN KEY(report_id) REFERENCES dashboard_reports(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 CREATE TABLE IF NOT EXISTS dashboard_report_items (
   report_id CHAR(36) CHARACTER SET ascii NOT NULL,
   content_type VARCHAR(12) CHARACTER SET ascii NOT NULL,

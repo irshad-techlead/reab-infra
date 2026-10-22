@@ -55,7 +55,7 @@ patches:
     \  value: analytics-gp3-staging\n"
 - target:
     kind: CronJob
-    name: analytics-backup
+    name: analytics-backup|dashboard-report-refresh
   patch: "- op: replace\n  path: /spec/jobTemplate/spec/template/spec/nodeSelector\n\
     \  value:\n    kubernetes.io/hostname: REPLACE_WITH_VERIFIED_EXISTING_NODE\n-\
     \ op: remove\n  path: /spec/jobTemplate/spec/template/spec/tolerations\n"

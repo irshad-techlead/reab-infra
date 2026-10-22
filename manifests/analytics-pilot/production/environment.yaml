@@ -183,6 +183,18 @@ spec:
   groups:
   - name: dashboard-pilot
     rules:
+    - alert: DashboardReportRefreshFailed
+      expr: (max by(namespace) (kube_job_status_start_time{namespace="dashboard-analytics-production",job_name=~"dashboard-report-refresh.*"}
+        and on(namespace,job_name) (kube_job_status_failed{namespace="dashboard-analytics-production",job_name=~"dashboard-report-refresh.*"}
+        > 0)) > on(namespace) max by(namespace) (kube_cronjob_status_last_successful_time{namespace="dashboard-analytics-production",cronjob="dashboard-report-refresh"}))
+        or (max by(namespace) (kube_job_status_start_time{namespace="dashboard-analytics-production",job_name=~"dashboard-report-refresh.*"}
+        and on(namespace,job_name) (kube_job_status_failed{namespace="dashboard-analytics-production",job_name=~"dashboard-report-refresh.*"}
+        > 0)) unless on(namespace) max by(namespace) (kube_cronjob_status_last_successful_time{namespace="dashboard-analytics-production",cronjob="dashboard-report-refresh"}))
+      for: 5m
+      labels:
+        severity: critical
+      annotations:
+        summary: Measured report refresh failed without a newer successful run
     - alert: DashboardAnalyticsDiskLow
       expr: kubelet_volume_stats_available_bytes{namespace="dashboard-analytics-production"}
         / kubelet_volume_stats_capacity_bytes{namespace="dashboard-analytics-production"}
