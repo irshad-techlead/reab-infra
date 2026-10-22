@@ -1,0 +1,37 @@
+<clickhouse>
+  <http_port remove="1"/>
+  <tcp_port remove="1"/>
+  <https_port>8443</https_port>
+  <tcp_port_secure>9440</tcp_port_secure>
+  <listen_host>0.0.0.0</listen_host>
+  <max_server_memory_usage>6442450944</max_server_memory_usage>
+  <background_pool_size>2</background_pool_size>
+  <background_schedule_pool_size>4</background_schedule_pool_size>
+  <merge_tree>
+    <number_of_free_entries_in_pool_to_execute_mutation>1</number_of_free_entries_in_pool_to_execute_mutation>
+    <number_of_free_entries_in_pool_to_lower_max_size_of_merge>1</number_of_free_entries_in_pool_to_lower_max_size_of_merge>
+    <number_of_free_entries_in_pool_to_execute_optimize_entire_partition>1</number_of_free_entries_in_pool_to_execute_optimize_entire_partition>
+  </merge_tree>
+  <mark_cache_size>134217728</mark_cache_size>
+  <uncompressed_cache_size>0</uncompressed_cache_size>
+  <logger><level>warning</level><console>true</console><log remove="1"/><errorlog remove="1"/></logger>
+  <openSSL>
+    <server>
+      <certificateFile>/etc/analytics-tls/tls.crt</certificateFile>
+      <privateKeyFile>/etc/analytics-tls/tls.key</privateKeyFile>
+      <caConfig>/etc/analytics-tls/ca.crt</caConfig>
+      <verificationMode>none</verificationMode>
+      <disableProtocols>sslv2,sslv3,tlsv1,tlsv1_1</disableProtocols>
+    </server>
+    <client>
+      <caConfig>/etc/analytics-tls/ca.crt</caConfig>
+      <verificationMode>strict</verificationMode>
+      <loadDefaultCAFile>true</loadDefaultCAFile>
+    </client>
+  </openSSL>
+  <query_log><ttl>event_date + INTERVAL 7 DAY DELETE</ttl></query_log>
+  <trace_log remove="1"/>
+  <text_log remove="1"/>
+  <metric_log remove="1"/>
+  <asynchronous_metric_log remove="1"/>
+</clickhouse>

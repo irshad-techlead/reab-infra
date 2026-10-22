@@ -1,0 +1,1193 @@
+apiVersion: v1
+kind: ResourceQuota
+metadata:
+  name: analytics-budget
+spec:
+  hard:
+    requests.cpu: 1600m
+    limits.cpu: '4'
+    requests.memory: 11Gi
+    limits.memory: 12Gi
+    requests.storage: 120Gi
+    persistentvolumeclaims: '3'
+    pods: '10'
+---
+apiVersion: v1
+kind: LimitRange
+metadata:
+  name: analytics-defaults
+spec:
+  limits:
+  - type: Container
+    defaultRequest:
+      cpu: 50m
+      memory: 128Mi
+    default:
+      cpu: 500m
+      memory: 512Mi
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny
+spec:
+  podSelector: {}
+  policyTypes:
+  - Ingress
+  - Egress
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: dns-and-dependencies
+spec:
+  podSelector: {}
+  policyTypes:
+  - Egress
+  egress:
+  - to:
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: kube-system
+    ports:
+    - protocol: UDP
+      port: 53
+    - protocol: TCP
+      port: 53
+  - to:
+    - podSelector: {}
+    ports:
+    - protocol: TCP
+      port: 3306
+    - protocol: TCP
+      port: 6379
+    - protocol: TCP
+      port: 8443
+  - to:
+    - ipBlock:
+        cidr: 0.0.0.0/0
+        except:
+        - 169.254.169.254/32
+    ports:
+    - protocol: TCP
+      port: 443
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: relay-to-outbox
+spec:
+  podSelector:
+    matchLabels:
+      app: relay
+  policyTypes:
+  - Egress
+  egress:
+  - to:
+    - ipBlock:
+        cidr: 10.0.0.0/16
+    ports:
+    - protocol: TCP
+      port: 3306
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: internal-tls
+spec:
+  podSelector:
+    matchLabels:
+      analytics-role: database
+  policyTypes:
+  - Ingress
+  ingress:
+  - ports:
+    - protocol: TCP
+      port: 3306
+    - protocol: TCP
+      port: 6379
+    - protocol: TCP
+      port: 8443
+    from:
+    - podSelector: {}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: collector-from-gateway
+spec:
+  podSelector:
+    matchLabels:
+      app: collector
+  policyTypes:
+  - Ingress
+  ingress:
+  - from:
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: envoy
+    ports:
+    - protocol: TCP
+      port: 3011
+---
+apiVersion: cert-manager.io/v1
+kind: Issuer
+metadata:
+  name: analytics-bootstrap
+spec:
+  selfSigned: {}
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: analytics-ca
+spec:
+  isCA: true
+  commonName: dashboard-pilot-ca
+  secretName: analytics-ca
+  duration: 8760h
+  renewBefore: 720h
+  issuerRef:
+    name: analytics-bootstrap
+    kind: Issuer
+---
+apiVersion: cert-manager.io/v1
+kind: Issuer
+metadata:
+  name: analytics-ca
+spec:
+  ca:
+    secretName: analytics-ca
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: analytics-server
+spec:
+  secretName: analytics-server-tls
+  duration: 2160h
+  renewBefore: 360h
+  issuerRef:
+    name: analytics-ca
+    kind: Issuer
+  ipAddresses:
+  - 127.0.0.1
+  dnsNames:
+  - clickhouse
+  - report-db
+  - analytics-state
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: analytics-runtime
+data:
+  NODE_ENV: production
+  AWS_REGION: eu-west-1
+  AWS_EC2_METADATA_DISABLED: 'true'
+  ANALYTICS_TRANSPORT: tos_sqs
+  ANALYTICS_BUDGET_PROFILE: pilot200
+  ANALYTICS_COLLECTION_ENABLED: 'false'
+  ANALYTICS_PROCESSOR_ENABLED: 'false'
+  ANALYTICS_RECONCILER_ENABLED: 'false'
+  DASHBOARD_OUTBOX_RELAY_ENABLED: 'false'
+  DASHBOARD_REPORT_WORKER_ENABLED: 'false'
+  CREATOR_DASHBOARD_REPORTS_ENABLED: 'false'
+  DASHBOARD_REPORT_PROVIDER: clickhouse
+  DASHBOARD_MEASUREMENT_PROJECTIONS_ENABLED: 'false'
+  DASHBOARD_PROJECTION_MAX_AGE_SECONDS: '3600'
+  DASHBOARD_REPORT_BUILDS_PER_MINUTE: '2'
+  ANALYTICS_CA_FILE: /etc/analytics-tls/ca.crt
+  NODE_EXTRA_CA_CERTS: /etc/analytics-tls/ca.crt
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: clickhouse
+spec:
+  serviceName: clickhouse
+  replicas: 0
+  selector:
+    matchLabels:
+      app: clickhouse
+  template:
+    metadata:
+      labels:
+        app: clickhouse
+        analytics-role: database
+    spec:
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 180
+      securityContext:
+        fsGroup: 2000
+        seccompProfile:
+          type: RuntimeDefault
+      nodeSelector:
+        workload: dashboard-analytics
+      tolerations:
+      - key: workload
+        operator: Equal
+        value: dashboard-analytics
+        effect: NoSchedule
+      containers:
+      - name: clickhouse
+        image: clickhouse/clickhouse-server@sha256:7dfd56d5b9a5d17eb308bf79641b52c70e93800268e9f2137cad942b5e0e40c1
+        resources:
+          requests:
+            cpu: 650m
+            memory: 6Gi
+            ephemeral-storage: 128Mi
+          limits:
+            cpu: 1400m
+            memory: 7Gi
+            ephemeral-storage: 2Gi
+        ports:
+        - name: tls
+          containerPort: 8443
+        envFrom:
+        - secretRef:
+            name: clickhouse-credentials
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+            - ALL
+          runAsNonRoot: true
+          runAsUser: 101
+        volumeMounts:
+        - name: data
+          mountPath: /var/lib/clickhouse
+        - name: tls
+          mountPath: /etc/analytics-tls
+          readOnly: true
+        - name: config
+          mountPath: /etc/analytics-config
+          readOnly: true
+        - name: config
+          mountPath: /etc/clickhouse-server/config.d/pilot.xml
+          subPath: clickhouse-config.xml
+          readOnly: true
+        - name: config
+          mountPath: /etc/clickhouse-server/users.d/pilot.xml
+          subPath: clickhouse-users.xml
+          readOnly: true
+        readinessProbe:
+          tcpSocket:
+            port: tls
+          initialDelaySeconds: 20
+          periodSeconds: 10
+        startupProbe:
+          tcpSocket:
+            port: tls
+          failureThreshold: 60
+          periodSeconds: 5
+      volumes:
+      - name: tls
+        secret:
+          secretName: analytics-server-tls
+          defaultMode: 288
+      - name: config
+        configMap:
+          name: analytics-config
+          defaultMode: 292
+  volumeClaimTemplates:
+  - metadata:
+      name: data
+    spec:
+      accessModes:
+      - ReadWriteOnce
+      storageClassName: analytics-gp3
+      resources:
+        requests:
+          storage: 96Gi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: clickhouse
+spec:
+  selector:
+    app: clickhouse
+  ports:
+  - name: tls
+    port: 8443
+    targetPort: 8443
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: report-db
+spec:
+  serviceName: report-db
+  replicas: 0
+  selector:
+    matchLabels:
+      app: report-db
+  template:
+    metadata:
+      labels:
+        app: report-db
+        analytics-role: database
+    spec:
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 180
+      securityContext:
+        fsGroup: 2000
+        seccompProfile:
+          type: RuntimeDefault
+      nodeSelector:
+        workload: dashboard-analytics
+      tolerations:
+      - key: workload
+        operator: Equal
+        value: dashboard-analytics
+        effect: NoSchedule
+      containers:
+      - name: report-db
+        image: mariadb@sha256:78a5047d3ba33975f183f183c2464cc7f1eab13ec8667e57cc9a5821d6da7577
+        resources:
+          requests:
+            cpu: 150m
+            memory: 768Mi
+            ephemeral-storage: 128Mi
+          limits:
+            cpu: 300m
+            memory: 1Gi
+            ephemeral-storage: 2Gi
+        ports:
+        - name: tls
+          containerPort: 3306
+        envFrom:
+        - secretRef:
+            name: report-db-credentials
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+            - ALL
+          runAsNonRoot: true
+          runAsUser: 999
+        volumeMounts:
+        - name: data
+          mountPath: /var/lib/mysql
+        - name: tls
+          mountPath: /etc/analytics-tls
+          readOnly: true
+        - name: config
+          mountPath: /etc/analytics-config
+          readOnly: true
+        - name: config
+          mountPath: /docker-entrypoint-initdb.d/01-schema.sql
+          subPath: report-store.sql
+          readOnly: true
+        - name: config
+          mountPath: /docker-entrypoint-initdb.d/02-runtime.sh
+          subPath: mariadb-runtime.sh
+          readOnly: true
+        readinessProbe:
+          tcpSocket:
+            port: tls
+          initialDelaySeconds: 20
+          periodSeconds: 10
+        startupProbe:
+          tcpSocket:
+            port: tls
+          failureThreshold: 60
+          periodSeconds: 5
+        args:
+        - mariadbd
+        - --require-secure-transport=ON
+        - --ssl-ca=/etc/analytics-tls/ca.crt
+        - --ssl-cert=/etc/analytics-tls/tls.crt
+        - --ssl-key=/etc/analytics-tls/tls.key
+        - --innodb-buffer-pool-size=512M
+        - --max-connections=20
+        - --skip-log-bin
+      volumes:
+      - name: tls
+        secret:
+          secretName: analytics-server-tls
+          defaultMode: 288
+      - name: config
+        configMap:
+          name: analytics-config
+          defaultMode: 292
+  volumeClaimTemplates:
+  - metadata:
+      name: data
+    spec:
+      accessModes:
+      - ReadWriteOnce
+      storageClassName: analytics-gp3
+      resources:
+        requests:
+          storage: 16Gi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: report-db
+spec:
+  selector:
+    app: report-db
+  ports:
+  - name: tls
+    port: 3306
+    targetPort: 3306
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: analytics-state
+spec:
+  serviceName: analytics-state
+  replicas: 0
+  selector:
+    matchLabels:
+      app: analytics-state
+  template:
+    metadata:
+      labels:
+        app: analytics-state
+        analytics-role: database
+    spec:
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 180
+      securityContext:
+        fsGroup: 2000
+        seccompProfile:
+          type: RuntimeDefault
+      nodeSelector:
+        workload: dashboard-analytics
+      tolerations:
+      - key: workload
+        operator: Equal
+        value: dashboard-analytics
+        effect: NoSchedule
+      containers:
+      - name: analytics-state
+        image: valkey/valkey@sha256:3b55fbaa0cd93cf0d9d961f405e4dfcc70efe325e2d84da207a0a8e6d8fde4f9
+        resources:
+          requests:
+            cpu: 50m
+            memory: 256Mi
+            ephemeral-storage: 128Mi
+          limits:
+            cpu: 150m
+            memory: 640Mi
+            ephemeral-storage: 2Gi
+        ports:
+        - name: tls
+          containerPort: 6379
+        envFrom:
+        - secretRef:
+            name: analytics-state-credentials
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+            - ALL
+          runAsNonRoot: true
+          runAsUser: 999
+        volumeMounts:
+        - name: data
+          mountPath: /data
+        - name: tls
+          mountPath: /etc/analytics-tls
+          readOnly: true
+        - name: config
+          mountPath: /etc/analytics-config
+          readOnly: true
+        readinessProbe:
+          tcpSocket:
+            port: tls
+          initialDelaySeconds: 20
+          periodSeconds: 10
+        startupProbe:
+          tcpSocket:
+            port: tls
+          failureThreshold: 60
+          periodSeconds: 5
+        command:
+        - sh
+        - /etc/analytics-config/valkey-start.sh
+      volumes:
+      - name: tls
+        secret:
+          secretName: analytics-server-tls
+          defaultMode: 288
+      - name: config
+        configMap:
+          name: analytics-config
+          defaultMode: 292
+  volumeClaimTemplates:
+  - metadata:
+      name: data
+    spec:
+      accessModes:
+      - ReadWriteOnce
+      storageClassName: analytics-gp3
+      resources:
+        requests:
+          storage: 8Gi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: analytics-state
+spec:
+  selector:
+    app: analytics-state
+  ports:
+  - name: tls
+    port: 6379
+    targetPort: 6379
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: collector
+automountServiceAccountToken: true
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: collector
+spec:
+  selector:
+    app: collector
+  ports:
+  - name: http
+    port: 3011
+    targetPort: 3011
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: collector
+spec:
+  replicas: 0
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: collector
+  template:
+    metadata:
+      labels:
+        app: collector
+    spec:
+      serviceAccountName: collector
+      terminationGracePeriodSeconds: 60
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
+      nodeSelector:
+        workload: dashboard-analytics
+      tolerations:
+      - key: workload
+        operator: Equal
+        value: dashboard-analytics
+        effect: NoSchedule
+      containers:
+      - name: collector
+        image: analytics-backend
+        command:
+        - node
+        - dist/creator-dashboard/collector.main.js
+        env:
+        - name: DASHBOARD_PROCESS_ROLE
+          value: collector
+        envFrom:
+        - configMapRef:
+            name: analytics-runtime
+        - secretRef:
+            name: collector-credentials
+        resources:
+          requests:
+            cpu: 100m
+            memory: 256Mi
+            ephemeral-storage: 128Mi
+          limits:
+            cpu: 300m
+            memory: 384Mi
+            ephemeral-storage: 2Gi
+        securityContext:
+          runAsNonRoot: true
+          runAsUser: 1000
+          readOnlyRootFilesystem: true
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+            - ALL
+        volumeMounts:
+        - name: ca
+          mountPath: /etc/analytics-tls
+          readOnly: true
+        - name: tmp
+          mountPath: /tmp
+        ports:
+        - name: http
+          containerPort: 3011
+        readinessProbe:
+          httpGet:
+            path: /analytics/health/live
+            port: http
+          periodSeconds: 10
+        livenessProbe:
+          httpGet:
+            path: /analytics/health/live
+            port: http
+          periodSeconds: 20
+      volumes:
+      - name: ca
+        secret:
+          secretName: analytics-server-tls
+          items:
+          - key: ca.crt
+            path: ca.crt
+      - name: tmp
+        emptyDir:
+          sizeLimit: 256Mi
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: processor
+automountServiceAccountToken: true
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: processor
+spec:
+  replicas: 0
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: processor
+  template:
+    metadata:
+      labels:
+        app: processor
+    spec:
+      serviceAccountName: processor
+      terminationGracePeriodSeconds: 60
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
+      nodeSelector:
+        workload: dashboard-analytics
+      tolerations:
+      - key: workload
+        operator: Equal
+        value: dashboard-analytics
+        effect: NoSchedule
+      containers:
+      - name: processor
+        image: analytics-backend
+        command:
+        - node
+        - dist/creator-dashboard/analytics-processor.main.js
+        env:
+        - name: DASHBOARD_PROCESS_ROLE
+          value: processor
+        envFrom:
+        - configMapRef:
+            name: analytics-runtime
+        - secretRef:
+            name: processor-credentials
+        resources:
+          requests:
+            cpu: 150m
+            memory: 512Mi
+            ephemeral-storage: 128Mi
+          limits:
+            cpu: 400m
+            memory: 768Mi
+            ephemeral-storage: 2Gi
+        securityContext:
+          runAsNonRoot: true
+          runAsUser: 1000
+          readOnlyRootFilesystem: true
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+            - ALL
+        volumeMounts:
+        - name: ca
+          mountPath: /etc/analytics-tls
+          readOnly: true
+        - name: tmp
+          mountPath: /tmp
+      volumes:
+      - name: ca
+        secret:
+          secretName: analytics-server-tls
+          items:
+          - key: ca.crt
+            path: ca.crt
+      - name: tmp
+        emptyDir:
+          sizeLimit: 256Mi
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: worker
+automountServiceAccountToken: false
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: worker
+spec:
+  replicas: 0
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: worker
+  template:
+    metadata:
+      labels:
+        app: worker
+    spec:
+      serviceAccountName: worker
+      terminationGracePeriodSeconds: 60
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
+      nodeSelector:
+        workload: dashboard-analytics
+      tolerations:
+      - key: workload
+        operator: Equal
+        value: dashboard-analytics
+        effect: NoSchedule
+      containers:
+      - name: worker
+        image: analytics-backend
+        command:
+        - node
+        - dist/creator-dashboard/report-worker.main.js
+        env:
+        - name: DASHBOARD_PROCESS_ROLE
+          value: worker
+        envFrom:
+        - configMapRef:
+            name: analytics-runtime
+        - secretRef:
+            name: worker-credentials
+        resources:
+          requests:
+            cpu: 100m
+            memory: 384Mi
+            ephemeral-storage: 128Mi
+          limits:
+            cpu: 400m
+            memory: 512Mi
+            ephemeral-storage: 2Gi
+        securityContext:
+          runAsNonRoot: true
+          runAsUser: 1000
+          readOnlyRootFilesystem: true
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+            - ALL
+        volumeMounts:
+        - name: ca
+          mountPath: /etc/analytics-tls
+          readOnly: true
+        - name: tmp
+          mountPath: /tmp
+      volumes:
+      - name: ca
+        secret:
+          secretName: analytics-server-tls
+          items:
+          - key: ca.crt
+            path: ca.crt
+      - name: tmp
+        emptyDir:
+          sizeLimit: 256Mi
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: relay
+automountServiceAccountToken: true
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: relay
+spec:
+  replicas: 0
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: relay
+  template:
+    metadata:
+      labels:
+        app: relay
+    spec:
+      serviceAccountName: relay
+      terminationGracePeriodSeconds: 60
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
+      nodeSelector:
+        workload: dashboard-analytics
+      tolerations:
+      - key: workload
+        operator: Equal
+        value: dashboard-analytics
+        effect: NoSchedule
+      containers:
+      - name: relay
+        image: analytics-backend
+        command:
+        - node
+        - dist/creator-dashboard/outbox-relay.main.js
+        env:
+        - name: DASHBOARD_PROCESS_ROLE
+          value: relay
+        - name: ANALYTICS_OUTBOX_CA_FILE
+          value: /etc/rds-ca/ca.pem
+        envFrom:
+        - configMapRef:
+            name: analytics-runtime
+        - secretRef:
+            name: relay-credentials
+        resources:
+          requests:
+            cpu: 50m
+            memory: 256Mi
+            ephemeral-storage: 128Mi
+          limits:
+            cpu: 200m
+            memory: 384Mi
+            ephemeral-storage: 2Gi
+        securityContext:
+          runAsNonRoot: true
+          runAsUser: 1000
+          readOnlyRootFilesystem: true
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+            - ALL
+        volumeMounts:
+        - name: ca
+          mountPath: /etc/analytics-tls
+          readOnly: true
+        - name: tmp
+          mountPath: /tmp
+        - name: rds-ca
+          mountPath: /etc/rds-ca
+          readOnly: true
+      volumes:
+      - name: ca
+        secret:
+          secretName: analytics-server-tls
+          items:
+          - key: ca.crt
+            path: ca.crt
+      - name: tmp
+        emptyDir:
+          sizeLimit: 256Mi
+      - name: rds-ca
+        configMap:
+          name: analytics-config
+          items:
+          - key: rds-ca.pem
+            path: ca.pem
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: backup
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: backup
+rules:
+- apiGroups:
+  - ''
+  resources:
+  - pods
+  - persistentvolumeclaims
+  verbs:
+  - get
+  - list
+  - watch
+- apiGroups:
+  - ''
+  resources:
+  - configmaps
+  resourceNames:
+  - analytics-backup-state
+  verbs:
+  - get
+  - update
+- apiGroups:
+  - apps
+  resources:
+  - deployments
+  - statefulsets
+  verbs:
+  - get
+  resourceNames:
+  - collector
+  - processor
+  - worker
+  - relay
+  - clickhouse
+  - report-db
+  - analytics-state
+- apiGroups:
+  - apps
+  resources:
+  - deployments/scale
+  - statefulsets/scale
+  verbs:
+  - get
+  - patch
+  - update
+  resourceNames:
+  - collector
+  - processor
+  - worker
+  - relay
+  - clickhouse
+  - report-db
+  - analytics-state
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: backup
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: backup
+subjects:
+- kind: ServiceAccount
+  name: backup
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: analytics-backup
+spec:
+  schedule: 0 3 * * *
+  suspend: true
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 2
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      activeDeadlineSeconds: 1800
+      template:
+        spec:
+          restartPolicy: Never
+          terminationGracePeriodSeconds: 600
+          serviceAccountName: backup
+          nodeSelector:
+            workload: dashboard-analytics
+          tolerations:
+          - key: workload
+            operator: Equal
+            value: dashboard-analytics
+            effect: NoSchedule
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 1000
+            fsGroup: 1000
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+          - name: backup
+            image: analytics-ops
+            command:
+            - python3
+            - /etc/analytics-config/snapshot-backup.py
+            args:
+            - $(POD_NAMESPACE)
+            - --execute
+            env:
+            - name: POD_NAMESPACE
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.namespace
+            - name: POD_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.name
+            - name: POD_UID
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.uid
+            - name: AWS_REGION
+              value: eu-west-1
+            - name: AWS_EC2_METADATA_DISABLED
+              value: 'true'
+            - name: ANALYTICS_BACKUP_EXECUTE
+              value: 'true'
+            resources:
+              requests:
+                cpu: 50m
+                memory: 128Mi
+                ephemeral-storage: 128Mi
+              limits:
+                cpu: 250m
+                memory: 256Mi
+                ephemeral-storage: 2Gi
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities:
+                drop:
+                - ALL
+            volumeMounts:
+            - name: config
+              mountPath: /etc/analytics-config
+              readOnly: true
+            - name: cache
+              mountPath: /home/analytics/.aws
+            - name: tmp
+              mountPath: /tmp
+          volumes:
+          - name: config
+            configMap:
+              name: analytics-config
+              defaultMode: 292
+          - name: cache
+            emptyDir:
+              sizeLimit: 16Mi
+          - name: tmp
+            emptyDir:
+              sizeLimit: 16Mi
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: analytics-backup-state
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: backup-recovery
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: backup-recovery
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: backup
+subjects:
+- kind: ServiceAccount
+  name: backup-recovery
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: analytics-backup-recovery
+spec:
+  schedule: '*/5 * * * *'
+  suspend: true
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 2
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      activeDeadlineSeconds: 1200
+      template:
+        spec:
+          restartPolicy: Never
+          terminationGracePeriodSeconds: 600
+          serviceAccountName: backup-recovery
+          nodeSelector:
+            workload: dashboard-analytics
+          tolerations:
+          - key: workload
+            operator: Equal
+            value: dashboard-analytics
+            effect: NoSchedule
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 1000
+            fsGroup: 1000
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+          - name: backup
+            image: analytics-ops
+            command:
+            - python3
+            - /etc/analytics-config/snapshot-backup.py
+            args:
+            - $(POD_NAMESPACE)
+            - --recover
+            env:
+            - name: POD_NAMESPACE
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.namespace
+            - name: POD_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.name
+            - name: POD_UID
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.uid
+            - name: AWS_REGION
+              value: eu-west-1
+            - name: AWS_EC2_METADATA_DISABLED
+              value: 'true'
+            - name: ANALYTICS_BACKUP_EXECUTE
+              value: 'true'
+            resources:
+              requests:
+                cpu: 50m
+                memory: 128Mi
+                ephemeral-storage: 128Mi
+              limits:
+                cpu: 250m
+                memory: 256Mi
+                ephemeral-storage: 2Gi
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities:
+                drop:
+                - ALL
+            volumeMounts:
+            - name: config
+              mountPath: /etc/analytics-config
+              readOnly: true
+            - name: cache
+              mountPath: /home/analytics/.aws
+            - name: tmp
+              mountPath: /tmp
+          volumes:
+          - name: config
+            configMap:
+              name: analytics-config
+              defaultMode: 292
+          - name: cache
+            emptyDir:
+              sizeLimit: 16Mi
+          - name: tmp
+            emptyDir:
+              sizeLimit: 16Mi

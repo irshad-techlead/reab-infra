@@ -1,0 +1,43 @@
+<clickhouse>
+  <profiles>
+    <pilot><max_threads>1</max_threads><max_memory_usage>536870912</max_memory_usage><max_execution_time>10</max_execution_time><log_queries>0</log_queries></pilot>
+    <pilot_reader><readonly>2</readonly><max_threads>1</max_threads><max_memory_usage>536870912</max_memory_usage><max_execution_time>10</max_execution_time><log_queries>0</log_queries></pilot_reader>
+  </profiles>
+  <users>
+    <default>
+      <networks replace="replace"><ip>127.0.0.1</ip><ip>::1</ip></networks>
+      <access_management>0</access_management>
+    </default>
+    <processor>
+      <password from_env="ANALYTICS_PROCESSOR_PASSWORD"/>
+      <profile>pilot</profile>
+      <networks><ip>0.0.0.0/0</ip></networks>
+      <grants>
+        <query>GRANT SELECT ON analytics.*</query>
+        <query>GRANT SELECT ON system.disks</query>
+        <query>GRANT INSERT ON analytics.events</query>
+        <query>GRANT INSERT ON analytics.event_identities</query>
+        <query>GRANT INSERT ON analytics.event_conflicts</query>
+        <query>GRANT INSERT ON analytics.batches</query>
+      </grants>
+    </processor>
+    <report_reader>
+      <password from_env="ANALYTICS_READER_PASSWORD"/>
+      <profile>pilot_reader</profile>
+      <networks><ip>0.0.0.0/0</ip></networks>
+      <grants><query>GRANT SELECT ON analytics.report_projections</query><query>GRANT SELECT(erased_ms) ON analytics.tombstones</query></grants>
+    </report_reader>
+    <publisher>
+      <password from_env="ANALYTICS_PUBLISHER_PASSWORD"/>
+      <profile>pilot</profile>
+      <networks><ip>0.0.0.0/0</ip></networks>
+      <grants><query>GRANT SELECT ON analytics.*</query><query>GRANT INSERT ON analytics.report_projections</query></grants>
+    </publisher>
+    <privacy_operator>
+      <password from_env="ANALYTICS_PRIVACY_PASSWORD"/>
+      <profile>pilot</profile>
+      <networks><ip>0.0.0.0/0</ip></networks>
+      <grants><query>GRANT SELECT ON analytics.tombstones</query><query>GRANT INSERT ON analytics.tombstones</query></grants>
+    </privacy_operator>
+  </users>
+</clickhouse>

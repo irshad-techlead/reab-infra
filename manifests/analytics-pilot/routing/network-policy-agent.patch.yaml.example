@@ -1,0 +1,17 @@
+# Strategic-merge patch for kube-system/aws-node. Preserve the installed image,
+# IAM identity, standard startup mode and all existing agent arguments.
+spec:
+  template:
+    spec:
+      containers:
+        - name: aws-eks-nodeagent
+          args:
+            - --enable-ipv6=false
+            - --enable-network-policy=true
+            - --enable-cloudwatch-logs=false
+            - --enable-policy-event-logs=false
+            - --log-file=/var/log/aws-routed-eni/network-policy-agent.log
+            - --metrics-bind-addr=:8162
+            - --health-probe-bind-addr=:8163
+            - --conntrack-cache-cleanup-period=300
+            - --log-level=debug

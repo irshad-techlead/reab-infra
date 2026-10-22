@@ -1,0 +1,3 @@
+# Opt-in cluster-wide change. Review the compatibility audit before applying.
+data:
+  enable-network-policy-controller: "true"

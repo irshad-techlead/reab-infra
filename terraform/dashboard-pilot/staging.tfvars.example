@@ -1,0 +1,10 @@
+enabled           = false
+environment       = "staging"
+application_node_security_group_id = "" # Reviewed general-node SG for DNS/private dashboard dependencies.
+create_node       = false
+temporary_staging_node = false # Explicitly allocate the one budgeted node to staging if needed.
+create_endpoint   = false
+endpoint_id       = "" # Reuse a reviewed endpoint whose policy includes both environments.
+private_subnet_id = "" # Existing private subnet; verify spare schedulable compute separately.
+alarm_topic_arn   = "" # Empty creates dashboard-staging-alerts in the existing account.
+alert_email       = "" # Fill only with the approved recipient; they must confirm subscription.

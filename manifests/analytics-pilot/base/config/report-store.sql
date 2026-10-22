@@ -1,0 +1,82 @@
+-- Apply ONLY to the dedicated dashboard serving database, never the core DB.
+-- MariaDB 10.6+ (SKIP LOCKED); schema owner applies DDL, runtime has DML only.
+CREATE TABLE IF NOT EXISTS dashboard_report_owners (
+  owner_id INT NOT NULL PRIMARY KEY
+) ENGINE=InnoDB;
+CREATE TABLE IF NOT EXISTS dashboard_projection_revisions (
+ owner_id INT NOT NULL, query_key CHAR(64) CHARACTER SET ascii NOT NULL,
+ generated_ms BIGINT UNSIGNED NOT NULL, expires_ms BIGINT UNSIGNED NOT NULL,
+ PRIMARY KEY(owner_id,query_key), KEY projection_revision_expiry(expires_ms)
+) ENGINE=InnoDB;
+CREATE TABLE IF NOT EXISTS dashboard_report_admission (
+  bucket_ms BIGINT UNSIGNED NOT NULL PRIMARY KEY,
+  used INT UNSIGNED NOT NULL DEFAULT 0
+) ENGINE=InnoDB;
+CREATE TABLE IF NOT EXISTS dashboard_report_storage (
+ id TINYINT UNSIGNED NOT NULL PRIMARY KEY, used_bytes BIGINT UNSIGNED NOT NULL DEFAULT 0
+) ENGINE=InnoDB;
+CREATE TABLE IF NOT EXISTS dashboard_report_privacy (
+ id TINYINT UNSIGNED NOT NULL PRIMARY KEY, blocked BOOLEAN NOT NULL DEFAULT FALSE
+) ENGINE=InnoDB;
+INSERT IGNORE INTO dashboard_report_privacy (id,blocked) VALUES (1,FALSE);
+ALTER TABLE dashboard_report_privacy ADD COLUMN IF NOT EXISTS generation BIGINT UNSIGNED NOT NULL DEFAULT 0;
+ALTER TABLE dashboard_report_privacy ADD COLUMN IF NOT EXISTS privacy_token VARCHAR(64) CHARACTER SET ascii NOT NULL DEFAULT '';
+ALTER TABLE dashboard_report_privacy ADD COLUMN IF NOT EXISTS operation_json TEXT NULL;
+UPDATE dashboard_report_privacy SET privacy_token=CONCAT(generation,':',UUID()) WHERE privacy_token='';
+
+CREATE TABLE IF NOT EXISTS dashboard_reports (
+  id CHAR(36) CHARACTER SET ascii NOT NULL PRIMARY KEY,
+  owner_id INT NOT NULL,
+  cache_key CHAR(64) CHARACTER SET ascii NOT NULL,
+  query_json JSON NOT NULL,
+  status ENUM('queued','running','ready','failed') NOT NULL,
+  created_ms BIGINT UNSIGNED NOT NULL,
+  expires_ms BIGINT UNSIGNED NOT NULL,
+  attempts TINYINT UNSIGNED NOT NULL DEFAULT 0,
+  lease_until_ms BIGINT UNSIGNED NULL,
+  lease_token CHAR(36) CHARACTER SET ascii NULL,
+  error_code VARCHAR(64) NULL,
+  result_json MEDIUMTEXT NULL,
+  storage_bytes BIGINT UNSIGNED NOT NULL DEFAULT 0,
+  UNIQUE KEY uq_dashboard_cache(cache_key),
+  KEY idx_dashboard_owner_created(owner_id,created_ms),
+  KEY idx_dashboard_claim(status,created_ms),
+  KEY idx_dashboard_expiry(expires_ms)
+) ENGINE=InnoDB;
+ALTER TABLE dashboard_reports ADD COLUMN IF NOT EXISTS storage_bytes BIGINT UNSIGNED NOT NULL DEFAULT 0;
+CREATE TABLE IF NOT EXISTS dashboard_report_items (
+  report_id CHAR(36) CHARACTER SET ascii NOT NULL,
+  content_type VARCHAR(12) CHARACTER SET ascii NOT NULL,
+  content_id INT NOT NULL,
+  published_at BIGINT UNSIGNED NOT NULL,
+  views BIGINT UNSIGNED NULL,
+  viewers BIGINT UNSIGNED NULL,
+  follows BIGINT UNSIGNED NULL,
+  likes BIGINT UNSIGNED NULL,
+  comments BIGINT UNSIGNED NULL,
+  reposts BIGINT UNSIGNED NULL,
+  shares BIGINT UNSIGNED NULL,
+  card_json TEXT NOT NULL,
+  PRIMARY KEY(report_id,content_type,content_id),
+  KEY idx_dashboard_publication(report_id,published_at,content_type,content_id),
+  KEY idx_dashboard_views(report_id,views,content_type,content_id),
+  KEY idx_dashboard_viewers(report_id,viewers,content_type,content_id),
+  KEY idx_dashboard_follows(report_id,follows,content_type,content_id),
+  KEY idx_dashboard_likes(report_id,likes,content_type,content_id),
+  KEY idx_dashboard_comments(report_id,comments,content_type,content_id),
+  KEY idx_dashboard_reposts(report_id,reposts,content_type,content_id),
+  KEY idx_dashboard_shares(report_id,shares,content_type,content_id),
+  CONSTRAINT fk_dashboard_report_items FOREIGN KEY(report_id) REFERENCES dashboard_reports(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Private collection -> delivery boundary. Writer is a separate trusted processing role;
+-- report API/worker need SELECT only on this table. No public ingestion endpoint writes it.
+CREATE TABLE IF NOT EXISTS dashboard_measurement_projections (
+  owner_id BIGINT UNSIGNED NOT NULL,
+  query_key CHAR(64) NOT NULL,
+  generated_ms BIGINT UNSIGNED NOT NULL,
+  expires_ms BIGINT UNSIGNED NOT NULL,
+  payload_json LONGTEXT NOT NULL CHECK (JSON_VALID(payload_json)),
+  PRIMARY KEY (owner_id, query_key),
+  KEY measurement_expiry (expires_ms)
+) ENGINE=InnoDB;

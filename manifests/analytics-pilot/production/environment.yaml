@@ -1,0 +1,232 @@
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata:
+  name: analytics-gp3-production
+provisioner: ebs.csi.aws.com
+parameters:
+  type: gp3
+  encrypted: 'true'
+  tagSpecification_1: Project=dashboard-pilot
+  tagSpecification_2: Environment=production
+volumeBindingMode: WaitForFirstConsumer
+reclaimPolicy: Retain
+allowVolumeExpansion: false
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: dashboard-production-backup-pv-metadata
+rules:
+- apiGroups:
+  - ''
+  resources:
+  - persistentvolumes
+  verbs:
+  - get
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: dashboard-production-backup-pv-metadata
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: dashboard-production-backup-pv-metadata
+subjects:
+- kind: ServiceAccount
+  name: backup
+  namespace: dashboard-analytics-production
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: core-dashboard-access
+spec:
+  podSelector:
+    matchLabels:
+      analytics-role: database
+  policyTypes:
+  - Ingress
+  ingress:
+  - from:
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: production
+      podSelector:
+        matchLabels:
+          app: backend
+    ports:
+    - protocol: TCP
+      port: 3306
+    - protocol: TCP
+      port: 6379
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: clickhouse-credentials
+spec:
+  refreshInterval: 5m0s
+  secretStoreRef:
+    name: aws-secrets-manager
+    kind: ClusterSecretStore
+  target:
+    name: clickhouse-credentials
+    creationPolicy: Owner
+  dataFrom:
+  - extract:
+      key: production/dashboard/clickhouse
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: report-db-credentials
+spec:
+  refreshInterval: 5m0s
+  secretStoreRef:
+    name: aws-secrets-manager
+    kind: ClusterSecretStore
+  target:
+    name: report-db-credentials
+    creationPolicy: Owner
+  dataFrom:
+  - extract:
+      key: production/dashboard/report-db
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: analytics-state-credentials
+spec:
+  refreshInterval: 5m0s
+  secretStoreRef:
+    name: aws-secrets-manager
+    kind: ClusterSecretStore
+  target:
+    name: analytics-state-credentials
+    creationPolicy: Owner
+  dataFrom:
+  - extract:
+      key: production/dashboard/analytics-state
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: collector-credentials
+spec:
+  refreshInterval: 5m0s
+  secretStoreRef:
+    name: aws-secrets-manager
+    kind: ClusterSecretStore
+  target:
+    name: collector-credentials
+    creationPolicy: Owner
+  dataFrom:
+  - extract:
+      key: production/dashboard/collector
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: processor-credentials
+spec:
+  refreshInterval: 5m0s
+  secretStoreRef:
+    name: aws-secrets-manager
+    kind: ClusterSecretStore
+  target:
+    name: processor-credentials
+    creationPolicy: Owner
+  dataFrom:
+  - extract:
+      key: production/dashboard/processor
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: worker-credentials
+spec:
+  refreshInterval: 5m0s
+  secretStoreRef:
+    name: aws-secrets-manager
+    kind: ClusterSecretStore
+  target:
+    name: worker-credentials
+    creationPolicy: Owner
+  dataFrom:
+  - extract:
+      key: production/dashboard/worker
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: relay-credentials
+spec:
+  refreshInterval: 5m0s
+  secretStoreRef:
+    name: aws-secrets-manager
+    kind: ClusterSecretStore
+  target:
+    name: relay-credentials
+    creationPolicy: Owner
+  dataFrom:
+  - extract:
+      key: production/dashboard/relay
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: dashboard-pilot
+  labels:
+    release: kube-prometheus-stack
+spec:
+  groups:
+  - name: dashboard-pilot
+    rules:
+    - alert: DashboardAnalyticsDiskLow
+      expr: kubelet_volume_stats_available_bytes{namespace="dashboard-analytics-production"}
+        / kubelet_volume_stats_capacity_bytes{namespace="dashboard-analytics-production"}
+        < 0.2
+      for: 10m
+      labels:
+        severity: warning
+      annotations:
+        summary: Analytics PVC has less than 20% free space; restrict admission before
+          expanding storage
+    - alert: DashboardAnalyticsWorkloadUnavailable
+      expr: (kube_statefulset_replicas{namespace="dashboard-analytics-production"}
+        - kube_statefulset_status_replicas_ready{namespace="dashboard-analytics-production"})
+        > 0
+      for: 10m
+      labels:
+        severity: critical
+      annotations:
+        summary: A requested analytics database replica is unavailable
+    - alert: DashboardAnalyticsWorkerUnavailable
+      expr: (kube_deployment_spec_replicas{namespace="dashboard-analytics-production"}
+        - kube_deployment_status_replicas_available{namespace="dashboard-analytics-production"})
+        > 0
+      for: 10m
+      labels:
+        severity: critical
+      annotations:
+        summary: A requested analytics worker replica is unavailable
+    - alert: DashboardAnalyticsBackupFailed
+      expr: kube_job_status_failed{namespace="dashboard-analytics-production",job_name=~"analytics-backup.*"}
+        > 0
+      for: 5m
+      labels:
+        severity: critical
+      annotations:
+        summary: Analytics backup failed; inspect replicas and partial snapshots
+    - alert: DashboardAnalyticsBackupStale
+      expr: ((time() - kube_cronjob_status_last_successful_time{namespace="dashboard-analytics-production",cronjob="analytics-backup"}
+        > 90000) or ((time() - kube_cronjob_created{namespace="dashboard-analytics-production",cronjob="analytics-backup"}
+        > 90000) unless on(namespace,cronjob) kube_cronjob_status_last_successful_time{namespace="dashboard-analytics-production",cronjob="analytics-backup"}))
+        and on(namespace,cronjob) (kube_cronjob_spec_suspend{namespace="dashboard-analytics-production",cronjob="analytics-backup"}
+        == 0)
+      for: 15m
+      labels:
+        severity: critical
+      annotations:
+        summary: No successful analytics backup within 25 hours

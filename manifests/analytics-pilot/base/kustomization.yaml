@@ -1,0 +1,15 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+- resources.yaml
+configMapGenerator:
+- name: analytics-config
+  files:
+  - config/clickhouse-config.xml
+  - config/clickhouse-users.xml
+  - config/mariadb-runtime.sh
+  - config/report-store.sql
+  - config/analytics.sql
+  - config/snapshot-backup.py
+  - config/valkey-start.sh
+  - config/rds-ca.pem

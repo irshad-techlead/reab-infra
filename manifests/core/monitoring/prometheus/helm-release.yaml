@@ -44,17 +44,22 @@ spec:
             cpu: 1
             memory: 2Gi
         retention: 15d
+        # Leave headroom for WAL and compaction; a full disk prevents startup.
+        retentionSize: 12GB
         storageSpec:
           volumeClaimTemplate:
             spec:
               accessModes: ["ReadWriteOnce"]
               resources:
                 requests:
-                  storage: 10Gi
+                  storage: 20Gi
     alertmanager:
+      serviceAccount:
+        annotations:
+          eks.amazonaws.com/role-arn: arn:aws:iam::851725225123:role/dashboard-staging-alertmanager
       config:
         global:
-          slack_api_url: https://hooks.slack.com/services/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
+          slack_api_url_file: /etc/alertmanager/secrets/alertmanager-slack-webhook/url
         route:
           group_by: [ 'alertname', 'namespace' ]
           group_wait: 30s
@@ -77,6 +82,8 @@ spec:
                 text: "{{ .CommonAnnotations.description }}"
       enabled: true
       alertmanagerSpec:
+        secrets:
+          - alertmanager-slack-webhook
         storage:
           volumeClaimTemplate:
             spec:

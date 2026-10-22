@@ -1,0 +1,6 @@
+spec:
+  values:
+    alertmanager:
+      serviceAccount:
+        annotations:
+          eks.amazonaws.com/role-arn: arn:aws:iam::851725225123:role/dashboard-staging-alertmanager

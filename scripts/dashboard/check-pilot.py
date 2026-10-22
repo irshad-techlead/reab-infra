@@ -1,0 +1,231 @@
+"""Validate rendered deployment safeguards; never apply resources or read secrets."""
+
+import argparse, json, subprocess
+from pathlib import Path
+import yaml
+
+parser = argparse.ArgumentParser()
+parser.add_argument("environment", choices=["staging", "production"])
+parser.add_argument(
+    "--activation",
+    action="store_true",
+    help="Reject placeholders and require immutable application images",
+)
+parser.add_argument(
+    "--live",
+    action="store_true",
+    help="Read existing policy-agent and secret readiness only",
+)
+parser.add_argument(
+    "--backend", type=Path, help="Compare the separately reviewed backend SQL files"
+)
+parser.add_argument(
+    "--overlay",
+    type=Path,
+    help="Explicit reviewed activation overlay; defaults still validate the disabled environment",
+)
+args = parser.parse_args()
+root = Path(__file__).resolve().parents[2]
+text = subprocess.check_output(
+    [
+        "kubectl",
+        "kustomize",
+        str(args.overlay or (root / "manifests/analytics-pilot" / args.environment)),
+    ],
+    text=True,
+)
+docs = list(yaml.safe_load_all(text))
+namespace = f"dashboard-analytics-{args.environment}"
+workloads = [d for d in docs if d["kind"] in ["Deployment", "StatefulSet"]]
+assert len(workloads) == 7, "Expected three databases and four bounded processes"
+sql_container = next(w for w in workloads if w["metadata"]["name"] == "report-db")[
+    "spec"
+]["template"]["spec"]["containers"][0]
+assert (
+    "command" not in sql_container and sql_container["args"][0] == "mariadbd"
+), "Preserve MariaDB's official initialization entrypoint"
+for item in workloads:
+    assert item["metadata"]["namespace"] == namespace
+    if not args.activation:
+        assert item["spec"]["replicas"] == 0, "Default workloads must remain disabled"
+    assert (
+        item["spec"]["replicas"] <= 1
+    ), "Pilot workloads cannot scale out automatically"
+    pod = item["spec"]["template"]["spec"]
+    assert not pod.get("hostNetwork") and not pod.get("hostPID")
+    assert all("hostPath" not in v for v in pod.get("volumes", []))
+    for c in pod["containers"]:
+        assert c["securityContext"].get("allowPrivilegeEscalation") is False
+        assert c["securityContext"].get("runAsNonRoot") is True
+        assert c["securityContext"].get("capabilities", {}).get("drop") == ["ALL"]
+        if args.activation:
+            assert (
+                "@sha256:" in c["image"] and "REVIEW-REQUIRED" not in c["image"]
+            ), "Pin reviewed immutable images"
+    if args.environment == "staging":
+        host = pod["nodeSelector"].get("kubernetes.io/hostname", "")
+        dedicated = (
+            pod["nodeSelector"].get("workload") == "dashboard-analytics"
+            and pod["nodeSelector"].get("analytics-environment") == "staging"
+        )
+        assert host or (
+            args.activation and dedicated
+        ), "Staging must select verified compute explicitly"
+        if args.activation and host:
+            assert "REPLACE_" not in host, "Verify and select staging capacity first"
+    else:
+        assert pod["nodeSelector"]["workload"] == "dashboard-analytics"
+sizes = [
+    int(
+        w["spec"]["volumeClaimTemplates"][0]["spec"]["resources"]["requests"][
+            "storage"
+        ].removesuffix("Gi")
+    )
+    for w in workloads
+    if w["kind"] == "StatefulSet"
+]
+assert sum(sizes) == (
+    120 if args.environment == "production" else 7
+), "Unexpected data-storage cost"
+classes = [d for d in docs if d["kind"] == "StorageClass"]
+assert (
+    len(classes) == 1
+    and classes[0]["parameters"]["encrypted"] == "true"
+    and classes[0]["allowVolumeExpansion"] is False
+)
+assert classes[0]["volumeBindingMode"] == "WaitForFirstConsumer"
+assert all(
+    d["spec"].get("type", "ClusterIP") == "ClusterIP"
+    for d in docs
+    if d["kind"] == "Service"
+)
+for d in docs:
+    if d["kind"] == "ConfigMap" and d["metadata"]["name"].startswith(
+        "analytics-runtime"
+    ):
+        assert d["data"]["DASHBOARD_REPORT_PROVIDER"] == "clickhouse"
+        assert "DASHBOARD_SOURCE_DB_URL" not in d["data"]
+        if not args.activation:
+            assert all(
+                v == "false" for k, v in d["data"].items() if k.endswith("_ENABLED")
+            )
+    if d["kind"] == "CronJob":
+        if not args.activation:
+            assert d["spec"]["suspend"] is True
+        else:
+            backup_pod = d["spec"]["jobTemplate"]["spec"]["template"]["spec"]
+            assert (
+                "@sha256:" in backup_pod["containers"][0]["image"]
+            ), "Pin the operations image"
+            assert "REPLACE_" not in str(
+                backup_pod["nodeSelector"]
+            ), "Verify backup scheduling separately from database scheduling"
+# Recovery is independent of the killed backup and has no AWS identity.
+recovery = next(
+    d
+    for d in docs
+    if d["kind"] == "CronJob" and d["metadata"]["name"] == "analytics-backup-recovery"
+)
+recovery_pod = recovery["spec"]["jobTemplate"]["spec"]["template"]["spec"]
+assert recovery_pod["serviceAccountName"] == "backup-recovery"
+assert recovery_pod["containers"][0]["args"][-1] == "--recover"
+recovery_sa = next(
+    d
+    for d in docs
+    if d["kind"] == "ServiceAccount" and d["metadata"]["name"] == "backup-recovery"
+)
+assert "eks.amazonaws.com/role-arn" not in recovery_sa["metadata"].get(
+    "annotations", {}
+)
+journal = next(
+    d
+    for d in docs
+    if d["kind"] == "ConfigMap" and d["metadata"]["name"] == "analytics-backup-state"
+)
+assert not journal.get("data"), "Rendering must not reset a pending operational journal"
+if args.backend:
+    for name in ["analytics.sql", "report-store.sql"]:
+        assert (root / "manifests/analytics-pilot/base/config" / name).read_bytes() == (
+            args.backend / "scripts/dashboard" / name
+        ).read_bytes(), f"{name} differs from backend"
+assert (root / "scripts/dashboard/snapshot-backup.py").read_bytes() == (
+    root / "manifests/analytics-pilot/base/config/snapshot-backup.py"
+).read_bytes()
+if args.live:
+    cni = json.loads(
+        subprocess.check_output(
+            [
+                "kubectl",
+                "-n",
+                "kube-system",
+                "get",
+                "daemonset",
+                "aws-node",
+                "-o",
+                "json",
+            ]
+        )
+    )
+    agent = next(
+        (
+            c
+            for c in cni["spec"]["template"]["spec"]["containers"]
+            if c["name"] == "aws-eks-nodeagent"
+        ),
+        {},
+    )
+    assert "--enable-network-policy=true" in agent.get(
+        "args", []
+    ), "Network-policy agent is installed but enforcement is disabled; activation is blocked"
+    controller = json.loads(
+        subprocess.check_output(
+            [
+                "kubectl",
+                "-n",
+                "kube-system",
+                "get",
+                "configmap",
+                "amazon-vpc-cni",
+                "-o",
+                "json",
+            ]
+        )
+    )
+    assert (
+        controller.get("data", {}).get("enable-network-policy-controller") == "true"
+    ), "Network-policy controller must be enabled"
+    if args.activation:
+        endpoints = json.loads(
+            subprocess.check_output(
+                [
+                    "kubectl",
+                    "-n",
+                    namespace,
+                    "get",
+                    "policyendpoints.networking.k8s.aws",
+                    "-o",
+                    "json",
+                ]
+            )
+        )
+        assert endpoints.get(
+            "items"
+        ), "PolicyEndpoint rules must exist before activation; run actual allow/deny probes as well"
+        secrets = json.loads(
+            subprocess.check_output(
+                ["kubectl", "-n", namespace, "get", "externalsecrets", "-o", "json"]
+            )
+        )["items"]
+        assert len(secrets) == 7 and all(
+            any(
+                c["type"] == "Ready" and c["status"] == "True"
+                for c in s.get("status", {}).get("conditions", [])
+            )
+            for s in secrets
+        ), "Populate and verify the seven scoped workload secrets"
+print(
+    f"{args.environment}: static safeguards passed; data={sum(sizes)} GiB; no changes applied"
+)
+print(
+    "Runtime IAM, deny probes, restore/erasure, capacity, instrumentation and billing checks remain separate release gates."
+)

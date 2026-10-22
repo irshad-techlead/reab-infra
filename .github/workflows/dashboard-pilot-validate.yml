@@ -1,0 +1,43 @@
+name: Dashboard pilot safeguards
+on:
+  pull_request:
+    paths:
+      - 'terraform/dashboard-pilot/**'
+      - 'manifests/analytics-pilot/**'
+      - 'scripts/dashboard/**'
+      - '.github/workflows/dashboard-pilot-validate.yml'
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: python -m pip install PyYAML==6.0.3
+      - uses: hashicorp/setup-terraform@v3
+        with: {terraform_version: '1.14.3'}
+      - name: Install verified kubectl client
+        run: |
+          curl -fsSL https://dl.k8s.io/release/v1.35.9/bin/linux/amd64/kubectl -o /tmp/kubectl
+          curl -fsSL https://dl.k8s.io/release/v1.35.9/bin/linux/amd64/kubectl.sha256 -o /tmp/kubectl.sha256
+          printf '%s  /tmp/kubectl\n' "$(cat /tmp/kubectl.sha256)" | sha256sum --check
+          chmod 755 /tmp/kubectl
+          sudo mv /tmp/kubectl /usr/local/bin/kubectl
+      - run: terraform -chdir=terraform/dashboard-pilot init -backend=false -input=false
+      - run: terraform -chdir=terraform/dashboard-pilot fmt -check -recursive
+      - run: terraform -chdir=terraform/dashboard-pilot validate
+      - run: terraform -chdir=terraform/dashboard-pilot test
+      - name: Check deterministic manifests and deployment limits
+        run: |
+          python manifests/analytics-pilot/render.py
+          git diff --exit-code -- manifests/analytics-pilot
+          python scripts/dashboard/check-pilot.py staging
+          python scripts/dashboard/check-pilot.py production
+          python scripts/dashboard/test_backup.py
+          sh -n manifests/analytics-pilot/base/config/valkey-start.sh
+          bash -n manifests/analytics-pilot/base/config/mariadb-runtime.sh
+      - name: Build operations image without cloud credentials
+        run: docker build --build-arg TARGETARCH=amd64 -f scripts/dashboard/Dockerfile.ops -t dashboard-ops:ci .

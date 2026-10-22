@@ -1,3 +1,11 @@
 terraform/.terraform/modules
 terraform/.terraform/providers
 .idea
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+terraform/dashboard-pilot/*.tfvars
+terraform/dashboard-pilot/*.tfbackend
+manifests/analytics-pilot/**/secrets.local.*
+__pycache__/

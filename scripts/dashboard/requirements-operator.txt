@@ -1,0 +1,3 @@
+PyYAML==6.0.3
+byteplus-python-sdk-v2==3.0.62
+boto3==1.43.116

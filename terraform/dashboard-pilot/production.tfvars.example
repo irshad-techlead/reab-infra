@@ -1,0 +1,7 @@
+enabled           = false
+environment       = "production"
+create_node       = true
+create_endpoint   = true
+private_subnet_id = "" # One reviewed private subnet/AZ in the existing EKS VPC.
+alarm_topic_arn   = "" # Empty creates a separate production alert topic.
+alert_email       = "" # Approved recipient; requires subscription confirmation.

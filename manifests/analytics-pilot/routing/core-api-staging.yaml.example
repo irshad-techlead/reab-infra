@@ -1,0 +1,39 @@
+# Strategic merge deployment patch, not a standalone Deployment. Apply via the
+# existing staging backend overlay only after the Secret and public CA exist.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: backend
+  namespace: staging
+spec:
+  template:
+    spec:
+      containers:
+        - name: backend
+          envFrom:
+            - secretRef: {name: backend-secrets}
+            - secretRef: {name: dashboard-runtime}
+          env:
+            - name: NODE_EXTRA_CA_CERTS
+              value: /etc/analytics-tls/ca.crt
+            - name: ANALYTICS_CA_FILE
+              value: /etc/analytics-tls/ca.crt
+          volumeMounts:
+            - name: dashboard-ca
+              mountPath: /etc/analytics-tls
+              readOnly: true
+      volumes:
+        - name: dashboard-ca
+          configMap: {name: dashboard-analytics-ca}
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: dashboard-runtime
+  namespace: staging
+spec:
+  refreshInterval: 5m
+  secretStoreRef: {name: aws-secrets-manager, kind: ClusterSecretStore}
+  target: {name: dashboard-runtime, creationPolicy: Owner}
+  dataFrom:
+    - extract: {key: staging/dashboard/api}

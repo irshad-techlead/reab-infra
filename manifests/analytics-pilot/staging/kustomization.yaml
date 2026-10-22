@@ -1,0 +1,118 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: dashboard-analytics-staging
+resources:
+- ../base
+- namespace.yaml
+- environment.yaml
+patches:
+- target:
+    kind: ConfigMap
+    name: analytics-runtime
+  patch: "- op: add\n  path: /data/ANALYTICS_ENVIRONMENT\n  value: staging\n"
+- target:
+    kind: Certificate
+    name: analytics-server
+  patch: "- op: replace\n  path: /spec/dnsNames\n  value:\n  - clickhouse\n  - clickhouse.dashboard-analytics-staging.svc\n\
+    \  - clickhouse.dashboard-analytics-staging.svc.cluster.local\n  - report-db\n\
+    \  - report-db.dashboard-analytics-staging.svc\n  - report-db.dashboard-analytics-staging.svc.cluster.local\n\
+    \  - analytics-state\n  - analytics-state.dashboard-analytics-staging.svc\n  -\
+    \ analytics-state.dashboard-analytics-staging.svc.cluster.local\n"
+- target:
+    kind: ServiceAccount
+    name: collector
+  patch: "- op: add\n  path: /metadata/annotations\n  value:\n    eks.amazonaws.com/role-arn:\
+    \ arn:aws:iam::851725225123:role/dashboard-staging-collector\n"
+- target:
+    kind: ServiceAccount
+    name: processor
+  patch: "- op: add\n  path: /metadata/annotations\n  value:\n    eks.amazonaws.com/role-arn:\
+    \ arn:aws:iam::851725225123:role/dashboard-staging-processor\n"
+- target:
+    kind: ServiceAccount
+    name: relay
+  patch: "- op: add\n  path: /metadata/annotations\n  value:\n    eks.amazonaws.com/role-arn:\
+    \ arn:aws:iam::851725225123:role/dashboard-staging-relay\n"
+- target:
+    kind: ServiceAccount
+    name: backup
+  patch: "- op: add\n  path: /metadata/annotations\n  value:\n    eks.amazonaws.com/role-arn:\
+    \ arn:aws:iam::851725225123:role/dashboard-staging-backup\n"
+- target:
+    kind: StatefulSet
+    name: clickhouse
+  patch: "- op: replace\n  path: /spec/volumeClaimTemplates/0/spec/storageClassName\n\
+    \  value: analytics-gp3-staging\n"
+- target:
+    kind: StatefulSet
+    name: report-db
+  patch: "- op: replace\n  path: /spec/volumeClaimTemplates/0/spec/storageClassName\n\
+    \  value: analytics-gp3-staging\n"
+- target:
+    kind: StatefulSet
+    name: analytics-state
+  patch: "- op: replace\n  path: /spec/volumeClaimTemplates/0/spec/storageClassName\n\
+    \  value: analytics-gp3-staging\n"
+- target:
+    kind: CronJob
+    name: analytics-backup
+  patch: "- op: replace\n  path: /spec/jobTemplate/spec/template/spec/nodeSelector\n\
+    \  value:\n    kubernetes.io/hostname: REPLACE_WITH_VERIFIED_EXISTING_NODE\n-\
+    \ op: remove\n  path: /spec/jobTemplate/spec/template/spec/tolerations\n"
+- target:
+    kind: StatefulSet
+    name: clickhouse
+  patch: "- op: replace\n  path: /spec/template/spec/nodeSelector\n  value:\n    kubernetes.io/hostname:\
+    \ REPLACE_WITH_VERIFIED_EXISTING_NODE\n- op: remove\n  path: /spec/template/spec/tolerations\n"
+- target:
+    kind: StatefulSet
+    name: report-db
+  patch: "- op: replace\n  path: /spec/template/spec/nodeSelector\n  value:\n    kubernetes.io/hostname:\
+    \ REPLACE_WITH_VERIFIED_EXISTING_NODE\n- op: remove\n  path: /spec/template/spec/tolerations\n"
+- target:
+    kind: StatefulSet
+    name: analytics-state
+  patch: "- op: replace\n  path: /spec/template/spec/nodeSelector\n  value:\n    kubernetes.io/hostname:\
+    \ REPLACE_WITH_VERIFIED_EXISTING_NODE\n- op: remove\n  path: /spec/template/spec/tolerations\n"
+- target:
+    kind: Deployment
+    name: collector
+  patch: "- op: replace\n  path: /spec/template/spec/nodeSelector\n  value:\n    kubernetes.io/hostname:\
+    \ REPLACE_WITH_VERIFIED_EXISTING_NODE\n- op: remove\n  path: /spec/template/spec/tolerations\n"
+- target:
+    kind: Deployment
+    name: processor
+  patch: "- op: replace\n  path: /spec/template/spec/nodeSelector\n  value:\n    kubernetes.io/hostname:\
+    \ REPLACE_WITH_VERIFIED_EXISTING_NODE\n- op: remove\n  path: /spec/template/spec/tolerations\n"
+- target:
+    kind: Deployment
+    name: worker
+  patch: "- op: replace\n  path: /spec/template/spec/nodeSelector\n  value:\n    kubernetes.io/hostname:\
+    \ REPLACE_WITH_VERIFIED_EXISTING_NODE\n- op: remove\n  path: /spec/template/spec/tolerations\n"
+- target:
+    kind: Deployment
+    name: relay
+  patch: "- op: replace\n  path: /spec/template/spec/nodeSelector\n  value:\n    kubernetes.io/hostname:\
+    \ REPLACE_WITH_VERIFIED_EXISTING_NODE\n- op: remove\n  path: /spec/template/spec/tolerations\n"
+- target:
+    kind: StatefulSet
+    name: clickhouse
+  patch: "- op: replace\n  path: /spec/volumeClaimTemplates/0/spec/resources/requests/storage\n\
+    \  value: 4Gi\n"
+- target:
+    kind: StatefulSet
+    name: report-db
+  patch: "- op: replace\n  path: /spec/volumeClaimTemplates/0/spec/resources/requests/storage\n\
+    \  value: 2Gi\n"
+- target:
+    kind: StatefulSet
+    name: analytics-state
+  patch: "- op: replace\n  path: /spec/volumeClaimTemplates/0/spec/resources/requests/storage\n\
+    \  value: 1Gi\n"
+images:
+- name: analytics-backend
+  newName: 851725225123.dkr.ecr.eu-west-1.amazonaws.com/reab-backend
+  newTag: dashboard-budget-200-REVIEW-REQUIRED
+- name: analytics-ops
+  newName: 851725225123.dkr.ecr.eu-west-1.amazonaws.com/reab-backend
+  newTag: dashboard-budget-200-ops-REVIEW-REQUIRED

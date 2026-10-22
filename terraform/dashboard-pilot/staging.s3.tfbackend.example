@@ -1,0 +1,6 @@
+bucket       = "reab-dashboard-infra-state-851725225123"
+key          = "dashboard-pilot/staging/terraform.tfstate"
+region       = "eu-west-1"
+encrypt      = true
+use_lockfile = true
+allowed_account_ids = ["851725225123"]

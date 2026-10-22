@@ -1,0 +1,47 @@
+-- Schema identity only; never run through the HTTP reader/processor credentials.
+CREATE DATABASE IF NOT EXISTS analytics;
+CREATE TABLE IF NOT EXISTS analytics.events (
+ identity FixedString(64), fingerprint FixedString(64), producer LowCardinality(String), event_id String,
+ actor_id UInt64, creator_id UInt64, content_id UInt64, content_type LowCardinality(String), type LowCardinality(String),
+ occurred_ms UInt64, accepted_ms UInt64, surface LowCardinality(String), properties_json String, duration_seconds Float64,
+ aggregate_key String, aggregate_version UInt64
+) ENGINE=MergeTree ORDER BY (creator_id,occurred_ms,identity,accepted_ms,fingerprint)
+TTL fromUnixTimestamp64Milli(toInt64(accepted_ms)) + INTERVAL 90 DAY DELETE;
+CREATE TABLE IF NOT EXISTS analytics.event_identities (
+ identity FixedString(64), fingerprint FixedString(64), accepted_ms UInt64
+) ENGINE=MergeTree ORDER BY (identity,fingerprint)
+TTL fromUnixTimestamp64Milli(toInt64(accepted_ms)) + INTERVAL 90 DAY DELETE;
+CREATE TABLE IF NOT EXISTS analytics.event_conflicts (
+ identity FixedString(64), detected_ms UInt64
+) ENGINE=ReplacingMergeTree(detected_ms) ORDER BY identity;
+CREATE TABLE IF NOT EXISTS analytics.batches (
+ key String, sha256 FixedString(64), accepted_ms UInt64, processed_ms UInt64
+) ENGINE=ReplacingMergeTree(processed_ms) ORDER BY key
+TTL fromUnixTimestamp64Milli(toInt64(accepted_ms)) + INTERVAL 90 DAY DELETE;
+CREATE TABLE IF NOT EXISTS analytics.tombstones (
+ kind Enum8('actor'=1,'creator'=2,'content'=3), subject_id UInt64, content_type String, erased_ms UInt64
+) ENGINE=ReplacingMergeTree(erased_ms) ORDER BY (kind,subject_id,content_type);
+CREATE VIEW IF NOT EXISTS analytics.canonical_events AS
+SELECT identity, creator_id, occurred_ms, content_id, content_type, tupleElement(e,1) AS producer, tupleElement(e,2) AS event_id,
+ tupleElement(e,3) AS actor_id, tupleElement(e,7) AS type,
+ tupleElement(e,9) AS accepted_ms, tupleElement(e,10) AS surface, tupleElement(e,11) AS properties_json,
+ tupleElement(e,12) AS duration_seconds, tupleElement(e,13) AS aggregate_key, tupleElement(e,14) AS aggregate_version
+FROM (
+ SELECT identity,creator_id,occurred_ms,content_id,content_type, argMin(tuple(producer,event_id,actor_id,creator_id,content_id,content_type,type,occurred_ms,accepted_ms,surface,properties_json,duration_seconds,aggregate_key,aggregate_version), tuple(accepted_ms,fingerprint)) AS e
+ FROM analytics.events WHERE identity NOT IN (SELECT identity FROM analytics.event_conflicts)
+ GROUP BY creator_id,occurred_ms,content_id,content_type,identity HAVING uniqExact(fingerprint)=1
+)
+WHERE actor_id NOT IN (SELECT subject_id FROM analytics.tombstones WHERE kind='actor')
+ AND creator_id NOT IN (SELECT subject_id FROM analytics.tombstones WHERE kind='creator')
+ AND (content_type,content_id) NOT IN (SELECT content_type,subject_id FROM analytics.tombstones WHERE kind='content');
+CREATE TABLE IF NOT EXISTS analytics.content_versions (
+ owner_id UInt64, content_id UInt64, content_type LowCardinality(String), version UInt64,
+ eligible UInt8, card_json String, checked_ms UInt64
+) ENGINE=ReplacingMergeTree(version) ORDER BY (owner_id,content_type,content_id);
+CREATE TABLE IF NOT EXISTS analytics.report_projections (
+ owner_id UInt64, query_key FixedString(64), generated_ms UInt64, expires_ms UInt64, privacy_watermark_ms UInt64, payload_json String
+) ENGINE=ReplacingMergeTree(generated_ms) ORDER BY (owner_id,query_key)
+TTL fromUnixTimestamp64Milli(toInt64(expires_ms)) DELETE;
+
+-- New tokens fence old projections; the legacy timestamp is no longer an authority.
+ALTER TABLE analytics.report_projections ADD COLUMN IF NOT EXISTS privacy_generation String DEFAULT '';
