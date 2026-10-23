@@ -153,3 +153,43 @@ CREATE TABLE IF NOT EXISTS dashboard_section_admission (
  owner_id INT UNSIGNED NOT NULL, bucket_ms BIGINT UNSIGNED NOT NULL, used INT UNSIGNED NOT NULL DEFAULT 0,
  PRIMARY KEY(owner_id,bucket_ms), KEY section_admission_expiry(bucket_ms)
 ) ENGINE=InnoDB;
+
+-- Retained operational facts in a stable analytics format. Private actor IDs are
+-- indexed for erasure; imports publish facts and their verified checkpoint in
+-- one transaction. No new infrastructure component is required.
+CREATE TABLE IF NOT EXISTS dashboard_retained_facts (
+ owner_id INT NOT NULL, identity CHAR(64) CHARACTER SET ascii NOT NULL,
+ actor_id INT NOT NULL, content_type VARCHAR(12) CHARACTER SET ascii NOT NULL,
+ content_id INT NOT NULL, occurred_ms BIGINT UNSIGNED NOT NULL,
+ event_json TEXT NOT NULL CHECK(JSON_VALID(event_json) AND OCTET_LENGTH(event_json)<=8192),
+ PRIMARY KEY(owner_id,identity), KEY retained_actor(actor_id,owner_id),
+ KEY retained_content(content_type,content_id,owner_id), KEY retained_period(owner_id,occurred_ms),
+ KEY retained_identity(identity,owner_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE IF NOT EXISTS dashboard_retained_imports (
+ owner_id INT NOT NULL PRIMARY KEY, from_ms BIGINT UNSIGNED NOT NULL,
+ captured_ms BIGINT UNSIGNED NOT NULL, privacy_token VARCHAR(64) CHARACTER SET ascii NOT NULL,
+ source_revision VARCHAR(32) CHARACTER SET ascii NOT NULL, row_count INT UNSIGNED NOT NULL,
+ payload_bytes INT UNSIGNED NOT NULL, digest CHAR(64) CHARACTER SET ascii NOT NULL,
+ support_json TEXT NOT NULL CHECK(JSON_VALID(support_json)),
+ source_sequence BIGINT UNSIGNED NOT NULL DEFAULT 0
+) ENGINE=InnoDB;
+CREATE TABLE IF NOT EXISTS dashboard_retained_viewers (
+ owner_id INT NOT NULL,actor_id INT NOT NULL,first_ms BIGINT UNSIGNED NOT NULL,
+ PRIMARY KEY(owner_id,actor_id),KEY retained_viewer_actor(actor_id,owner_id)
+) ENGINE=InnoDB;
+CREATE TABLE IF NOT EXISTS dashboard_retained_jobs (
+ owner_id INT NOT NULL PRIMARY KEY, next_attempt_ms BIGINT UNSIGNED NOT NULL,
+ completed_ms BIGINT UNSIGNED NULL, attempts TINYINT UNSIGNED NOT NULL DEFAULT 0,
+ active_until_ms BIGINT UNSIGNED NOT NULL DEFAULT 0,
+ error_code VARCHAR(64) CHARACTER SET ascii NULL,
+ KEY retained_due(next_attempt_ms,owner_id)
+) ENGINE=InnoDB;
+CREATE TABLE IF NOT EXISTS dashboard_retained_budget (
+ id TINYINT NOT NULL PRIMARY KEY, used_bytes BIGINT UNSIGNED NOT NULL DEFAULT 0
+) ENGINE=InnoDB;
+INSERT IGNORE INTO dashboard_retained_budget(id,used_bytes) VALUES(1,0);
+CREATE TABLE IF NOT EXISTS dashboard_retained_tombstones (
+ control_key CHAR(64) CHARACTER SET ascii NOT NULL PRIMARY KEY,
+ record_json TEXT NOT NULL CHECK(JSON_VALID(record_json)), created_ms BIGINT UNSIGNED NOT NULL
+) ENGINE=InnoDB;

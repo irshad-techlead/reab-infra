@@ -77,6 +77,9 @@ spec:
               value: "true"
             - name: DASHBOARD_BACKGROUND_SECTIONS_ENABLED
               value: "true"
+            # Activate only after retained source/serving migrations and reconciliation.
+            - name: DASHBOARD_RETAINED_HISTORY_ENABLED
+              value: "false"
             - name: DASHBOARD_RETAINED_FACTS_ENABLED
               value: "true"
             - name: ANALYTICS_CLICKHOUSE_URL

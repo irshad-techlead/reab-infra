@@ -34,7 +34,7 @@ for name in ["CREATOR_DASHBOARD_REPORTS_ENABLED", "ANALYTICS_COLLECTION_ENABLED"
              "DASHBOARD_COLLECTION_HISTORY_ENABLED", "DASHBOARD_AUTOMATIC_REFRESH_ENABLED",
              "DASHBOARD_DIRECT_READS_ENABLED", "DASHBOARD_BACKGROUND_SECTIONS_ENABLED", "DASHBOARD_RETAINED_FACTS_ENABLED"]:
     assert values[name] == "true", name + " must be enabled for staging"
-for name in ["DASHBOARD_REPORT_WORKER_ENABLED", "ARTICLE_DRAFTS_ENABLED"]:
+for name in ["DASHBOARD_REPORT_WORKER_ENABLED", "ARTICLE_DRAFTS_ENABLED", "DASHBOARD_RETAINED_HISTORY_ENABLED"]:
     assert values[name] == "false", name + " stays disabled on core"
 cohort = list(yaml.safe_load_all(subprocess.check_output(
     ["kubectl", "kustomize", str(root / "manifests/analytics-pilot/staging-cohort")], text=True)))
