@@ -35,7 +35,7 @@ resource "aws_vpc_security_group_ingress_rule" "dns" {
 # Layer 4 admission. Enforced namespace policies remain a release gate for
 # narrowing these node-level paths to the backend, gateway and monitoring pods.
 resource "aws_vpc_security_group_ingress_rule" "dashboard_dependencies" {
-  for_each                     = var.enabled && var.create_node && var.application_node_security_group_id != "" ? toset(["3011", "3306", "6379", "9100", "10250"]) : toset([])
+  for_each                     = var.enabled && var.create_node && var.application_node_security_group_id != "" ? toset(["3011", "3306", "6379", "8443", "9100", "10250"]) : toset([])
   security_group_id            = aws_security_group.analytics_identity[0].id
   referenced_security_group_id = var.application_node_security_group_id
   ip_protocol                  = "tcp"
