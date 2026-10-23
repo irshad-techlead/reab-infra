@@ -47,6 +47,9 @@ for name in ["ANALYTICS_CLIENT_BATCHES_DAY", "ANALYTICS_CORE_BATCHES_DAY", "ANAL
 assert values["ANALYTICS_VARIABLE_BUDGET_NANOUSD"] == "1000000000"
 assert all(d["spec"]["replicas"] == 1 for d in cohort if d["kind"] in ["Deployment", "StatefulSet"])
 assert all(d["spec"]["suspend"] is False for d in cohort if d["kind"] == "CronJob")
+journal = next(d for d in cohort if d["kind"] == "ConfigMap" and d["metadata"]["name"] == "analytics-backup-state")
+assert journal["metadata"]["annotations"]["kustomize.toolkit.fluxcd.io/ssa"] == "IfNotPresent"
+assert "data" not in journal, "Only backup/recovery may manage the durable journal"
 policy = next(d for d in cohort if d["kind"] == "NetworkPolicy" and d["metadata"]["name"] == "relay-staging-rds")
 assert policy["metadata"]["annotations"]["kustomize.toolkit.fluxcd.io/ssa"] == "IfNotPresent"
 assert policy["spec"]["egress"] == []  # created closed; only the DNS reconciler fills this

@@ -40,6 +40,16 @@ patches:
     name: dashboard-report-refresh|dashboard-archive-retention
   patch: "- op: replace\n  path: /spec/suspend\n  value: false\n"
 - target:
+    kind: ConfigMap
+    name: analytics-backup-state
+  patch: |-
+    apiVersion: v1
+    kind: ConfigMap
+    metadata:
+      name: analytics-backup-state
+      annotations:
+        kustomize.toolkit.fluxcd.io/ssa: IfNotPresent
+- target:
     kind: NetworkPolicy
     name: relay-staging-rds
   patch: "- op: add\n  path: /metadata/annotations\n  value:\n    kustomize.toolkit.fluxcd.io/ssa: IfNotPresent\n"
