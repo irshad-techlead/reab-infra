@@ -1,6 +1,12 @@
 # Dashboard staging web activation
 
-22 October 2026. These changes prepare the owned staging web pilot. A bounded single-account Chromium collection-to-report smoke test passed and capture was then disabled again. See [the acceptance record](dashboard-web-acceptance.md) for tested revisions and remaining gates. Production application and database activation is outside this release.
+23 October 2026. The verified two-account cohort is configured in `manifests/analytics-pilot/staging-cohort` and the staging backend overlay: hamzariaz (83267), reab_eng (104392). The cluster Flux configuration now adopts that explicit overlay; normal reconciliation remains on. Production is unchanged. Staging activation still requires the dated budget/privacy/capacity gates below.
+
+The cohort uses the existing node/stores, one collector/processor/relay/report worker each, minute report refresh, ten-minute retention, archive reconciliation and existing backups/alerts. No new node, database, queue or transport is added. Staging frontend builds must keep `DASHBOARD_STAGING_WEB_TEST_ENABLED=true`; this is a build switch, not permission to collect other accounts.
+
+Operator activation: keep collection paused; reconcile actual provider evidence using `budget-reconcile <file>`; verify TLS, stores, DNS relay policy, queue/DLQ state and the seven workloads; then remove the global pause. There is no 45-minute test deadline. **Daily operator cost reconciliation remains required** (maximum 24-hour validity; provider observations ≤72 hours old). Missing/expired evidence stops new collection rather than spending indefinitely. Do not auto-renew old evidence or bypass the check. Published reports remain subject to projection freshness and privacy fences.
+
+Rollback: set `analytics:collection:paused=1` immediately, then revert the cohort activation commit (stops the four processes, suspends publishing/retention and disables core flags); restore the web build switch to false. Preserve the three stores, backups and DNS reconciler, as in the prior closed state. Do not delete PVCs or broaden SQL egress. The DNS reconciler owns its policy's address list; Flux uses `ssa: IfNotPresent` for that policy so routine reconciliation does not erase live A records.
 
 ## Admission and cost
 
@@ -8,7 +14,7 @@ Collection now requires a dated reconciliation instead of the legacy `analytics:
 
 The trusted `budget-reconcile <file>` maintenance command requires `ANALYTICS_BUDGET_MAINTENANCE_ENABLED=true`, `ANALYTICS_BUDGET_PROFILE=pilot200` and a global collection pause. Supply its Redis URL from the privacy Secret's selected `ANALYTICS_BUDGET_REDIS_URL` key. It writes an immutable private TOS audit record before atomically publishing the expiring reconciliation, and refuses a changed ledger. It does not unpause capture. Do not mount that operator URL in the API, collector, relay, processor or retention job. Test budget fixtures are synthetic and must never initialize a live ledger.
 
-For the first owned staging exercise, use at most 500 client batches/day, 100 core batches/day, 1,000 batches/month and a $1 variable reservation ceiling. Reconcile the entire additional footprint, including the running node, disks, snapshots, queue endpoint, logs, secrets, notifications, transfer and tax; do not extrapolate these pilot caps into a capacity claim.
+The ongoing two-account cohort allows at most 2,000 client batches/day, 3,000 core batches/day and 60,000 combined batches/month; the unchanged $1 variable reservation ceiling can stop admission earlier. These replace the earlier one-off 500/100/1,000 batch caps. Reconcile the entire additional footprint, including the running node, disks, snapshots, queue endpoint, logs, secrets, notifications, transfer and tax; do not extrapolate these pilot caps into a capacity claim.
 
 AWS's `Project` cost allocation tag was activated on 22 October. Historical unallocated charges and delayed provider rows are unknown, not zero. BytePlus billing was accessible, but a query for the dashboard bucket returned no allocated rows. Use measured inventory and conservative forecasts with those limitations recorded; refresh evidence before admitting traffic.
 
