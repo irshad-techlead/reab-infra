@@ -47,6 +47,7 @@ jobs:
           python scripts/dashboard/test_staging_outbox.py
           python scripts/dashboard/test_relay_egress.py
           python scripts/dashboard/test_valkey_restart.py
+          python scripts/dashboard/test_initialize_dashboard_reads.py
           python scripts/dashboard/check-pilot.py staging --activation --overlay manifests/analytics-pilot/staging-validation
           python scripts/dashboard/check-pilot.py staging --activation --overlay manifests/analytics-pilot/staging-cohort
           sh -n manifests/analytics-pilot/base/config/valkey-start.sh

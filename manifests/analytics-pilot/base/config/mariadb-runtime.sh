@@ -22,7 +22,7 @@ CREATE USER IF NOT EXISTS 'dashboard_privacy'@'%' IDENTIFIED BY '${DASHBOARD_PRI
 CREATE USER IF NOT EXISTS 'dashboard_retention'@'%' IDENTIFIED BY '${DASHBOARD_RETENTION_DB_PASSWORD}' REQUIRE SSL;
 SQL
 docker_process_sql --database=dashboard < /etc/analytics-config/privacy-runtime-grants.sql
-for dashboard_table in dashboard_report_owners dashboard_projection_revisions dashboard_report_admission dashboard_report_storage dashboard_reports dashboard_report_items dashboard_refresh_jobs; do
+for dashboard_table in dashboard_section_admission dashboard_report_owners dashboard_projection_revisions dashboard_report_admission dashboard_report_storage dashboard_reports dashboard_report_items dashboard_refresh_jobs; do
   docker_process_sql --database=dashboard <<SQL
 GRANT SELECT,INSERT,UPDATE,DELETE ON dashboard.${dashboard_table} TO 'dashboard_runtime'@'%';
 SQL

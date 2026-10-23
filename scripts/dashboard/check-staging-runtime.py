@@ -31,7 +31,8 @@ app = next(c for c in pod["containers"] if c["name"] == "backend")
 values = {e["name"]: e.get("value") for e in app["env"]}
 for name in ["CREATOR_DASHBOARD_REPORTS_ENABLED", "ANALYTICS_COLLECTION_ENABLED",
              "DASHBOARD_SERVER_EVENTS_ENABLED", "DASHBOARD_MEASUREMENT_PROJECTIONS_ENABLED",
-             "DASHBOARD_COLLECTION_HISTORY_ENABLED", "DASHBOARD_AUTOMATIC_REFRESH_ENABLED"]:
+             "DASHBOARD_COLLECTION_HISTORY_ENABLED", "DASHBOARD_AUTOMATIC_REFRESH_ENABLED",
+             "DASHBOARD_DIRECT_READS_ENABLED", "DASHBOARD_RETAINED_FACTS_ENABLED"]:
     assert values[name] == "true", name + " must be enabled for staging"
 for name in ["DASHBOARD_REPORT_WORKER_ENABLED", "ARTICLE_DRAFTS_ENABLED"]:
     assert values[name] == "false", name + " stays disabled on core"
@@ -64,6 +65,13 @@ fields = version["schema"]["openAPIV3Schema"]["properties"]["spec"]["properties"
 assert set(flux["spec"]) <= set(fields), "Cohort Flux fields must match the installed CRD"
 assert values["DASHBOARD_PROCESS_ROLE"] == "api"
 assert values["DASHBOARD_REPORT_PROVIDER"] == "clickhouse"
+assert values["ANALYTICS_CLICKHOUSE_READER"] == "report_reader"
+assert values["ANALYTICS_CLICKHOUSE_URL"] == "https://clickhouse.dashboard-analytics-staging.svc.cluster.local:8443"
+reads_policy = next(d for d in cohort if d["kind"] == "NetworkPolicy" and d["metadata"]["name"] == "dashboard-reads-from-staging-api")
+assert reads_policy["spec"]["podSelector"]["matchLabels"] == {"app": "clickhouse"}
+assert reads_policy["spec"]["ingress"][0]["ports"] == [{"protocol": "TCP", "port": 8443}]
+assert reads_policy["spec"]["ingress"][0]["from"] == [{"namespaceSelector": {"matchLabels": {"kubernetes.io/metadata.name": "staging"}}, "podSelector": {"matchLabels": {"app": "backend"}}}]
+
 assert (
     values["ANALYTICS_CA_FILE"]
     == values["NODE_EXTRA_CA_CERTS"]

@@ -65,3 +65,12 @@ FROM (SELECT aggregate_key,argMax(tuple(creator_id,actor_id,content_id,content_t
  GROUP BY aggregate_key);
 
 ALTER TABLE analytics.report_projections ADD COLUMN IF NOT EXISTS lifecycle_generation String DEFAULT 'legacy';
+
+-- Interactive reader sees canonical, tombstone-filtered facts through a read-only
+-- definer view; no grants on events/identities or mutation permissions are needed.
+CREATE OR REPLACE VIEW analytics.dashboard_measurements
+DEFINER = publisher SQL SECURITY DEFINER AS
+SELECT identity,producer,actor_id,creator_id,content_id,content_type,type,occurred_ms,accepted_ms,duration_seconds,properties_json,aggregate_key,aggregate_version,surface
+FROM analytics.canonical_events
+WHERE (content_id>0 AND content_type IN ('video','image','text','article','course'))
+ OR type IN ('app.foreground','follow.created','follow.removed');

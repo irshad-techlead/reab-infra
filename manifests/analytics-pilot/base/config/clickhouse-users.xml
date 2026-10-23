@@ -25,7 +25,7 @@
       <password from_env="ANALYTICS_READER_PASSWORD"/>
       <profile>pilot_reader</profile>
       <networks><ip>0.0.0.0/0</ip></networks>
-      <grants><query>GRANT SELECT ON analytics.report_projections</query><query>GRANT SELECT(erased_ms) ON analytics.tombstones</query></grants>
+      <grants><query>GRANT SELECT ON analytics.report_projections</query><query>GRANT SELECT ON analytics.dashboard_measurements</query><query>GRANT SELECT(erased_ms) ON analytics.tombstones</query></grants>
     </report_reader>
     <publisher>
       <password from_env="ANALYTICS_PUBLISHER_PASSWORD"/>
