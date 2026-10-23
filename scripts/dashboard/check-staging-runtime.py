@@ -1,4 +1,4 @@
-"""Read-only validation of staging API wiring and disabled analytics flags."""
+"""Read-only validation of staging API wiring and the owned analytics cohort."""
 
 from pathlib import Path
 import subprocess
@@ -29,15 +29,28 @@ backend = next(
 pod = backend["spec"]["template"]["spec"]
 app = next(c for c in pod["containers"] if c["name"] == "backend")
 values = {e["name"]: e.get("value") for e in app["env"]}
-for name in [
-    "CREATOR_DASHBOARD_REPORTS_ENABLED",
-    "ANALYTICS_COLLECTION_ENABLED",
-    "DASHBOARD_SERVER_EVENTS_ENABLED",
-    "DASHBOARD_REPORT_WORKER_ENABLED",
-    "ARTICLE_DRAFTS_ENABLED",
-    "DASHBOARD_MEASUREMENT_PROJECTIONS_ENABLED",
-]:
-    assert values[name] == "false", name + " must remain disabled"
+for name in ["CREATOR_DASHBOARD_REPORTS_ENABLED", "ANALYTICS_COLLECTION_ENABLED",
+             "DASHBOARD_SERVER_EVENTS_ENABLED", "DASHBOARD_MEASUREMENT_PROJECTIONS_ENABLED",
+             "DASHBOARD_COLLECTION_HISTORY_ENABLED", "DASHBOARD_AUTOMATIC_REFRESH_ENABLED"]:
+    assert values[name] == "true", name + " must be enabled for the owned cohort"
+for name in ["DASHBOARD_REPORT_WORKER_ENABLED", "ARTICLE_DRAFTS_ENABLED"]:
+    assert values[name] == "false", name + " stays disabled on core"
+cohort = list(yaml.safe_load_all(subprocess.check_output(
+    ["kubectl", "kustomize", str(root / "manifests/analytics-pilot/staging-cohort")], text=True)))
+runtime_values = next(d["data"] for d in cohort if d["kind"] == "ConfigMap" and d["metadata"]["name"] == "analytics-runtime")
+for name in ["ANALYTICS_COLLECTION_ALLOWED_ACTORS", "DASHBOARD_REFRESH_ALLOWED_OWNERS"]:
+    assert values[name] == runtime_values[name] == "83267,104392"
+for name in ["ANALYTICS_CLIENT_BATCHES_DAY", "ANALYTICS_CORE_BATCHES_DAY", "ANALYTICS_BATCHES_MONTH", "ANALYTICS_VARIABLE_BUDGET_NANOUSD"]:
+    assert values[name] == runtime_values[name]
+assert values["ANALYTICS_VARIABLE_BUDGET_NANOUSD"] == "1000000000"
+assert all(d["spec"]["replicas"] == 1 for d in cohort if d["kind"] in ["Deployment", "StatefulSet"])
+assert all(d["spec"]["suspend"] is False for d in cohort if d["kind"] == "CronJob")
+policy = next(d for d in cohort if d["kind"] == "NetworkPolicy" and d["metadata"]["name"] == "relay-staging-rds")
+assert policy["metadata"]["annotations"]["kustomize.toolkit.fluxcd.io/ssa"] == "IfNotPresent"
+assert policy["spec"]["egress"] == []  # created closed; only the DNS reconciler fills this
+flux = yaml.safe_load((root / "manifests/clusters/main/dashboard-staging.yaml").read_text())
+assert flux["spec"]["path"] == "./manifests/analytics-pilot/staging-cohort"
+assert flux["spec"]["deletionPolicy"] == "Orphan"
 assert values["DASHBOARD_PROCESS_ROLE"] == "api"
 assert values["DASHBOARD_REPORT_PROVIDER"] == "clickhouse"
 assert (
@@ -81,5 +94,5 @@ assert all(
     for r in production
 ), "Dashboard API wiring must be staging-only"
 print(
-    "Staging API has scoped credentials and public CA; all dashboard activation flags are off; production wiring is unchanged"
+    "Staging API has scoped credentials and public CA; two-account cohort is consistent across API/analytics; production wiring is unchanged"
 )

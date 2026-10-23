@@ -83,17 +83,36 @@ spec:
             - name: ANALYTICS_CA_FILE
               value: "/etc/analytics-tls/ca.crt"
             - name: CREATOR_DASHBOARD_REPORTS_ENABLED
-              value: "false"
+              value: "true"
             - name: ANALYTICS_COLLECTION_ENABLED
-              value: "false"
+              value: "true"
             - name: DASHBOARD_SERVER_EVENTS_ENABLED
-              value: "false"
+              value: "true"
             - name: DASHBOARD_REPORT_WORKER_ENABLED
               value: "false"
             - name: ARTICLE_DRAFTS_ENABLED
               value: "false"
             - name: DASHBOARD_MEASUREMENT_PROJECTIONS_ENABLED
-              value: "false"
+              value: "true"
+            # Explicit owned cohort; no wildcard or production activation.
+            - name: ANALYTICS_BUDGET_PROFILE
+              value: "pilot200"
+            - name: DASHBOARD_AUTOMATIC_REFRESH_ENABLED
+              value: "true"
+            - name: DASHBOARD_COLLECTION_HISTORY_ENABLED
+              value: "true"
+            - name: DASHBOARD_REFRESH_ALLOWED_OWNERS
+              value: "83267,104392"
+            - name: ANALYTICS_COLLECTION_ALLOWED_ACTORS
+              value: "83267,104392"
+            - name: ANALYTICS_VARIABLE_BUDGET_NANOUSD
+              value: "1000000000"
+            - name: ANALYTICS_CLIENT_BATCHES_DAY
+              value: "2000"
+            - name: ANALYTICS_CORE_BATCHES_DAY
+              value: "3000"
+            - name: ANALYTICS_BATCHES_MONTH
+              value: "60000"
             - name: STRIPE_SECRET_KEY_BOXO
               valueFrom:
                 secretKeyRef:
