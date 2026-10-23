@@ -5,6 +5,13 @@ uses the existing content moderation pipeline, staging database credentials,
 and `http://backend.staging.svc.cluster.local` for completion callbacks.
 There is no public ingress. Production/DigitalOcean configuration is unchanged.
 
+The single-replica deployment uses `maxSurge: 1` and `maxUnavailable: 0` so a
+replacement can pass readiness before the old pod stops serving. Rollouts need
+temporary capacity for a second moderation pod (500m CPU and 2 GiB memory). If
+that capacity is unavailable, the existing pod remains available and the
+rollout waits; add staging capacity or schedule a maintenance window rather
+than reducing `maxUnavailable` protection.
+
 The backend configuration in AWS Secrets Manager `staging/reab-backend` must set
 `MODERATION_BASE_URL=http://content-moderation.staging.svc.cluster.local:8000/api/`
 and `VIDEO_MODERATION_TIMEOUT_MS=180000`. Change the backend URL only after
