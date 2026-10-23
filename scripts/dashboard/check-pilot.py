@@ -153,6 +153,9 @@ if not refresh["spec"]["suspend"]:
         re.fullmatch(r"[1-9][0-9]*", x.strip()) and int(x) <= 9007199254740991
         for x in owners
     )
+runtime_scope = next(d["data"] for d in docs if d["kind"] == "ConfigMap" and d["metadata"]["name"] == "analytics-runtime")
+if runtime_scope.get("DASHBOARD_STAGING_ALL_ACCOUNTS_ENABLED") == "true":
+    assert args.environment == "staging" and runtime_scope["ANALYTICS_ENVIRONMENT"] == "staging", "All-account admission is staging-only"
 assert refresh["spec"]["concurrencyPolicy"] == "Forbid"
 refresh_job = refresh["spec"]["jobTemplate"]["spec"]
 assert refresh_job["backoffLimit"] == 0 and refresh_job["activeDeadlineSeconds"] == 120

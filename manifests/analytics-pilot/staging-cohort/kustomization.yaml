@@ -1,4 +1,4 @@
-# Ongoing two-account staging cohort; budget/privacy/capacity gates still apply.
+# All authenticated staging accounts; budget/privacy/capacity gates still apply.
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
@@ -8,13 +8,30 @@ patches:
 - target:
     kind: ConfigMap
     name: analytics-runtime
-  patch: "apiVersion: v1\nkind: ConfigMap\nmetadata:\n  name: analytics-runtime\ndata:\n  ANALYTICS_BUDGET_PROFILE:\
-    \ pilot200\n  ANALYTICS_COLLECTION_ENABLED: 'true'\n  CREATOR_DASHBOARD_REPORTS_ENABLED: 'true'\n  DASHBOARD_MEASUREMENT_PROJECTIONS_ENABLED:\
-    \ 'true'\n  DASHBOARD_AUTOMATIC_REFRESH_ENABLED: 'true'\n  DASHBOARD_COLLECTION_HISTORY_ENABLED: 'true'\n  DASHBOARD_REFRESH_ALLOWED_OWNERS:\
-    \ 83267,104392\n  ANALYTICS_COLLECTION_ALLOWED_ACTORS: 83267,104392\n  ANALYTICS_VARIABLE_BUDGET_NANOUSD: '1000000000'\n\
-    \  ANALYTICS_CLIENT_BATCHES_DAY: '2000'\n  ANALYTICS_CORE_BATCHES_DAY: '3000'\n  ANALYTICS_BATCHES_MONTH: '60000'\n\
-    \  ANALYTICS_PROCESSOR_ENABLED: 'true'\n  ANALYTICS_MEASUREMENT_REDUCER_ENABLED: 'true'\n  ANALYTICS_RECONCILER_ENABLED:\
-    \ 'true'\n  DASHBOARD_OUTBOX_RELAY_ENABLED: 'true'\n  DASHBOARD_REPORT_WORKER_ENABLED: 'true'\n"
+  patch: |-
+    apiVersion: v1
+    kind: ConfigMap
+    metadata:
+      name: analytics-runtime
+    data:
+      ANALYTICS_BUDGET_PROFILE: pilot200
+      ANALYTICS_COLLECTION_ENABLED: 'true'
+      CREATOR_DASHBOARD_REPORTS_ENABLED: 'true'
+      DASHBOARD_MEASUREMENT_PROJECTIONS_ENABLED: 'true'
+      DASHBOARD_AUTOMATIC_REFRESH_ENABLED: 'true'
+      DASHBOARD_COLLECTION_HISTORY_ENABLED: 'true'
+      DASHBOARD_REFRESH_ALLOWED_OWNERS: 83267,104392
+      ANALYTICS_COLLECTION_ALLOWED_ACTORS: 83267,104392
+      ANALYTICS_VARIABLE_BUDGET_NANOUSD: '1000000000'
+      ANALYTICS_CLIENT_BATCHES_DAY: '2000'
+      ANALYTICS_CORE_BATCHES_DAY: '3000'
+      ANALYTICS_BATCHES_MONTH: '60000'
+      ANALYTICS_PROCESSOR_ENABLED: 'true'
+      ANALYTICS_MEASUREMENT_REDUCER_ENABLED: 'true'
+      ANALYTICS_RECONCILER_ENABLED: 'true'
+      DASHBOARD_OUTBOX_RELAY_ENABLED: 'true'
+      DASHBOARD_REPORT_WORKER_ENABLED: 'true'
+      DASHBOARD_STAGING_ALL_ACCOUNTS_ENABLED: 'true'
 - target:
     kind: Deployment
   patch: "- op: replace\n  path: /spec/replicas\n  value: 1\n"
@@ -22,6 +39,16 @@ patches:
     kind: CronJob
     name: dashboard-report-refresh|dashboard-archive-retention
   patch: "- op: replace\n  path: /spec/suspend\n  value: false\n"
+- target:
+    kind: ConfigMap
+    name: analytics-backup-state
+  patch: |-
+    apiVersion: v1
+    kind: ConfigMap
+    metadata:
+      name: analytics-backup-state
+      annotations:
+        kustomize.toolkit.fluxcd.io/ssa: IfNotPresent
 - target:
     kind: NetworkPolicy
     name: relay-staging-rds
