@@ -1,4 +1,4 @@
-"""Read-only validation of staging API wiring and the owned analytics cohort."""
+"""Read-only validation of staging API wiring and all-account analytics admission."""
 
 from pathlib import Path
 import subprocess
@@ -32,12 +32,14 @@ values = {e["name"]: e.get("value") for e in app["env"]}
 for name in ["CREATOR_DASHBOARD_REPORTS_ENABLED", "ANALYTICS_COLLECTION_ENABLED",
              "DASHBOARD_SERVER_EVENTS_ENABLED", "DASHBOARD_MEASUREMENT_PROJECTIONS_ENABLED",
              "DASHBOARD_COLLECTION_HISTORY_ENABLED", "DASHBOARD_AUTOMATIC_REFRESH_ENABLED"]:
-    assert values[name] == "true", name + " must be enabled for the owned cohort"
+    assert values[name] == "true", name + " must be enabled for staging"
 for name in ["DASHBOARD_REPORT_WORKER_ENABLED", "ARTICLE_DRAFTS_ENABLED"]:
     assert values[name] == "false", name + " stays disabled on core"
 cohort = list(yaml.safe_load_all(subprocess.check_output(
     ["kubectl", "kustomize", str(root / "manifests/analytics-pilot/staging-cohort")], text=True)))
 runtime_values = next(d["data"] for d in cohort if d["kind"] == "ConfigMap" and d["metadata"]["name"] == "analytics-runtime")
+assert values["DASHBOARD_STAGING_ALL_ACCOUNTS_ENABLED"] == runtime_values["DASHBOARD_STAGING_ALL_ACCOUNTS_ENABLED"] == "true"
+assert values["ANALYTICS_ENVIRONMENT"] == runtime_values["ANALYTICS_ENVIRONMENT"] == "staging"
 for name in ["ANALYTICS_COLLECTION_ALLOWED_ACTORS", "DASHBOARD_REFRESH_ALLOWED_OWNERS"]:
     assert values[name] == runtime_values[name] == "83267,104392"
 for name in ["ANALYTICS_CLIENT_BATCHES_DAY", "ANALYTICS_CORE_BATCHES_DAY", "ANALYTICS_BATCHES_MONTH", "ANALYTICS_VARIABLE_BUDGET_NANOUSD"]:
@@ -100,5 +102,5 @@ assert all(
     for r in production
 ), "Dashboard API wiring must be staging-only"
 print(
-    "Staging API has scoped credentials and public CA; two-account cohort is consistent across API/analytics; production wiring is unchanged"
+    "Staging API has scoped credentials and public CA; all-staging admission and bootstrap IDs are consistent across API/analytics; production wiring is unchanged"
 )

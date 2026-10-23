@@ -94,7 +94,11 @@ spec:
               value: "false"
             - name: DASHBOARD_MEASUREMENT_PROJECTIONS_ENABLED
               value: "true"
-            # Explicit owned cohort; no wildcard or production activation.
+            # Staging-only admission; listed IDs remain control-plane bootstrap IDs.
+            - name: ANALYTICS_ENVIRONMENT
+              value: "staging"
+            - name: DASHBOARD_STAGING_ALL_ACCOUNTS_ENABLED
+              value: "true"
             - name: ANALYTICS_BUDGET_PROFILE
               value: "pilot200"
             - name: DASHBOARD_AUTOMATIC_REFRESH_ENABLED
