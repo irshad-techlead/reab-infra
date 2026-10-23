@@ -47,6 +47,10 @@ class PrepareDashboardReads(unittest.TestCase):
         self.assertIn("original-version", stage)
         self.assertIn("--remove-from-version-id", stage)
         self.assertEqual(kube.call_count, 2)
+        schema = kube.call_args_list[1].args[2]
+        self.assertIn("CREATE TABLE IF NOT EXISTS dashboard_section_subscriptions", schema)
+        self.assertIn("GRANT SELECT,INSERT,UPDATE,DELETE ON dashboard.dashboard_section_subscriptions TO 'dashboard_runtime'", schema)
+        self.assertIn("GRANT DELETE ON dashboard.dashboard_section_subscriptions TO 'dashboard_privacy'", schema)
 
     def test_refuses_existing_credential_rotation(self):
         with self.assertRaisesRegex(RuntimeError, "refusing rotation"):

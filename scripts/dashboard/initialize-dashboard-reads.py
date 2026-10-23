@@ -105,7 +105,11 @@ def main():
     if gate != "0":
         raise RuntimeError("Privacy maintenance must finish before schema preparation")
     schema = (ROOT / "manifests/analytics-pilot/base/config/report-store.sql").read_text()
-    grant = "GRANT SELECT,INSERT,UPDATE,DELETE ON dashboard.dashboard_section_admission TO 'dashboard_runtime'@'%';"
+    grant = "\n".join([
+        "GRANT SELECT,INSERT,UPDATE,DELETE ON dashboard.dashboard_section_admission TO 'dashboard_runtime'@'%';",
+        "GRANT SELECT,INSERT,UPDATE,DELETE ON dashboard.dashboard_section_subscriptions TO 'dashboard_runtime'@'%';",
+        "GRANT DELETE ON dashboard.dashboard_section_subscriptions TO 'dashboard_privacy'@'%';",
+    ])
     kube_exec("statefulset/report-db", mysql, schema + "\n" + grant)
     sql = (ROOT / "manifests/analytics-pilot/base/config/analytics.sql").read_text()
     view = sql[sql.index("CREATE OR REPLACE VIEW analytics.dashboard_measurements"):]

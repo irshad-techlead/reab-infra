@@ -85,6 +85,24 @@ CREATE TABLE IF NOT EXISTS dashboard_report_items (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Private collection -> delivery boundary. Writer is a separate trusted processing role;
+-- Active section filters only. Prepared analytical results reuse dashboard_reports;
+-- no event payloads, client report IDs, or duplicate result store are introduced.
+CREATE TABLE IF NOT EXISTS dashboard_section_subscriptions (
+ query_key CHAR(64) CHARACTER SET ascii NOT NULL PRIMARY KEY,
+ owner_id INT NOT NULL,
+ query_json JSON NOT NULL,
+ active_until_ms BIGINT UNSIGNED NOT NULL,
+ next_refresh_ms BIGINT UNSIGNED NOT NULL,
+ lease_token CHAR(36) CHARACTER SET ascii NULL,
+ lease_until_ms BIGINT UNSIGNED NULL,
+ attempts TINYINT UNSIGNED NOT NULL DEFAULT 0,
+ error_code VARCHAR(32) CHARACTER SET ascii NULL,
+ KEY section_refresh_due(next_refresh_ms,active_until_ms),
+ KEY section_refresh_owner(owner_id),
+ KEY section_refresh_expiry(active_until_ms),
+ CHECK (OCTET_LENGTH(query_json)<=2048)
+) ENGINE=InnoDB;
+
 CREATE TABLE IF NOT EXISTS dashboard_erasure_jobs (
  control_key CHAR(64) CHARACTER SET ascii NOT NULL PRIMARY KEY,
  created_ms BIGINT UNSIGNED NOT NULL,
