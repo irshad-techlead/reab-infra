@@ -3,6 +3,7 @@
 GRANT SELECT,UPDATE ON dashboard.dashboard_report_privacy TO 'dashboard_privacy'@'%';
 GRANT DELETE ON dashboard.dashboard_projection_revisions TO 'dashboard_privacy'@'%';
 GRANT DELETE ON dashboard.dashboard_refresh_jobs TO 'dashboard_privacy'@'%';
+GRANT DELETE ON dashboard.dashboard_section_subscriptions TO 'dashboard_privacy'@'%';
 GRANT DELETE ON dashboard.dashboard_report_items TO 'dashboard_privacy'@'%';
 GRANT DELETE ON dashboard.dashboard_measurement_projections TO 'dashboard_privacy'@'%';
 GRANT SELECT(id),UPDATE(used_bytes) ON dashboard.dashboard_report_storage TO 'dashboard_privacy'@'%';

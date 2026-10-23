@@ -75,6 +75,8 @@ spec:
             # Enable after the additive core/serving schema and read-only view are applied.
             - name: DASHBOARD_DIRECT_READS_ENABLED
               value: "true"
+            - name: DASHBOARD_BACKGROUND_SECTIONS_ENABLED
+              value: "true"
             - name: DASHBOARD_RETAINED_FACTS_ENABLED
               value: "true"
             - name: ANALYTICS_CLICKHOUSE_URL
