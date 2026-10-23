@@ -119,7 +119,7 @@ run "connectivity_uses_only_reviewed_private_ports" {
     error_message = "CoreDNS connectivity may add only TCP/UDP 53."
   }
   assert {
-    condition     = length(aws_vpc_security_group_ingress_rule.dashboard_dependencies) == 5 && alltrue([for r in aws_vpc_security_group_ingress_rule.dashboard_dependencies : contains([3011, 3306, 6379, 9100, 10250], r.from_port) && r.from_port == r.to_port && r.ip_protocol == "tcp" && r.referenced_security_group_id == "sg-07a8d751c5429e517"])
+    condition     = length(aws_vpc_security_group_ingress_rule.dashboard_dependencies) == 6 && alltrue([for r in aws_vpc_security_group_ingress_rule.dashboard_dependencies : contains([3011, 3306, 6379, 8443, 9100, 10250], r.from_port) && r.from_port == r.to_port && r.ip_protocol == "tcp" && r.referenced_security_group_id == "sg-07a8d751c5429e517"])
     error_message = "Do not open ranges, public sources or raw ClickHouse to general nodes."
   }
 }

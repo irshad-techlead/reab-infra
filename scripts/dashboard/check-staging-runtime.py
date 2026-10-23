@@ -68,6 +68,7 @@ assert values["DASHBOARD_REPORT_PROVIDER"] == "clickhouse"
 assert values["ANALYTICS_CLICKHOUSE_READER"] == "report_reader"
 assert values["ANALYTICS_CLICKHOUSE_URL"] == "https://clickhouse.dashboard-analytics-staging.svc.cluster.local:8443"
 reads_policy = next(d for d in cohort if d["kind"] == "NetworkPolicy" and d["metadata"]["name"] == "dashboard-reads-from-staging-api")
+assert reads_policy["metadata"].get("namespace") == "dashboard-analytics-staging", "The outer cohort policy needs an explicit namespace; the nested staging transformer does not apply to it"
 assert reads_policy["spec"]["podSelector"]["matchLabels"] == {"app": "clickhouse"}
 assert reads_policy["spec"]["ingress"][0]["ports"] == [{"protocol": "TCP", "port": 8443}]
 assert reads_policy["spec"]["ingress"][0]["from"] == [{"namespaceSelector": {"matchLabels": {"kubernetes.io/metadata.name": "staging"}}, "podSelector": {"matchLabels": {"app": "backend"}}}]
