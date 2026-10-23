@@ -7,8 +7,8 @@ metadata:
 spec:
   interval: 5m
   path: ./manifests/analytics-pilot/staging-cohort
-  prune: true
-  deletionPolicy: Orphan
+  # This installed Flux version retains resources with prune:false.
+  prune: false
   sourceRef:
     kind: GitRepository
     name: flux-system

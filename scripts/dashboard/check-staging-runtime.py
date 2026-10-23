@@ -50,7 +50,13 @@ assert policy["metadata"]["annotations"]["kustomize.toolkit.fluxcd.io/ssa"] == "
 assert policy["spec"]["egress"] == []  # created closed; only the DNS reconciler fills this
 flux = yaml.safe_load((root / "manifests/clusters/main/dashboard-staging.yaml").read_text())
 assert flux["spec"]["path"] == "./manifests/analytics-pilot/staging-cohort"
-assert flux["spec"]["deletionPolicy"] == "Orphan"
+assert flux["spec"]["prune"] is False
+# Match the installed/repository Flux CRD instead of assuming newer fields exist.
+crds = yaml.safe_load_all((root / "manifests/clusters/main/flux-system/gotk-components.yaml").read_text())
+crd = next(d for d in crds if d and d.get("kind") == "CustomResourceDefinition" and d["metadata"]["name"] == "kustomizations.kustomize.toolkit.fluxcd.io")
+version = next(v for v in crd["spec"]["versions"] if v["name"] == flux["apiVersion"].split("/")[-1])
+fields = version["schema"]["openAPIV3Schema"]["properties"]["spec"]["properties"]
+assert set(flux["spec"]) <= set(fields), "Cohort Flux fields must match the installed CRD"
 assert values["DASHBOARD_PROCESS_ROLE"] == "api"
 assert values["DASHBOARD_REPORT_PROVIDER"] == "clickhouse"
 assert (
