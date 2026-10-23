@@ -122,6 +122,7 @@ def main():
     values["collector"]["ANALYTICS_PUBLIC_KEYS_JSON"] = values["api"][
         "ANALYTICS_PUBLIC_KEYS_JSON"
     ]
+    values["api"]["ANALYTICS_CLICKHOUSE_READER_PASSWORD"] = ch["ANALYTICS_READER_PASSWORD"]
     values["worker"].update(
         {
             "DASHBOARD_STORE_DB_URL": sql,

@@ -4,6 +4,7 @@ kind: Kustomization
 resources:
 - ../staging-validation
 - collector-route.yaml
+- dashboard-reads.yaml
 patches:
 - target:
     kind: ConfigMap
@@ -20,6 +21,7 @@ patches:
       DASHBOARD_MEASUREMENT_PROJECTIONS_ENABLED: 'true'
       DASHBOARD_AUTOMATIC_REFRESH_ENABLED: 'true'
       DASHBOARD_COLLECTION_HISTORY_ENABLED: 'true'
+      DASHBOARD_RETAINED_FACTS_ENABLED: 'true'
       DASHBOARD_REFRESH_ALLOWED_OWNERS: 83267,104392
       ANALYTICS_COLLECTION_ALLOWED_ACTORS: 83267,104392
       ANALYTICS_VARIABLE_BUDGET_NANOUSD: '1000000000'

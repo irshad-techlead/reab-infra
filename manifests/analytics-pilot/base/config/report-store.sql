@@ -45,6 +45,7 @@ CREATE TABLE IF NOT EXISTS dashboard_reports (
 ) ENGINE=InnoDB;
 ALTER TABLE dashboard_reports ADD COLUMN IF NOT EXISTS storage_bytes BIGINT UNSIGNED NOT NULL DEFAULT 0;
 ALTER TABLE dashboard_reports ADD COLUMN IF NOT EXISTS next_attempt_ms BIGINT UNSIGNED NOT NULL DEFAULT 0;
+ALTER TABLE dashboard_reports ADD COLUMN IF NOT EXISTS delivery_kind ENUM('report','interactive') NOT NULL DEFAULT 'report';
 CREATE TABLE IF NOT EXISTS dashboard_refresh_jobs (
  report_id CHAR(36) CHARACTER SET ascii NOT NULL PRIMARY KEY,
  phase ENUM('pending','seeded','ready','failed') NOT NULL DEFAULT 'pending',
@@ -124,4 +125,13 @@ CREATE TABLE IF NOT EXISTS dashboard_pending_erasure (
 
 CREATE TABLE IF NOT EXISTS dashboard_viewer_history_progress (
  owner_id INT PRIMARY KEY,checked_ms BIGINT UNSIGNED NOT NULL,status VARCHAR(16) CHARACTER SET ascii NOT NULL
+) ENGINE=InnoDB;
+
+-- Per-entity checkpoints prevent unrelated lifecycle changes invalidating all owners.
+ALTER TABLE dashboard_lifecycle_checkpoint ADD COLUMN IF NOT EXISTS states_json LONGTEXT NULL CHECK (states_json IS NULL OR JSON_VALID(states_json));
+
+-- Cold reads and internal refreshes only; prepared reads do not consume quota.
+CREATE TABLE IF NOT EXISTS dashboard_section_admission (
+ owner_id INT UNSIGNED NOT NULL, bucket_ms BIGINT UNSIGNED NOT NULL, used INT UNSIGNED NOT NULL DEFAULT 0,
+ PRIMARY KEY(owner_id,bucket_ms), KEY section_admission_expiry(bucket_ms)
 ) ENGINE=InnoDB;

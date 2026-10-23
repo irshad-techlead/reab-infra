@@ -72,6 +72,15 @@ spec:
               value: "60"
             - name: BYTEPLUS_WEB_PLAYER_LICENSE_URL
               value: "https://sf16-vod-license-multi.byteplusvod.com/obj/vod-license-sgcom/l-29507581457-ch-vod-a-1061536.lic"
+            # Enable after the additive core/serving schema and read-only view are applied.
+            - name: DASHBOARD_DIRECT_READS_ENABLED
+              value: "true"
+            - name: DASHBOARD_RETAINED_FACTS_ENABLED
+              value: "true"
+            - name: ANALYTICS_CLICKHOUSE_URL
+              value: "https://clickhouse.dashboard-analytics-staging.svc.cluster.local:8443"
+            - name: ANALYTICS_CLICKHOUSE_READER
+              value: "report_reader"
             - name: DASHBOARD_PROCESS_ROLE
               value: "api"
             - name: DASHBOARD_REPORT_PROVIDER
