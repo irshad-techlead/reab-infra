@@ -66,9 +66,9 @@ spec:
             # The Video Lab and delivery pilot are isolated admin-only tools.
             # Both the lab controller and pilot feed endpoint enforce the
             # backend Admin role; these flags do not alter the public feed.
-            # Batch stays disabled until its migrations and private moderator are verified.
-            - { name: BATCH_VIDEO_PUBLISHING_ENABLED, value: "false" }
-            - { name: BATCH_VIDEO_PUBLISHING_WORKER_ENABLED, value: "false" }
+            # Enable only after the batch migrations and private moderator are verified.
+            - { name: BATCH_VIDEO_PUBLISHING_ENABLED, value: "true" }
+            - { name: BATCH_VIDEO_PUBLISHING_WORKER_ENABLED, value: "true" }
             - { name: BATCH_VIDEO_MODERATION_BASE_URL, value: "http://content-moderation-batch.production.svc.cluster.local:8000/api/" }
             - { name: VIDEO_MODERATION_TIMEOUT_MS, value: "180000" }
             - { name: BYTEPLUS_APP_ID, value: "1061536" }
