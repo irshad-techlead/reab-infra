@@ -23,6 +23,11 @@ patches:
       kind: Service
       name: backend
 
+  - path: classification-trial.patch.json
+    target:
+      kind: Deployment
+      name: backend
+
 configMapGenerator:
   - name: dashboard-analytics-ca
     files:

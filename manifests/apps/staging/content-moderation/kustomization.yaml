@@ -3,3 +3,9 @@ kind: Kustomization
 resources:
   - deployment.yaml
   - service.yaml
+
+patches:
+  - path: classification-trial.patch.json
+    target:
+      kind: Deployment
+      name: content-moderation
