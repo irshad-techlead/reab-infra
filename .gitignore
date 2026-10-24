@@ -7,5 +7,7 @@ terraform/.terraform/providers
 *.tfplan
 terraform/dashboard-pilot/*.tfvars
 terraform/dashboard-pilot/*.tfbackend
+terraform/classification-evidence/*.tfvars
+terraform/classification-evidence/*.tfbackend
 manifests/analytics-pilot/**/secrets.local.*
 __pycache__/

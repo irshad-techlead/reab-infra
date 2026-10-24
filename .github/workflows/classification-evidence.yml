@@ -1,0 +1,40 @@
+name: Classification evidence storage checks
+on:
+  pull_request:
+    paths:
+      - 'terraform/classification-evidence/**'
+      - 'manifests/apps/staging/backend/**'
+      - 'manifests/apps/staging/kustomization.yaml'
+      - '.github/workflows/classification-evidence.yml'
+  push:
+    branches: ['codex/phase3-evidence-*']
+    paths:
+      - 'terraform/classification-evidence/**'
+      - 'manifests/apps/staging/backend/**'
+      - 'manifests/apps/staging/kustomization.yaml'
+      - '.github/workflows/classification-evidence.yml'
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: terraform/classification-evidence
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.14.3
+      - run: terraform init -backend=false -input=false
+      - run: terraform fmt -check -recursive
+      - run: terraform validate -no-color
+      # Every run is plan-only, with a mocked provider and no AWS credentials.
+      - run: terraform test -no-color
+      - uses: azure/setup-kubectl@v4
+        with:
+          version: 'v1.36.1'
+      - name: Render staging manifests without accessing a cluster
+        working-directory: .
+        run: kubectl kustomize manifests/apps/staging > /tmp/reab-staging.yaml

@@ -1,0 +1,84 @@
+Phase 3 staging evidence storage review
+24 October 2026
+
+Status: storage rollout approved on 24 October. The ten reviewed AWS resources
+are created in dedicated remote state. Backend #1214 is merged; the staging
+service-account/configuration activation in infrastructure #58 is awaiting its
+final checks and merge. Capture and classification remain off. No live AI trial.
+This is the next storage increment after backend #1211 and moderation #80.
+
+Exact proposed scope
+- New staging-only S3 bucket: reab-staging-analysis-851725225123-eu-west-1.
+- New rotating KMS key and alias/reab-staging-classification-evidence in eu-west-1.
+- New role reab-staging-classification-evidence and one inline policy. Only the
+  reab cluster's staging/classification-evidence service account can assume it.
+- Bucket controls: block public access, disable ACLs, require TLS and the exact
+  KMS key on every upload. Explicitly deny object access through other identities,
+  including the existing application's AWS keys. Restrict runtime access to
+  analysis/v1/: get, put and tagging only; no list, delete or access to other media.
+- KMS usage is restricted to S3 in eu-west-1 and this bucket's analysis/v1/ objects.
+  Bucket keys remain off so the encryption context identifies each object.
+- Prefix-based lifecycle covers all evidence, including incomplete/orphaned jobs.
+  This new bucket is not versioned, so expiration does not leave hidden versions.
+- No changes to BytePlus, two-second templates, source-video storage, networking,
+  production, existing AWS keys, current labels or recommendations.
+
+Retention and cost
+The application refuses expired evidence after one hour. S3's one-day lifecycle
+is a separate cleanup mechanism: it rounds eligibility to UTC midnight and removal
+is asynchronous. This is not a promise of physical deletion within one or 24 hours.
+No Object Lock or retained object versions are created. Runtime has no deletion
+permission; lifecycle performs cleanup independently. The bucket and KMS key have
+Terraform prevent_destroy guards. Teardown needs a separately reviewed retirement;
+turning feature flags off does not destroy resources or stop the key's base charge.
+
+Initial KMS key storage is approximately USD 1/month, prorated hourly, plus KMS
+requests, S3 storage/requests and any existing network transfer charges. Automatic
+rotation can add charges for retained key material over time. This proposal creates
+no new node, NAT gateway, endpoint or paid monitoring service. Live tagging costs
+are outside this storage-only approval and require an exact model/budget trial.
+
+Deployment and verification
+1. Backend #1214 merged as 6c98f6d72cadacef31bc04b19f3aa3175d55b691.
+   All PR and post-merge checks passed before storage activation.
+2. The dedicated remote state is in the existing encrypted state bucket at
+   classification-evidence/staging/terraform.tfstate. The fresh plan created only
+   the ten reviewed resources, with zero existing-resource changes or destruction.
+   Creation completed. The stack defaults off and CI uses plan-only mock tests;
+   CI has no AWS credentials and performs no infrastructure apply.
+3. The staging Flux overlay now includes classification-evidence service account
+   and the backend patch with the actual KMS key ARN:
+   arn:aws:kms:eu-west-1:851725225123:key/88d67381-4dc6-42fc-a990-38bbd64e076d
+   This patch keeps both capture and classification explicitly false. Standard
+   EKS IRSA projects a short-lived token. The storage client selects that identity
+   explicitly; existing application keys are retained for other clients.
+4. After #58 checks pass and it merges, confirm exact running backend revision,
+   readiness, service account and dedicated token projection. Run inspect mode,
+   then the user-approved single synthetic JSON storage proof. It must roundtrip
+   encrypted data and require actual AWS 403 responses for missing-KMS uploads,
+   writes outside the analysis prefix and legacy-credential reads. No user media,
+   classification job or AI call is part of this verification. The synthetic
+   object expires through the independent lifecycle; runtime cannot delete it.
+5. Recheck migration/zero-job ledger and the retained private demo's access.
+   Prepare a separately reviewed exact-model, bounded-cost trial afterward.
+
+Rollback
+Keep flags off. Revert only the staging service-account/config patch through Flux
+if workload readiness fails. Do not remove legacy application keys. Preserve the
+new ledger, bucket and key while diagnosing; do not destroy evidence or orphan
+encrypted data by disabling/deleting its key. Delete/retire resources only through
+an approved cleanup plan after evidence has expired and required audit is retained.
+
+Remaining after this storage increment
+Review the exact OpenAI model and access, bounded request/token budget and named
+test-media scope; then run real topic/language quality, failure/recovery, latency
+and cost checks. Creator/human labels stay authoritative. Reviewer UI/effective
+label acceptance is Phase 4; catalog backfill and ranking are later phases.
+
+References reviewed 24 October 2026
+https://docs.aws.amazon.com/eks/latest/userguide/iam-roles-for-service-accounts.html
+https://docs.aws.amazon.com/AmazonS3/latest/userguide/UsingKMSEncryption.html
+https://docs.aws.amazon.com/AmazonS3/latest/userguide/lifecycle-expire-general-considerations.html
+https://aws.amazon.com/kms/pricing/
+https://aws.amazon.com/s3/pricing/
+https://developer.hashicorp.com/terraform/language/tests/mocking

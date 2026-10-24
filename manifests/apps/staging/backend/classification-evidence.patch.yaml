@@ -1,0 +1,22 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: backend
+  namespace: staging
+spec:
+  template:
+    spec:
+      serviceAccountName: classification-evidence
+      containers:
+        - name: backend
+          env:
+            - name: MEDIA_CLASSIFICATION_SHADOW_ENABLED
+              value: "false"
+            - name: MEDIA_ANALYSIS_EVIDENCE_ENABLED
+              value: "false"
+            - name: MEDIA_ANALYSIS_EVIDENCE_BUCKET
+              value: reab-staging-analysis-851725225123-eu-west-1
+            - name: MEDIA_ANALYSIS_EVIDENCE_ROLE_ARN
+              value: arn:aws:iam::851725225123:role/reab-staging-classification-evidence
+            - name: MEDIA_ANALYSIS_EVIDENCE_KMS_KEY
+              value: arn:aws:kms:eu-west-1:851725225123:key/88d67381-4dc6-42fc-a990-38bbd64e076d
