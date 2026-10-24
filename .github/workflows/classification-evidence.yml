@@ -3,11 +3,15 @@ on:
   pull_request:
     paths:
       - 'terraform/classification-evidence/**'
+      - 'manifests/apps/staging/backend/**'
+      - 'manifests/apps/staging/kustomization.yaml'
       - '.github/workflows/classification-evidence.yml'
   push:
     branches: ['codex/phase3-evidence-*']
     paths:
       - 'terraform/classification-evidence/**'
+      - 'manifests/apps/staging/backend/**'
+      - 'manifests/apps/staging/kustomization.yaml'
       - '.github/workflows/classification-evidence.yml'
 permissions:
   contents: read
@@ -28,3 +32,9 @@ jobs:
       - run: terraform validate -no-color
       # Every run is plan-only, with a mocked provider and no AWS credentials.
       - run: terraform test -no-color
+      - uses: azure/setup-kubectl@v4
+        with:
+          version: 'v1.36.1'
+      - name: Render staging manifests without accessing a cluster
+        working-directory: .
+        run: kubectl kustomize manifests/apps/staging > /tmp/reab-staging.yaml

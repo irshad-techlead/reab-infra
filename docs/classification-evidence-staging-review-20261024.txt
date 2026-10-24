@@ -1,7 +1,10 @@
 Phase 3 staging evidence storage review
 24 October 2026
 
-Status: prepared for review. No resources created and no live AI trial enabled.
+Status: storage rollout approved on 24 October. The ten reviewed AWS resources
+are created in dedicated remote state. Backend #1214 is merged; the staging
+service-account/configuration activation in infrastructure #58 is awaiting its
+final checks and merge. Capture and classification remain off. No live AI trial.
 This is the next storage increment after backend #1211 and moderation #80.
 
 Exact proposed scope
@@ -35,31 +38,29 @@ rotation can add charges for retained key material over time. This proposal crea
 no new node, NAT gateway, endpoint or paid monitoring service. Live tagging costs
 are outside this storage-only approval and require an exact model/budget trial.
 
-Deployment order after approval
-1. Merge the backend storage-identity change with all classification flags off.
-2. Merge infrastructure code. Merge alone creates no resources: this stack is not
-   referenced by Flux and its enabled variable defaults false. CI is plan-only
-   with a mock AWS provider, and has no AWS credentials or apply step.
-3. Initialize a dedicated remote state key in the existing encrypted state bucket
-   using staging.s3.tfbackend.example. Do not use the local review plan for apply.
-   Review a fresh plan in that remote state. It must add only the ten evidence
-   resources, with zero changes or destruction of existing resources. Apply only
-   after the separate storage scope/cost authorization.
-4. Create the exact service account from the example and commit its resource and
-   reviewed backend patch into staging's Flux overlay, with the actual KMS ARN.
-   This rolls one backend pod through its existing zero-unavailable strategy.
-   Standard EKS IRSA supplies a projected short-lived token. The storage client
-   explicitly selects it instead of the existing AWS keys; other clients retain
-   their existing credentials. It fails closed if the token/role is missing.
-5. Keep moderator capture, backend admission and classification off. Run the
-   inspect mode, then the approved synthetic storage proof inside the backend.
-   It writes one small JSON object containing a random ID and no user/media data,
-   reads it back, verifies that legacy credentials cannot read it, and requires
-   actual AWS 403 responses for missing-KMS and outside-prefix upload attempts.
-   Denied operations must not create objects. The synthetic object expires under
-   the same lifecycle. No demo upload, moderation run or OpenAI call is involved.
-6. Recheck readiness, migration/zero-job ledger and private demo playback/access.
-   Only then prepare the separately reviewed exact-model tagging trial.
+Deployment and verification
+1. Backend #1214 merged as 6c98f6d72cadacef31bc04b19f3aa3175d55b691.
+   All PR and post-merge checks passed before storage activation.
+2. The dedicated remote state is in the existing encrypted state bucket at
+   classification-evidence/staging/terraform.tfstate. The fresh plan created only
+   the ten reviewed resources, with zero existing-resource changes or destruction.
+   Creation completed. The stack defaults off and CI uses plan-only mock tests;
+   CI has no AWS credentials and performs no infrastructure apply.
+3. The staging Flux overlay now includes classification-evidence service account
+   and the backend patch with the actual KMS key ARN:
+   arn:aws:kms:eu-west-1:851725225123:key/88d67381-4dc6-42fc-a990-38bbd64e076d
+   This patch keeps both capture and classification explicitly false. Standard
+   EKS IRSA projects a short-lived token. The storage client selects that identity
+   explicitly; existing application keys are retained for other clients.
+4. After #58 checks pass and it merges, confirm exact running backend revision,
+   readiness, service account and dedicated token projection. Run inspect mode,
+   then the user-approved single synthetic JSON storage proof. It must roundtrip
+   encrypted data and require actual AWS 403 responses for missing-KMS uploads,
+   writes outside the analysis prefix and legacy-credential reads. No user media,
+   classification job or AI call is part of this verification. The synthetic
+   object expires through the independent lifecycle; runtime cannot delete it.
+5. Recheck migration/zero-job ledger and the retained private demo's access.
+   Prepare a separately reviewed exact-model, bounded-cost trial afterward.
 
 Rollback
 Keep flags off. Revert only the staging service-account/config patch through Flux

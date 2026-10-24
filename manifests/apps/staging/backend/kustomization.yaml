@@ -6,9 +6,14 @@ resources:
   - hpa.yaml
   - external-secrets.yaml
   - dashboard-runtime.yaml
+  - classification-evidence-serviceaccount.yaml
 
 namespace: staging
 patches:
+  - path: classification-evidence.patch.yaml
+    target:
+      kind: Deployment
+      name: backend
   - path: deployment.yaml
     target:
       kind: Deployment
