@@ -1,0 +1,100 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: content-moderation-batch
+  annotations:
+    reloader.stakater.com/auto: "true"
+spec:
+  replicas: 1
+  # Keep the current moderation service available while its replacement starts.
+  # If staging lacks temporary capacity for a second pod, the old pod stays up
+  # and the rollout waits instead of taking moderation offline.
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  selector:
+    matchLabels:
+      app: content-moderation-batch
+  template:
+    metadata:
+      labels:
+        app: content-moderation-batch
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - name: content-moderation-batch
+          image: content-moderation-batch
+          ports:
+            - name: http
+              containerPort: 8000
+          env:
+            # Use production database and credentials from the existing backend secret.
+            - name: DB_HOST
+              valueFrom:
+                secretKeyRef: { name: backend-secrets, key: DB_HOST }
+            - name: DB_PORT
+              valueFrom:
+                secretKeyRef: { name: backend-secrets, key: DB_PORT }
+            - name: DB_NAME
+              valueFrom:
+                secretKeyRef: { name: backend-secrets, key: DB_DATABASE }
+            - name: DB_USER
+              valueFrom:
+                secretKeyRef: { name: backend-secrets, key: DB_USERNAME }
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef: { name: backend-secrets, key: DB_PASSWORD }
+            - name: openai_api
+              valueFrom:
+                secretKeyRef: { name: backend-secrets, key: OPENAI_API_KEY }
+            - name: OPENAI_API_KEY
+              valueFrom:
+                secretKeyRef: { name: backend-secrets, key: OPENAI_API_KEY }
+            - name: MODERATION_INTERNAL_TOKEN
+              valueFrom:
+                secretKeyRef: { name: backend-secrets, key: MODERATION_INTERNAL_TOKEN }
+            - { name: backend_url, value: "http://backend.production.svc.cluster.local" }
+            # Existing backend and scheduler callers must send the shared token.
+            - { name: MODERATION_LEGACY_AUTH_REQUIRED, value: "true" }
+            - { name: PUBLICATION_REVIEW_WORKERS, value: "1" }
+            - name: PUBLICATION_REVIEW_MEDIA_HOSTS
+              value: "video.reab.com,image.reab.com,vod.reab.com,api.reab.com"
+            - { name: deployment, value: prod }
+            - { name: PORT, value: "8000" }
+            - { name: workers, value: "1" }
+            - { name: threads, value: "1" }
+            - { name: timeout, value: "240" }
+            - { name: DB_CONNECTION_TIMEOUT, value: "5" }
+            - { name: DB_POOL_SIZE, value: "4" }
+            - { name: GATHER_TIMEOUT_SECONDS, value: "120" }
+            - { name: VIDEO_DOWNLOAD_TIMEOUT_SECONDS, value: "45" }
+            - { name: VIDEO_DOWNLOAD_CONNECT_TIMEOUT_SECONDS, value: "5" }
+            - { name: FFMPEG_PROCESS_TIMEOUT_SECONDS, value: "45" }
+            - { name: OMP_NUM_THREADS, value: "2" }
+            - { name: MKL_NUM_THREADS, value: "2" }
+            # Use the same model and decision configuration tested on staging.
+            - { name: asr_model_name, value: tiny }
+            - { name: text_model_name, value: gpt-4o-mini }
+            - { name: multimodalname, value: gpt-4o }
+            - { name: flag_threshold, value: "0.4" }
+            - { name: reject_threshold, value: "0.5" }
+            - { name: PENDING_VIDEOS_SCHEDULER_ENABLED, value: "false" }
+          startupProbe:
+            httpGet: { path: /health/ready, port: http }
+            periodSeconds: 10
+            timeoutSeconds: 8
+            failureThreshold: 60
+          readinessProbe:
+            httpGet: { path: /health/ready, port: http }
+            periodSeconds: 15
+            timeoutSeconds: 8
+            failureThreshold: 3
+          livenessProbe:
+            tcpSocket: { port: http }
+            periodSeconds: 30
+            failureThreshold: 5
+          resources:
+            requests: { cpu: 500m, memory: 2Gi }
+            limits: { cpu: "2", memory: 4Gi }
