@@ -1,0 +1,25 @@
+# Not included by Flux. Replace the exact KMS ARN from approved Terraform output.
+# After acceptance, commit the reviewed patch in staging/backend before applying
+# through Flux. Do not patch production or remove legacy AWS environment keys.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: backend
+  namespace: staging
+spec:
+  template:
+    spec:
+      serviceAccountName: classification-evidence
+      containers:
+        - name: backend
+          env:
+            - name: MEDIA_CLASSIFICATION_SHADOW_ENABLED
+              value: "false"
+            - name: MEDIA_ANALYSIS_EVIDENCE_ENABLED
+              value: "false"
+            - name: MEDIA_ANALYSIS_EVIDENCE_BUCKET
+              value: reab-staging-analysis-851725225123-eu-west-1
+            - name: MEDIA_ANALYSIS_EVIDENCE_ROLE_ARN
+              value: arn:aws:iam::851725225123:role/reab-staging-classification-evidence
+            - name: MEDIA_ANALYSIS_EVIDENCE_KMS_KEY
+              value: REPLACE_WITH_EXACT_TERRAFORM_KMS_KEY_ARN
