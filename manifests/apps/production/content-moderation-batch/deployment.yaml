@@ -60,7 +60,7 @@ spec:
             - { name: MODERATION_LEGACY_AUTH_REQUIRED, value: "true" }
             - { name: PUBLICATION_REVIEW_WORKERS, value: "1" }
             - name: PUBLICATION_REVIEW_MEDIA_HOSTS
-              value: "video.reab.com,image.reab.com,vod.reab.com,api.reab.com"
+              value: "media-bytes.reab.com,image.reab.com,vod.reab.com,api.reab.com"
             - { name: deployment, value: prod }
             - { name: PORT, value: "8000" }
             - { name: workers, value: "1" }
