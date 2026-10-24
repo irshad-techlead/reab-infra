@@ -1,0 +1,12 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: content-moderation-batch
+spec:
+  type: ClusterIP
+  selector:
+    app: content-moderation-batch
+  ports:
+    - name: http
+      port: 8000
+      targetPort: http
