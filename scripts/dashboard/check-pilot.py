@@ -87,6 +87,15 @@ for item in workloads:
             assert "REPLACE_" not in host, "Verify and select staging capacity first"
     else:
         assert pod["nodeSelector"]["workload"] == "dashboard-analytics"
+expanded = [d for d in docs if d["kind"] == "PersistentVolumeClaim"]
+if expanded:
+    assert args.environment == "staging" and args.activation
+    assert len(expanded) == 1
+    claim = expanded[0]
+    assert claim["metadata"]["name"] == "data-report-db-0"
+    assert claim["spec"]["storageClassName"] == "analytics-gp3-staging"
+    assert claim["spec"]["resources"]["requests"]["storage"] == "8Gi"
+    assert claim["metadata"]["annotations"]["kustomize.toolkit.fluxcd.io/prune"] == "disabled"
 sizes = [
     int(
         w["spec"]["volumeClaimTemplates"][0]["spec"]["resources"]["requests"][
@@ -96,14 +105,14 @@ sizes = [
     for w in workloads
     if w["kind"] == "StatefulSet"
 ]
-assert sum(sizes) == (
-    120 if args.environment == "production" else 7
+assert sum(sizes) + (6 if expanded else 0) == (
+    120 if args.environment == "production" else 13 if expanded else 7
 ), "Unexpected data-storage cost"
 classes = [d for d in docs if d["kind"] == "StorageClass"]
 assert (
     len(classes) == 1
     and classes[0]["parameters"]["encrypted"] == "true"
-    and classes[0]["allowVolumeExpansion"] is False
+    and classes[0]["allowVolumeExpansion"] is bool(expanded)
 )
 assert classes[0]["volumeBindingMode"] == "WaitForFirstConsumer"
 assert all(

@@ -29,6 +29,7 @@ backend = next(
 pod = backend["spec"]["template"]["spec"]
 app = next(c for c in pod["containers"] if c["name"] == "backend")
 values = {e["name"]: e.get("value") for e in app["env"]}
+assert values["DASHBOARD_RETAINED_STORE_BYTES"] == "4294967296"
 for name in ["CREATOR_DASHBOARD_REPORTS_ENABLED", "ANALYTICS_COLLECTION_ENABLED",
              "DASHBOARD_SERVER_EVENTS_ENABLED", "DASHBOARD_MEASUREMENT_PROJECTIONS_ENABLED",
              "DASHBOARD_COLLECTION_HISTORY_ENABLED", "DASHBOARD_AUTOMATIC_REFRESH_ENABLED",
@@ -38,6 +39,8 @@ for name in ["DASHBOARD_REPORT_WORKER_ENABLED", "ARTICLE_DRAFTS_ENABLED", "DASHB
     assert values[name] == "false", name + " stays disabled on core"
 cohort = list(yaml.safe_load_all(subprocess.check_output(
     ["kubectl", "kustomize", str(root / "manifests/analytics-pilot/staging-cohort")], text=True)))
+history_disk = next(d for d in cohort if d["kind"] == "PersistentVolumeClaim" and d["metadata"]["name"] == "data-report-db-0")
+assert history_disk["spec"]["resources"]["requests"]["storage"] == "8Gi"
 runtime_values = next(d["data"] for d in cohort if d["kind"] == "ConfigMap" and d["metadata"]["name"] == "analytics-runtime")
 assert values["DASHBOARD_STAGING_ALL_ACCOUNTS_ENABLED"] == runtime_values["DASHBOARD_STAGING_ALL_ACCOUNTS_ENABLED"] == "true"
 assert values["ANALYTICS_ENVIRONMENT"] == runtime_values["ANALYTICS_ENVIRONMENT"] == "staging"

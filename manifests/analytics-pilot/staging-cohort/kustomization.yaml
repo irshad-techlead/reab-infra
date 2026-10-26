@@ -5,7 +5,15 @@ resources:
 - ../staging-validation
 - collector-route.yaml
 - dashboard-reads.yaml
+- history-storage.yaml
 patches:
+- target:
+    kind: StorageClass
+    name: analytics-gp3-staging
+  patch: |-
+    - op: replace
+      path: /allowVolumeExpansion
+      value: true
 - target:
     kind: ConfigMap
     name: analytics-runtime
