@@ -14,4 +14,13 @@ GRANT SELECT,INSERT,UPDATE ON dashboard.dashboard_retention_state TO 'dashboard_
 -- Collection-history schema must exist before enabling its flag.
 GRANT DELETE ON dashboard.dashboard_viewer_history TO 'dashboard_privacy'@'%';
 GRANT DELETE ON dashboard.dashboard_viewer_history_progress TO 'dashboard_privacy'@'%';
+GRANT SELECT(owner_id,actor_id) ON dashboard.dashboard_viewer_history TO 'dashboard_privacy'@'%';
+GRANT SELECT(owner_id) ON dashboard.dashboard_viewer_history_progress TO 'dashboard_privacy'@'%';
 GRANT SELECT,UPDATE ON dashboard.dashboard_pending_erasure TO 'dashboard_privacy'@'%';
+
+GRANT SELECT,DELETE ON dashboard.dashboard_retained_facts TO 'dashboard_privacy'@'%';
+GRANT SELECT,UPDATE,DELETE ON dashboard.dashboard_retained_imports TO 'dashboard_privacy'@'%';
+GRANT SELECT,UPDATE,DELETE ON dashboard.dashboard_retained_jobs TO 'dashboard_privacy'@'%';
+GRANT SELECT(id),UPDATE(used_bytes) ON dashboard.dashboard_retained_budget TO 'dashboard_privacy'@'%';
+GRANT INSERT ON dashboard.dashboard_retained_tombstones TO 'dashboard_privacy'@'%';
+GRANT SELECT(owner_id,actor_id),DELETE ON dashboard.dashboard_retained_viewers TO 'dashboard_privacy'@'%';

@@ -7,3 +7,11 @@ GRANT SELECT,INSERT,UPDATE,DELETE ON dashboard.dashboard_pending_erasure TO 'das
 -- Lifecycle changes invalidate legacy SQL projections as well as CH revisions.
 -- This role can prune these rows, but cannot insert/update legacy projections.
 GRANT DELETE ON dashboard.dashboard_measurement_projections TO 'dashboard_runtime'@'%';
+
+-- Retained imports are bounded private analytics state, never core business tables.
+GRANT SELECT,INSERT,UPDATE,DELETE ON dashboard.dashboard_retained_facts TO 'dashboard_runtime'@'%';
+GRANT SELECT,INSERT,UPDATE,DELETE ON dashboard.dashboard_retained_imports TO 'dashboard_runtime'@'%';
+GRANT SELECT,INSERT,UPDATE,DELETE ON dashboard.dashboard_retained_jobs TO 'dashboard_runtime'@'%';
+GRANT SELECT,INSERT,UPDATE,DELETE ON dashboard.dashboard_retained_budget TO 'dashboard_runtime'@'%';
+GRANT SELECT ON dashboard.dashboard_retained_tombstones TO 'dashboard_runtime'@'%';
+GRANT SELECT,INSERT,DELETE ON dashboard.dashboard_retained_viewers TO 'dashboard_runtime'@'%';
