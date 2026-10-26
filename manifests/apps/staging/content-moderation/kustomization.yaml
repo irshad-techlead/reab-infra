@@ -5,3 +5,4 @@ resources:
   - service.yaml
 patches:
   - path: classification-audio-model.patch.yaml
+  - path: classification-followup-trial.patch.yaml
