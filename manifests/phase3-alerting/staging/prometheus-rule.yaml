@@ -1,0 +1,65 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: reab-phase3-staging
+  labels:
+    release: kube-prometheus-stack
+spec:
+  groups:
+    - name: reab.phase3.staging
+      interval: 30s
+      rules:
+        - alert: ReabPhase3ModerationTargetUnavailable
+          expr: |
+            (max(up{namespace="staging",service="content-moderation",endpoint="http"}) == 0)
+            or absent(up{namespace="staging",service="content-moderation",endpoint="http"})
+          for: 5m
+          labels:
+            namespace: staging
+            alert_scope: reab-phase3-staging
+            service: content-moderation
+            pipeline: none
+            severity: critical
+          annotations:
+            summary: Staging moderation metrics target is unavailable
+            description: No staging moderation metrics target has been healthy for five minutes. Check service discovery and readiness before changing application flags.
+        - alert: ReabPhase3ModerationDeploymentUnavailable
+          expr: |
+            (max by (namespace) (kube_deployment_status_replicas_available{namespace="staging",deployment="content-moderation"}) < 1)
+            and on(namespace)
+            (max by (namespace) (kube_deployment_spec_replicas{namespace="staging",deployment="content-moderation"}) > 0)
+          for: 5m
+          labels:
+            namespace: staging
+            alert_scope: reab-phase3-staging
+            service: content-moderation
+            pipeline: none
+            severity: critical
+          annotations:
+            summary: Staging moderation has no available replica
+            description: The deployment wants a replica but has had no available replica for five minutes. Do not enable tagging to repair readiness.
+        - alert: ReabPhase3AnalysisJobFailed
+          expr: |
+            sum by (pipeline) (increase(reab_media_analysis_stage_failures_total{namespace="staging",service="content-moderation",stage="job",pipeline=~"publication|classification"}[10m])) > 0
+          for: 1m
+          labels:
+            namespace: staging
+            alert_scope: reab-phase3-staging
+            service: content-moderation
+            severity: warning
+          annotations:
+            summary: Staging media analysis job execution failed
+            description: A job execution failed in the last ten minutes. Nested child failures are not counted again. A normal safety rejection is not an execution failure.
+        - alert: ReabPhase3AnalysisJobOverdue
+          expr: |
+            (reab_media_analysis_oldest_job_age_seconds{namespace="staging",service="content-moderation",pipeline="publication"} > 220)
+            or (reab_media_analysis_oldest_job_age_seconds{namespace="staging",service="content-moderation",pipeline="classification"} > 55)
+          for: 1m
+          labels:
+            namespace: staging
+            alert_scope: reab-phase3-staging
+            service: content-moderation
+            severity: critical
+          annotations:
+            summary: Staging media analysis is running beyond its request cap
+            description: The actual worker job remains active beyond its request cap for a further minute. Do not release its slot or replay an uncertain paid request.

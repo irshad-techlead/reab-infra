@@ -1,0 +1,32 @@
+name: Phase 3 staging alert safeguards
+on:
+  pull_request:
+    paths:
+      - 'manifests/phase3-alerting/**'
+      - 'manifests/core/monitoring/prometheus/helm-release.yaml'
+      - 'scripts/phase3-alerting/**'
+      - 'docs/runbooks/phase3-staging-alerts.md'
+      - '.github/workflows/phase3-alerting.yml'
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: python -m pip install PyYAML==6.0.3
+      - name: Download verified tools matching staging
+        run: python scripts/phase3-alerting/download-tools.py /tmp/reab-alert-tools
+      - name: Check rule timing, routing isolation and actual sanitized notifier payloads
+        run: python scripts/phase3-alerting/check-alerts.py --tools /tmp/reab-alert-tools
+      - uses: azure/setup-kubectl@v4
+        with: {version: 'v1.36.1'}
+      - name: Render manifests without connecting to a cluster
+        run: |
+          kubectl kustomize manifests/phase3-alerting/staging > /tmp/reab-phase3-alerts.yaml
+          kubectl kustomize manifests/core/monitoring/prometheus > /tmp/reab-monitoring.yaml
+          kubectl kustomize manifests/apps/staging > /tmp/reab-staging.yaml
+          git diff --check
