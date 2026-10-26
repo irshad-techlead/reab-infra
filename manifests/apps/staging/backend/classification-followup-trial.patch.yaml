@@ -1,0 +1,17 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: backend
+spec:
+  template:
+    spec:
+      containers:
+        - name: backend
+          env:
+            - { name: MEDIA_CLASSIFICATION_SHADOW_ENABLED, value: "true" }
+            - { name: MEDIA_ANALYSIS_EVIDENCE_ENABLED, value: "true" }
+            - { name: MEDIA_CLASSIFICATION_BYTE_IDS, value: "26494,26495,26496,26497" }
+            - { name: MEDIA_CLASSIFICATION_MODEL, value: "gpt-5.4-mini-2026-03-17" }
+            - { name: MEDIA_CLASSIFICATION_TRIAL_ID, value: "reab-stg-audio-followup-20261026-a" }
+            - { name: MEDIA_CLASSIFICATION_TRIAL_MAX_REQUESTS, value: "4" }
+            - { name: MEDIA_CLASSIFICATION_TRIAL_EXPIRES_AT, value: "1792999144286" }
