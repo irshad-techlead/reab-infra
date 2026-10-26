@@ -6,4 +6,4 @@ resources:
 images:
   - name: content-moderation-batch
     newName: 851725225123.dkr.ecr.eu-west-1.amazonaws.com/reab-moderation
-    digest: sha256:524ba53f015bf14da36e7de446d1573ce83fee492d9c1f225bd457c04941b937
+    digest: sha256:443a3d0041f1fd90126fe8bc94a3f6973aea0c221c3cf5321c0984c676ccea61
