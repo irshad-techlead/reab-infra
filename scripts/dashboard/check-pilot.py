@@ -427,7 +427,7 @@ if args.live:
                 required_keys <= available_keys
             ), f"Missing refresh credential keys in {name}"
 print(
-    f"{args.environment}: static safeguards passed; data={sum(sizes)} GiB; no changes applied"
+    f"{args.environment}: static safeguards passed; data={sum(sizes) + (6 if expanded else 0)} GiB; no changes applied"
 )
 print(
     "Runtime IAM, deny probes, restore/erasure, capacity, instrumentation and billing checks remain separate release gates."
