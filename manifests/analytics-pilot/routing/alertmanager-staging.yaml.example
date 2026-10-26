@@ -13,6 +13,13 @@ spec:
     groupWait: 30s
     groupInterval: 5m
     repeatInterval: 3h
+    routes:
+      - receiver: dashboard-staging-informational
+        matchers:
+          - name: severity
+            value: '^info$'
+            matchType: '=~'
+        continue: false
   receivers:
     - name: dashboard-staging-email
       snsConfigs:
@@ -22,3 +29,6 @@ spec:
           sendResolved: true
           subject: 'REAB staging dashboard alert'
           message: '{{ range .Alerts }}{{ .Labels.alertname }} ({{ .Status }}){{ "\n" }}Namespace: {{ .Labels.namespace }}{{ with .Labels.cronjob }}; CronJob: {{ . }}{{ end }}{{ with .Labels.deployment }}; Deployment: {{ . }}{{ end }}{{ with .Labels.statefulset }}; StatefulSet: {{ . }}{{ end }}{{ "\n" }}{{ .Annotations.summary }}{{ with .Annotations.description }}{{ "\n" }}{{ . }}{{ end }}{{ "\n\n" }}{{ end }}'
+    # Fixed PVC-count/memory reservations are informational budget signals.
+    # Keep them visible in monitoring; warnings and criticals still use SNS.
+    - name: dashboard-staging-informational

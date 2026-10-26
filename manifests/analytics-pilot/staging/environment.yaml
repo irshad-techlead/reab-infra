@@ -339,6 +339,13 @@ spec:
     groupWait: 30s
     groupInterval: 5m
     repeatInterval: 3h
+    routes:
+    - receiver: dashboard-staging-informational
+      matchers:
+      - name: severity
+        value: ^info$
+        matchType: =~
+      continue: false
   receivers:
   - name: dashboard-staging-email
     snsConfigs:
@@ -353,3 +360,4 @@ spec:
         with .Labels.statefulset }}; StatefulSet: {{ . }}{{ end }}{{ "\n" }}{{ .Annotations.summary
         }}{{ with .Annotations.description }}{{ "\n" }}{{ . }}{{ end }}{{ "\n\n" }}{{
         end }}'
+  - name: dashboard-staging-informational
