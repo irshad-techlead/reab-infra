@@ -114,6 +114,51 @@ spec:
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
+  name: collector-recovery-health
+spec:
+  podSelector:
+    matchLabels:
+      app: collector
+  policyTypes:
+  - Ingress
+  ingress:
+  - from:
+    - podSelector:
+        matchLabels:
+          app: backup
+    - podSelector:
+        matchLabels:
+          app: backup-recovery
+    ports:
+    - protocol: TCP
+      port: 3011
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: collector-recovery-egress
+spec:
+  podSelector:
+    matchExpressions:
+    - key: app
+      operator: In
+      values:
+      - backup
+      - backup-recovery
+  policyTypes:
+  - Egress
+  egress:
+  - to:
+    - podSelector:
+        matchLabels:
+          app: collector
+    ports:
+    - protocol: TCP
+      port: 3011
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
   name: collector-from-gateway
 spec:
   podSelector:
@@ -188,6 +233,7 @@ data:
   ANALYTICS_TRANSPORT: tos_sqs
   ANALYTICS_BUDGET_PROFILE: pilot200
   ANALYTICS_COLLECTION_ENABLED: 'false'
+  BYTE_PROGRESS_PIPELINE_ENABLED: 'false'
   ANALYTICS_PROCESSOR_ENABLED: 'false'
   ANALYTICS_MEASUREMENT_REDUCER_ENABLED: 'false'
   DASHBOARD_AUTOMATIC_REFRESH_ENABLED: 'false'
@@ -1230,6 +1276,9 @@ spec:
       backoffLimit: 0
       activeDeadlineSeconds: 1800
       template:
+        metadata:
+          labels:
+            app: backup
         spec:
           restartPolicy: Never
           terminationGracePeriodSeconds: 600
@@ -1347,6 +1396,9 @@ spec:
       backoffLimit: 0
       activeDeadlineSeconds: 1200
       template:
+        metadata:
+          labels:
+            app: backup-recovery
         spec:
           restartPolicy: Never
           terminationGracePeriodSeconds: 600

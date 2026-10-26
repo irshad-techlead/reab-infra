@@ -6,6 +6,7 @@ resources:
 - collector-route.yaml
 - dashboard-reads.yaml
 - history-storage.yaml
+- progress-cutover.yaml
 patches:
 - target:
     kind: StorageClass
@@ -25,6 +26,9 @@ patches:
     data:
       ANALYTICS_BUDGET_PROFILE: pilot200
       ANALYTICS_COLLECTION_ENABLED: 'true'
+      # Select the cutover-aware bridge. SQL authority remains legacy until
+      # the operator fences, drains, seeds and reconciles it explicitly.
+      BYTE_PROGRESS_PIPELINE_ENABLED: 'true'
       CREATOR_DASHBOARD_REPORTS_ENABLED: 'true'
       DASHBOARD_MEASUREMENT_PROJECTIONS_ENABLED: 'true'
       DASHBOARD_AUTOMATIC_REFRESH_ENABLED: 'true'
@@ -45,6 +49,25 @@ patches:
 - target:
     kind: Deployment
   patch: "- op: replace\n  path: /spec/replicas\n  value: 1\n"
+- target:
+    kind: Deployment
+    name: processor
+  patch: |-
+    apiVersion: apps/v1
+    kind: Deployment
+    metadata:
+      name: processor
+    spec:
+      template:
+        spec:
+          containers:
+          - name: processor
+            env:
+            - name: DASHBOARD_STORE_DB_URL
+              valueFrom:
+                secretKeyRef:
+                  name: processor-credentials
+                  key: DASHBOARD_PROGRESS_DB_URL
 - target:
     kind: CronJob
     name: dashboard-report-refresh|dashboard-archive-retention

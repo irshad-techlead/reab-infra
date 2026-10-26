@@ -24,3 +24,14 @@ GRANT SELECT,UPDATE,DELETE ON dashboard.dashboard_retained_jobs TO 'dashboard_pr
 GRANT SELECT(id),UPDATE(used_bytes) ON dashboard.dashboard_retained_budget TO 'dashboard_privacy'@'%';
 GRANT INSERT ON dashboard.dashboard_retained_tombstones TO 'dashboard_privacy'@'%';
 GRANT SELECT(owner_id,actor_id),DELETE ON dashboard.dashboard_retained_viewers TO 'dashboard_privacy'@'%';
+
+GRANT SELECT(id) ON dashboard.dashboard_progress_control TO 'dashboard_privacy'@'%';
+GRANT SELECT,UPDATE ON dashboard.dashboard_progress_budget TO 'dashboard_privacy'@'%';
+GRANT SELECT,DELETE ON dashboard.dashboard_progress_sessions TO 'dashboard_privacy'@'%';
+GRANT SELECT,DELETE ON dashboard.dashboard_progress_members TO 'dashboard_privacy'@'%';
+GRANT SELECT,DELETE ON dashboard.dashboard_progress_totals TO 'dashboard_privacy'@'%';
+GRANT SELECT(byte_id),DELETE ON dashboard.dashboard_progress_daily TO 'dashboard_privacy'@'%';
+GRANT SELECT(byte_id),DELETE ON dashboard.dashboard_progress_projection_queue TO 'dashboard_privacy'@'%';
+GRANT SELECT,DELETE ON dashboard.dashboard_progress_member_queue TO 'dashboard_privacy'@'%';
+GRANT SELECT,UPDATE,DELETE ON dashboard.dashboard_progress_journal TO 'dashboard_privacy'@'%';
+GRANT SELECT(byte_id,owner_id),DELETE ON dashboard.dashboard_progress_baselines TO 'dashboard_privacy'@'%';

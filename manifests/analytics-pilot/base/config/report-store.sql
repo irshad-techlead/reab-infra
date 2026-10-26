@@ -193,3 +193,82 @@ CREATE TABLE IF NOT EXISTS dashboard_retained_tombstones (
  control_key CHAR(64) CHARACTER SET ascii NOT NULL PRIMARY KEY,
  record_json TEXT NOT NULL CHECK(JSON_VALID(record_json)), created_ms BIGINT UNSIGNED NOT NULL
 ) ENGINE=InnoDB;
+
+-- The progress processor owns session state; public counters are a separately
+-- acknowledged business projection. No HTTP heartbeat writes the core ledger.
+CREATE TABLE IF NOT EXISTS dashboard_progress_control (
+ id TINYINT NOT NULL PRIMARY KEY, mode VARCHAR(16) CHARACTER SET ascii NOT NULL DEFAULT 'disabled',
+ epoch CHAR(36) CHARACTER SET ascii NOT NULL, cutover_ms BIGINT UNSIGNED NOT NULL,
+ source_after BIGINT UNSIGNED NOT NULL DEFAULT 0, source_rows BIGINT UNSIGNED NOT NULL DEFAULT 0,
+ source_created_ms BIGINT UNSIGNED NOT NULL DEFAULT 0,
+ baseline_after BIGINT UNSIGNED NOT NULL DEFAULT 0, phase VARCHAR(16) CHARACTER SET ascii NOT NULL DEFAULT 'initialized'
+) ENGINE=InnoDB;
+CREATE TABLE IF NOT EXISTS dashboard_progress_budget (
+ id TINYINT NOT NULL PRIMARY KEY, session_rows INT UNSIGNED NOT NULL DEFAULT 0,
+ member_rows INT UNSIGNED NOT NULL DEFAULT 0, journal_bytes BIGINT UNSIGNED NOT NULL DEFAULT 0
+) ENGINE=InnoDB;
+INSERT IGNORE INTO dashboard_progress_budget(id) VALUES(1);
+CREATE TABLE IF NOT EXISTS dashboard_progress_sessions (
+ session_key CHAR(64) CHARACTER SET ascii NOT NULL PRIMARY KEY,
+ actor_id INT NOT NULL, owner_id INT NOT NULL, byte_id INT NOT NULL,
+ content_type VARCHAR(12) CHARACTER SET ascii NOT NULL, duration_seconds DOUBLE NOT NULL,
+ first_ms BIGINT UNSIGNED NOT NULL, observed_ms BIGINT UNSIGNED NOT NULL,
+ position_seconds DOUBLE NOT NULL, maximum_seconds DOUBLE NOT NULL,
+ bonus_booked SMALLINT UNSIGNED NOT NULL, baseline_booked SMALLINT UNSIGNED NOT NULL DEFAULT 0, reveal_seconds INT UNSIGNED NOT NULL,
+ event_key CHAR(64) CHARACTER SET ascii NOT NULL,
+ source_row_id BIGINT UNSIGNED NULL,
+ view_session_id VARCHAR(255) NOT NULL DEFAULT '',
+ KEY progress_owner_period(owner_id,first_ms), KEY progress_actor(actor_id,byte_id),
+ KEY progress_content(byte_id), KEY progress_expiry(first_ms)
+) ENGINE=InnoDB;
+CREATE TABLE IF NOT EXISTS dashboard_progress_totals (
+ byte_id INT NOT NULL PRIMARY KEY, owner_id INT NOT NULL,
+ views BIGINT UNSIGNED NOT NULL DEFAULT 0, booked BIGINT UNSIGNED NOT NULL DEFAULT 0,
+ version BIGINT UNSIGNED NOT NULL DEFAULT 0
+) ENGINE=InnoDB;
+CREATE TABLE IF NOT EXISTS dashboard_progress_daily (
+ byte_id INT NOT NULL, day DATE NOT NULL,
+ views BIGINT UNSIGNED NOT NULL DEFAULT 0, booked BIGINT UNSIGNED NOT NULL DEFAULT 0,
+ PRIMARY KEY(byte_id,day), KEY progress_daily_expiry(day)
+) ENGINE=InnoDB;
+CREATE TABLE IF NOT EXISTS dashboard_progress_projection_queue (
+ byte_id INT NOT NULL PRIMARY KEY, version BIGINT UNSIGNED NOT NULL,
+ due_ms BIGINT UNSIGNED NOT NULL, attempts TINYINT UNSIGNED NOT NULL DEFAULT 0,
+ KEY progress_projection_due(due_ms,byte_id)
+) ENGINE=InnoDB;
+CREATE TABLE IF NOT EXISTS dashboard_progress_members (
+ member_key CHAR(64) CHARACTER SET ascii NOT NULL PRIMARY KEY,
+ feed_session_id VARCHAR(255) NOT NULL,
+ actor_id INT NOT NULL, byte_id INT NOT NULL, owner_id INT NOT NULL,
+ session_key CHAR(64) CHARACTER SET ascii NOT NULL,
+ view_session_id VARCHAR(255) NOT NULL DEFAULT '',
+ content_type VARCHAR(12) CHARACTER SET ascii NOT NULL,
+ observed_ms BIGINT UNSIGNED NOT NULL, position_seconds DOUBLE NOT NULL,
+ maximum_seconds DOUBLE NOT NULL, duration_seconds DOUBLE NOT NULL,
+ event_key CHAR(64) CHARACTER SET ascii NOT NULL, version BIGINT UNSIGNED NOT NULL DEFAULT 1,
+ feedback_session_key CHAR(64) CHARACTER SET ascii NULL,
+ KEY progress_member_actor(actor_id,byte_id), KEY progress_member_owner(owner_id,byte_id),
+ KEY progress_member_expiry(observed_ms,member_key)
+) ENGINE=InnoDB;
+CREATE TABLE IF NOT EXISTS dashboard_progress_member_queue (
+ member_key CHAR(64) CHARACTER SET ascii NOT NULL PRIMARY KEY,
+ version BIGINT UNSIGNED NOT NULL, due_ms BIGINT UNSIGNED NOT NULL, attempts TINYINT UNSIGNED NOT NULL DEFAULT 0,
+ KEY progress_member_due(due_ms,member_key)
+) ENGINE=InnoDB;
+
+-- Progress is acknowledged after this replay journal and session state commit
+-- together. An optional analytics admission pause cannot discard business state.
+CREATE TABLE IF NOT EXISTS dashboard_progress_journal (
+ id CHAR(36) CHARACTER SET ascii NOT NULL PRIMARY KEY,
+ actor_id INT NOT NULL, created_ms BIGINT UNSIGNED NOT NULL,
+ payload_json MEDIUMTEXT NOT NULL CHECK(JSON_VALID(payload_json) AND OCTET_LENGTH(payload_json)<=1048576),
+ payload_bytes INT UNSIGNED NOT NULL, due_ms BIGINT UNSIGNED NOT NULL,
+ attempts TINYINT UNSIGNED NOT NULL DEFAULT 0,
+ KEY progress_journal_due(due_ms,id), KEY progress_journal_actor(actor_id,id)
+) ENGINE=InnoDB;
+CREATE TABLE IF NOT EXISTS dashboard_progress_baselines (
+ byte_id INT NOT NULL PRIMARY KEY, owner_id INT NOT NULL,
+ epoch CHAR(36) CHARACTER SET ascii NOT NULL, captured_ms BIGINT UNSIGNED NOT NULL,
+ counters_json TEXT NOT NULL CHECK(JSON_VALID(counters_json)),
+ KEY progress_baseline_owner(owner_id,byte_id)
+) ENGINE=InnoDB;

@@ -30,6 +30,7 @@ pod = backend["spec"]["template"]["spec"]
 app = next(c for c in pod["containers"] if c["name"] == "backend")
 values = {e["name"]: e.get("value") for e in app["env"]}
 assert values["DASHBOARD_RETAINED_STORE_BYTES"] == "4294967296"
+assert values["BYTE_PROGRESS_PIPELINE_ENABLED"] == "true"
 for name in ["CREATOR_DASHBOARD_REPORTS_ENABLED", "ANALYTICS_COLLECTION_ENABLED",
              "DASHBOARD_SERVER_EVENTS_ENABLED", "DASHBOARD_MEASUREMENT_PROJECTIONS_ENABLED",
              "DASHBOARD_COLLECTION_HISTORY_ENABLED", "DASHBOARD_AUTOMATIC_REFRESH_ENABLED",
@@ -42,6 +43,15 @@ cohort = list(yaml.safe_load_all(subprocess.check_output(
 history_disk = next(d for d in cohort if d["kind"] == "PersistentVolumeClaim" and d["metadata"]["name"] == "data-report-db-0")
 assert history_disk["spec"]["resources"]["requests"]["storage"] == "8Gi"
 runtime_values = next(d["data"] for d in cohort if d["kind"] == "ConfigMap" and d["metadata"]["name"] == "analytics-runtime")
+assert values["BYTE_PROGRESS_PIPELINE_ENABLED"] == runtime_values["BYTE_PROGRESS_PIPELINE_ENABLED"]
+processor = next(d for d in cohort if d["kind"] == "Deployment" and d["metadata"]["name"] == "processor")
+processor_env = {e["name"]: e for e in processor["spec"]["template"]["spec"]["containers"][0]["env"]}
+assert processor_env["DASHBOARD_STORE_DB_URL"]["valueFrom"]["secretKeyRef"] == {
+    "name": "processor-credentials", "key": "DASHBOARD_PROGRESS_DB_URL"}
+operator_secret = next(d for d in stage if d["kind"] == "ExternalSecret" and d["metadata"]["name"] == "progress-cutover-credentials")
+assert "dataFrom" not in operator_secret["spec"]
+assert operator_secret["spec"]["data"] == [{"secretKey": "DASHBOARD_PROGRESS_OPERATOR_DB_URL",
+    "remoteRef": {"key": "staging/dashboard/report-db", "property": "DASHBOARD_PROGRESS_OPERATOR_DB_URL"}}]
 assert values["DASHBOARD_STAGING_ALL_ACCOUNTS_ENABLED"] == runtime_values["DASHBOARD_STAGING_ALL_ACCOUNTS_ENABLED"] == "true"
 assert values["ANALYTICS_ENVIRONMENT"] == runtime_values["ANALYTICS_ENVIRONMENT"] == "staging"
 for name in ["ANALYTICS_COLLECTION_ALLOWED_ACTORS", "DASHBOARD_REFRESH_ALLOWED_OWNERS"]:

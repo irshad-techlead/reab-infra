@@ -1,0 +1,19 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: progress-cutover-from-staging
+  namespace: dashboard-analytics-staging
+spec:
+  podSelector:
+    matchLabels:
+      app: report-db
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: staging
+          podSelector:
+            matchLabels:
+              app: dashboard-progress-cutover
+      ports: [{protocol: TCP, port: 3306}]

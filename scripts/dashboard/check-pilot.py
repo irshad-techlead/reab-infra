@@ -308,6 +308,9 @@ recovery = next(
 recovery_pod = recovery["spec"]["jobTemplate"]["spec"]["template"]["spec"]
 assert recovery_pod["serviceAccountName"] == "backup-recovery"
 assert recovery_pod["containers"][0]["args"][-1] == "--recover"
+backup_cron = next(d for d in docs if d["kind"] == "CronJob" and d["metadata"]["name"] == "analytics-backup")
+assert backup_cron["spec"]["jobTemplate"]["spec"]["template"]["metadata"]["labels"]["app"] == "backup"
+assert recovery["spec"]["jobTemplate"]["spec"]["template"]["metadata"]["labels"]["app"] == "backup-recovery"
 recovery_sa = next(
     d
     for d in docs

@@ -86,6 +86,10 @@ spec:
               value: "4294967296"
             - name: DASHBOARD_RETAINED_FACTS_ENABLED
               value: "true"
+            # Cutover-aware bridge only. Durable authority stays legacy until
+            # the operator drains and reconciles it; this flag cannot activate it.
+            - name: BYTE_PROGRESS_PIPELINE_ENABLED
+              value: "true"
             - name: ANALYTICS_CLICKHOUSE_URL
               value: "https://clickhouse.dashboard-analytics-staging.svc.cluster.local:8443"
             - name: ANALYTICS_CLICKHOUSE_READER

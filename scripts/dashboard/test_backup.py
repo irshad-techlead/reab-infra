@@ -23,6 +23,32 @@ def generation(name, count=3, state="completed"):
 
 
 class BackupRetention(unittest.TestCase):
+    def test_collector_recovery_keeps_admission_closed_but_requires_private_live_state(self):
+        import json
+        from unittest.mock import MagicMock
+        pod={"metadata": {}, "status": {"phase": "Running", "podIP": "10.0.2.15"}}
+        response=MagicMock()
+        response.__enter__.return_value.read.return_value=json.dumps({"status": "ready", "admission": "closed"}).encode()
+        opener=MagicMock();opener.open.return_value=response
+        with patch.object(backup,"kube",return_value=json.dumps({"items":[pod]})), patch.object(backup,"build_opener",return_value=opener):
+            self.assertTrue(backup.collector_recovered("dashboard-analytics-staging",1,lambda:None))
+            response.__enter__.return_value.read.return_value=b'{"status":"failed"}'
+            self.assertFalse(backup.collector_recovered("dashboard-analytics-staging",1,lambda:None))
+            response.__enter__.return_value.read.return_value=b'{"status":"ready","admission":"closed"}'
+            pod["status"]["podIP"]="203.0.113.1"
+            with patch.object(backup,"kube",return_value=json.dumps({"items":[pod]})):
+                self.assertFalse(backup.collector_recovered("dashboard-analytics-staging",1,lambda:None))
+
+    def test_collector_admission_does_not_block_process_recovery_or_mask_other_workload_failures(self):
+        import json
+        workload={"metadata":{"generation":1},"spec":{"replicas":1},"status":{"observedGeneration":1,"availableReplicas":0}}
+        with patch.object(backup,"kube",return_value=json.dumps(workload)),patch.object(backup,"collector_recovered",return_value=True) as recovery:
+            backup.wait_ready("dashboard-analytics-staging","deployment","collector",1,lambda:None)
+            self.assertEqual(recovery.call_count,1)
+        with patch.object(backup,"kube",return_value=json.dumps(workload)),patch.object(backup,"collector_recovered",return_value=True) as recovery,patch.object(backup.time,"monotonic",side_effect=[0,76]):
+            with self.assertRaises(RuntimeError):
+                backup.wait_ready("dashboard-analytics-staging","deployment","processor",1,lambda:None)
+            recovery.assert_not_called()
     def test_terminal_maintenance_pods_do_not_prevent_a_cold_backup(self):
         import json
 

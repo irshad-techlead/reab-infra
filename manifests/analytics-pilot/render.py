@@ -147,6 +147,16 @@ objects.append(
 objects[-1]["spec"]["ingress"][0]["from"] = objects[-1]["spec"]["ingress"][0].pop(
     "_from"
 )
+objects.append(resource("networking.k8s.io/v1", "NetworkPolicy", "collector-recovery-health", dict(
+    podSelector=dict(matchLabels={"app": "collector"}), policyTypes=["Ingress"],
+    ingress=[{"from": [dict(podSelector=dict(matchLabels={"app": name})) for name in ["backup", "backup-recovery"]],
+              "ports": [dict(protocol="TCP", port=3011)]}]
+)))
+objects.append(resource("networking.k8s.io/v1", "NetworkPolicy", "collector-recovery-egress", dict(
+    podSelector=dict(matchExpressions=[dict(key="app",operator="In",values=["backup","backup-recovery"])]),
+    policyTypes=["Egress"],egress=[dict(to=[dict(podSelector=dict(matchLabels={"app":"collector"}))],
+                                    ports=[dict(protocol="TCP",port=3011)])]
+)))
 objects.append(
     resource(
         "networking.k8s.io/v1",
@@ -224,6 +234,7 @@ configs = {
     "ANALYTICS_TRANSPORT": "tos_sqs",
     "ANALYTICS_BUDGET_PROFILE": "pilot200",
     "ANALYTICS_COLLECTION_ENABLED": "false",
+    "BYTE_PROGRESS_PIPELINE_ENABLED": "false",
     "ANALYTICS_PROCESSOR_ENABLED": "false",
     "ANALYTICS_MEASUREMENT_REDUCER_ENABLED": "false",
     "DASHBOARD_AUTOMATIC_REFRESH_ENABLED": "false",
@@ -726,6 +737,7 @@ objects.append(
                     backoffLimit=0,
                     activeDeadlineSeconds=1800,
                     template=dict(
+                        metadata=dict(labels=dict(app="backup")),
                         spec=dict(
                             restartPolicy="Never",
                             terminationGracePeriodSeconds=600,
@@ -846,6 +858,7 @@ recovery = deepcopy(
 recovery["metadata"]["name"] = "analytics-backup-recovery"
 recovery["spec"]["schedule"] = "*/5 * * * *"
 recovery["spec"]["jobTemplate"]["spec"]["activeDeadlineSeconds"] = 1200
+recovery["spec"]["jobTemplate"]["spec"]["template"]["metadata"]["labels"]["app"] = "backup-recovery"
 pod = recovery["spec"]["jobTemplate"]["spec"]["template"]["spec"]
 pod["serviceAccountName"] = "backup-recovery"  # No AWS role or snapshot permissions.
 pod["terminationGracePeriodSeconds"] = 600
@@ -869,6 +882,7 @@ write(
                         "config/report-store.sql",
                         "config/privacy-runtime-grants.sql",
                         "config/report-collection-grants.sql",
+                        "config/progress-runtime-grants.sql",
                         "config/analytics.sql",
                         "config/snapshot-backup.py",
                         "config/valkey-start.sh",

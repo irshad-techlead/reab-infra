@@ -6,6 +6,7 @@ resources:
   - hpa.yaml
   - external-secrets.yaml
   - dashboard-runtime.yaml
+  - progress-cutover.yaml
   - classification-evidence-serviceaccount.yaml
 
 namespace: staging

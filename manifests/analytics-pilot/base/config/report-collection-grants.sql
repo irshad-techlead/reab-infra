@@ -15,3 +15,14 @@ GRANT SELECT,INSERT,UPDATE,DELETE ON dashboard.dashboard_retained_jobs TO 'dashb
 GRANT SELECT,INSERT,UPDATE,DELETE ON dashboard.dashboard_retained_budget TO 'dashboard_runtime'@'%';
 GRANT SELECT ON dashboard.dashboard_retained_tombstones TO 'dashboard_runtime'@'%';
 GRANT SELECT,INSERT,DELETE ON dashboard.dashboard_retained_viewers TO 'dashboard_runtime'@'%';
+
+-- Capture/project without runtime authority changes or operator baselines.
+GRANT SELECT ON dashboard.dashboard_progress_control TO 'dashboard_runtime'@'%';
+GRANT SELECT,INSERT,UPDATE,DELETE ON dashboard.dashboard_progress_budget TO 'dashboard_runtime'@'%';
+GRANT SELECT,INSERT,UPDATE,DELETE ON dashboard.dashboard_progress_sessions TO 'dashboard_runtime'@'%';
+GRANT SELECT,INSERT,UPDATE,DELETE ON dashboard.dashboard_progress_totals TO 'dashboard_runtime'@'%';
+GRANT SELECT,INSERT,UPDATE,DELETE ON dashboard.dashboard_progress_daily TO 'dashboard_runtime'@'%';
+GRANT SELECT,INSERT,UPDATE,DELETE ON dashboard.dashboard_progress_projection_queue TO 'dashboard_runtime'@'%';
+GRANT SELECT,INSERT,UPDATE,DELETE ON dashboard.dashboard_progress_members TO 'dashboard_runtime'@'%';
+GRANT SELECT,INSERT,UPDATE,DELETE ON dashboard.dashboard_progress_member_queue TO 'dashboard_runtime'@'%';
+GRANT SELECT,INSERT,UPDATE,DELETE ON dashboard.dashboard_progress_journal TO 'dashboard_runtime'@'%';

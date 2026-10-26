@@ -5,6 +5,8 @@ Requires AWS CLI, kubectl, reviewed context and an existing isolated pilot names
 """
 
 import json, os, re, signal, subprocess, sys, time
+import ipaddress
+from urllib.request import build_opener, ProxyHandler
 from uuid import uuid4
 from pathlib import Path
 from datetime import datetime, timezone
@@ -160,6 +162,35 @@ def running_owner(namespace):
     return name, uid
 
 
+def collector_recovered(namespace, count, owned):
+    """Process/state recovery can succeed while collection admission stays shut."""
+    pods = json.loads(kube(namespace, "get", "pods", "-l", "app=collector", "-o", "json"))["items"]
+    live = [p for p in pods if p.get("status", {}).get("phase") not in ["Succeeded", "Failed"]]
+    if len(live) != count:
+        return False
+    for pod in live:
+        owned()
+        status = pod.get("status", {})
+        if pod.get("metadata", {}).get("deletionTimestamp") or status.get("phase") != "Running":
+            return False
+        try:
+            address = ipaddress.ip_address(status["podIP"])
+            if not any(address in ipaddress.ip_network(network) for network in ["10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "fc00::/7"]):
+                return False
+            host = f"[{address}]" if address.version == 6 else str(address)
+            # Avoid unready Service endpoints and never use an external proxy.
+            with build_opener(ProxyHandler({})).open(f"http://{host}:3011/analytics/health/recovery", timeout=2) as response:
+                body = response.read(4097)
+                if len(body) > 4096:
+                    return False
+                result = json.loads(body)
+                if result != {"status": "ready", "admission": "open"} and result != {"status": "ready", "admission": "closed"}:
+                    return False
+        except (OSError, ValueError, KeyError):
+            return False
+    return True
+
+
 def wait_ready(namespace, kind, name, count, owned):
     deadline = time.monotonic() + 75
     while True:
@@ -172,6 +203,11 @@ def wait_ready(namespace, kind, name, count, owned):
             and status.get("observedGeneration", 0) >= row["metadata"]["generation"]
             and status.get(ready, 0) >= count
         ):
+            return
+        if (kind == "deployment" and name == "collector" and row["spec"]["replicas"] == count
+                and status.get("observedGeneration", 0) >= row["metadata"]["generation"]
+                and collector_recovered(namespace, count, owned)):
+            print("Collector process/state recovered; collection admission gates remain unchanged")
             return
         if time.monotonic() > deadline:
             raise RuntimeError(

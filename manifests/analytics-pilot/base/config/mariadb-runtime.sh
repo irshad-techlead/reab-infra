@@ -29,3 +29,19 @@ SQL
 done
 
 docker_process_sql --database=dashboard < /etc/analytics-config/report-collection-grants.sql
+
+# Optional until the staging operator prepares both dedicated identities. These
+# remain in the existing schema-owner secret for clean restores/bootstrap.
+if test -n "${DASHBOARD_PROGRESS_DB_PASSWORD:-}${DASHBOARD_PROGRESS_OPERATOR_DB_PASSWORD:-}"; then
+  for dashboard_progress_password in "$DASHBOARD_PROGRESS_DB_PASSWORD" "$DASHBOARD_PROGRESS_OPERATOR_DB_PASSWORD"; do
+    case "$dashboard_progress_password" in
+      ''|*[!A-Za-z0-9_-]*) echo 'Dedicated progress password required' >&2; exit 1;;
+    esac
+    test "${#dashboard_progress_password}" -ge 32
+  done
+  docker_process_sql --database=dashboard <<SQL
+CREATE USER IF NOT EXISTS 'dashboard_progress'@'%' IDENTIFIED BY '${DASHBOARD_PROGRESS_DB_PASSWORD}' REQUIRE SSL;
+CREATE USER IF NOT EXISTS 'dashboard_progress_operator'@'%' IDENTIFIED BY '${DASHBOARD_PROGRESS_OPERATOR_DB_PASSWORD}' REQUIRE SSL;
+SQL
+  docker_process_sql --database=dashboard < /etc/analytics-config/progress-runtime-grants.sql
+fi
