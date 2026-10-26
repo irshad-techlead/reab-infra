@@ -80,6 +80,9 @@ spec:
             # Activate only after retained source/serving migrations and reconciliation.
             - name: DASHBOARD_RETAINED_HISTORY_ENABLED
               value: "false"
+            # Four GiB of accounted history on the explicitly expanded 8 GiB disk.
+            - name: DASHBOARD_RETAINED_STORE_BYTES
+              value: "4294967296"
             - name: DASHBOARD_RETAINED_FACTS_ENABLED
               value: "true"
             - name: ANALYTICS_CLICKHOUSE_URL

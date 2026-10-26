@@ -1,0 +1,13 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: data-report-db-0
+  namespace: dashboard-analytics-staging
+  annotations:
+    kustomize.toolkit.fluxcd.io/prune: disabled
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: analytics-gp3-staging
+  resources:
+    requests:
+      storage: 8Gi
