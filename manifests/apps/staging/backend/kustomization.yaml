@@ -23,10 +23,6 @@ patches:
       kind: Service
       name: backend
 
-  - path: classification-followup-trial.patch.yaml
-    target:
-      kind: Deployment
-      name: backend
 
 configMapGenerator:
   - name: dashboard-analytics-ca
