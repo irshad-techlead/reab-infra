@@ -35,6 +35,10 @@ jobs:
       - run: terraform -chdir=terraform/dashboard-pilot fmt -check -recursive
       - run: terraform -chdir=terraform/dashboard-pilot validate
       - run: terraform -chdir=terraform/dashboard-pilot test
+      - name: Verify staging alert timing and recovery
+        run: |
+          python scripts/phase3-alerting/download-tools.py /tmp/dashboard-alert-tools
+          python scripts/dashboard/test_alerts.py --promtool /tmp/dashboard-alert-tools/promtool
       - name: Check deterministic manifests and deployment limits
         run: |
           python manifests/analytics-pilot/render.py

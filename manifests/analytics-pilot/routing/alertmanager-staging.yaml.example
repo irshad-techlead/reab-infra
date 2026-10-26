@@ -21,4 +21,4 @@ spec:
             region: eu-west-1
           sendResolved: true
           subject: 'REAB staging dashboard alert'
-          message: '{{ range .Alerts }}{{ .Labels.alertname }}: {{ .Annotations.summary }} ({{ .Status }}){{ "\n" }}{{ end }}'
+          message: '{{ range .Alerts }}{{ .Labels.alertname }} ({{ .Status }}){{ "\n" }}Namespace: {{ .Labels.namespace }}{{ with .Labels.cronjob }}; CronJob: {{ . }}{{ end }}{{ with .Labels.deployment }}; Deployment: {{ . }}{{ end }}{{ with .Labels.statefulset }}; StatefulSet: {{ . }}{{ end }}{{ "\n" }}{{ .Annotations.summary }}{{ with .Annotations.description }}{{ "\n" }}{{ . }}{{ end }}{{ "\n\n" }}{{ end }}'

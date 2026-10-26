@@ -1073,6 +1073,35 @@ for env in ["staging", "production"]:
             },
         ),
     ]
+    if env == "staging":
+        def cron_failure(name):
+            # Ownership excludes recovery/manual jobs from the daily backup.
+            # Aggregate away job IDs so each five-minute retry cannot create
+            # a new alert identity or bypass Alertmanager's repeat interval.
+            failure = f'max by(namespace) (kube_job_status_start_time{{namespace="{ns}"}} and on(namespace,job_name) (kube_job_status_failed{{namespace="{ns}"}} > 0) and on(namespace,job_name) kube_job_owner{{namespace="{ns}",owner_kind="CronJob",owner_name="{name}"}})'
+            success = f'max by(namespace) (kube_cronjob_status_last_successful_time{{namespace="{ns}",cronjob="{name}"}})'
+            return f"({failure} > on(namespace) {success}) or ({failure} unless on(namespace) {success})"
+
+        for rule in rules:
+            cron = {
+                "DashboardAnalyticsBackupFailed": "analytics-backup",
+                "DashboardArchiveRetentionFailed": "dashboard-archive-retention",
+            }.get(rule["alert"])
+            if cron:
+                rule["expr"] = cron_failure(cron)
+                rule["labels"]["cronjob"] = cron
+                rule["annotations"]["summary"] = f"{cron} failed without a newer successful run"
+                rule["annotations"]["description"] = f"Inspect the latest failed Job owned by {cron} in {ns}. Older failures clear after a verified newer success."
+        rules.append(dict(
+            alert="DashboardAnalyticsBackupRecoveryFailed",
+            expr=cron_failure("analytics-backup-recovery"),
+            **{"for": "5m"},
+            labels={"severity": "critical", "cronjob": "analytics-backup-recovery"},
+            annotations={
+                "summary": "Analytics backup recovery failed without a newer successful run",
+                "description": f"Inspect analytics-backup-recovery and the durable analytics-backup-state journal in {ns}; verify the original workload replicas are restored.",
+            },
+        ))
     for rule in rules:
         rule["labels"]["namespace"] = ns
     extras.append(
