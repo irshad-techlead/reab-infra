@@ -59,7 +59,7 @@ def verify_runtime(deployment, command):
         return
     expected = app["image"]
     expected_digest = None
-    groups = [(NS, "backend"), ("dashboard-analytics-staging", "processor"), ("dashboard-analytics-staging", "collector")]
+    groups = [(NS, "backend"), ("dashboard-analytics-staging", "processor"), ("dashboard-analytics-staging", "collector"), ("dashboard-analytics-staging", "relay")]
     for namespace, role in groups:
         workload = resource(namespace, "deployment", role)
         desired = workload["spec"].get("replicas", 0)
@@ -78,7 +78,7 @@ def verify_runtime(deployment, command):
                     raise ValueError("Backend replicas disagree on their image")
                 expected_digest = digest
             if pod["metadata"].get("deletionTimestamp") or digest != expected_digest or not status.get("state", {}).get("running"):
-                raise ValueError("Every API/collector/processor must run the same reviewed image")
+                raise ValueError("Every API/collector/processor/relay must run the same reviewed image")
             if role != "collector" and not status.get("ready"):
                 raise ValueError("Runtime is not ready: " + role)
             # A deliberately budget-paused collector may be unready. Its new
@@ -86,6 +86,8 @@ def verify_runtime(deployment, command):
             probe = "if(process.env.BYTE_PROGRESS_PIPELINE_ENABLED!=='true'||!require('fs').existsSync('dist/creator-dashboard/analytics/progress-ledger.js'))process.exit(1)"
             if role == "processor":
                 probe += ";if(!process.env.DASHBOARD_STORE_DB_URL||new URL(process.env.DASHBOARD_STORE_DB_URL).username!=='dashboard_progress')process.exit(1)"
+            if role == "relay":
+                probe += ";if(!process.env.DASHBOARD_STORE_DB_URL||new URL(process.env.DASHBOARD_STORE_DB_URL).username!=='dashboard_progress_relay'||!process.env.ANALYTICS_TOS_ACCESS_KEY||!process.env.ANALYTICS_SQS_CORE_URL||!require('fs').existsSync('dist/creator-dashboard/analytics/progress-journal-relay.js'))process.exit(1)"
             k("-n", namespace, "exec", pod["metadata"]["name"], "-c", role, "--", "node", "-e", probe)
 
 
