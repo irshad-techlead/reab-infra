@@ -1,0 +1,47 @@
+apiVersion: monitoring.coreos.com/v1alpha1
+kind: AlertmanagerConfig
+metadata:
+  name: reab-phase3-staging
+spec:
+  route:
+    receiver: reab-phase3-staging
+    groupBy: [alertname, namespace, pipeline, severity]
+    groupWait: 30s
+    groupInterval: 5m
+    repeatInterval: 3h
+    matchers:
+      - {name: alert_scope, value: reab-phase3-staging, matchType: '='}
+      - {name: service, value: content-moderation, matchType: '='}
+      - {name: alertname, value: 'ReabPhase3(ModerationTargetUnavailable|ModerationDeploymentUnavailable|AnalysisJobFailed|AnalysisJobOverdue)', matchType: '=~'}
+      - {name: pipeline, value: 'publication|classification|none', matchType: '=~'}
+      - {name: severity, value: 'warning|critical', matchType: '=~'}
+  receivers:
+    - name: reab-phase3-staging
+      pagerdutyConfigs:
+        - routingKey:
+            name: reab-phase3-staging-pagerduty
+            key: routing-key
+          url: https://events.pagerduty.com/v2/enqueue
+          sendResolved: true
+          client: REAB staging monitoring
+          clientURL: https://github.com/Ulearna-Tech/reab-infra/blob/main/docs/runbooks/phase3-staging-alerts.md
+          source: reab-staging-moderation
+          component: content-moderation
+          group: reab-phase3-staging
+          class: media-analysis
+          severity: '{{ if eq .CommonLabels.severity "critical" }}critical{{ else }}warning{{ end }}'
+          description: 'REAB staging {{ .CommonLabels.alertname }}'
+          # Override Alertmanager's default details, which serialize all alert
+          # labels and annotations. Only these bounded fields leave the cluster.
+          details:
+            # Alertmanager 0.28 fills omitted default detail keys automatically.
+            # Override these explicitly so the default alert JSON cannot leak.
+            - {key: firing, value: '{{ len .Alerts.Firing }}'}
+            - {key: resolved, value: '{{ len .Alerts.Resolved }}'}
+            - {key: num_firing, value: '{{ len .Alerts.Firing }}'}
+            - {key: num_resolved, value: '{{ len .Alerts.Resolved }}'}
+            - {key: environment, value: staging}
+            - {key: service, value: content-moderation}
+            - {key: status, value: '{{ .Status }}'}
+            - {key: alert, value: '{{ .CommonLabels.alertname }}'}
+            - {key: pipeline, value: '{{ .CommonLabels.pipeline }}'}

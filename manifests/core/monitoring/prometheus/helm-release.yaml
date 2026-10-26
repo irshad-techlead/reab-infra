@@ -67,6 +67,15 @@ spec:
           repeat_interval: 3h
           receiver: "slack-notifications"
           routes:
+            # Operator-generated namespace routes continue to sibling routes.
+            # If Phase 3's receiver is absent or rejected (for example a missing
+            # routing-key Secret), its reserved staging scope must not fall
+            # through to the production Slack receiver below.
+            - matchers:
+                - namespace="staging"
+                - alert_scope="reab-phase3-staging"
+              receiver: "phase3-staging-unconfigured"
+              continue: false
             - matchers:
                 - severity="critical"
                 - namespace!="dashboard-analytics-staging"
@@ -76,6 +85,7 @@ spec:
                 - namespace!="dashboard-analytics-staging"
               receiver: "slack-notifications"
         receivers:
+          - name: "phase3-staging-unconfigured"
           - name: "slack-notifications"
             slack_configs:
               - send_resolved: true
