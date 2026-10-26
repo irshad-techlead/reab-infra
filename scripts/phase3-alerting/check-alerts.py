@@ -53,7 +53,7 @@ def case(name,data,observations):
     return {'name':name,'interval':'30s','input_series':data,'alert_rule_test':checks}
 
 def rule_tests(directory,promtool):
-    rules=load(MANIFESTS/'prometheus-rule.yaml')['spec']
+    rules=load(MANIFESTS/'rules/prometheus-rule.yaml')['spec']
     global ANNOTATIONS
     ANNOTATIONS={r['alert']:r['annotations'] for g in rules['groups'] for r in g['rules']}
     save(directory/'rules.yaml',rules)
@@ -195,7 +195,7 @@ def payload_tests(directory,alertmanager,config,base_url):
 
 def main():
     parser=argparse.ArgumentParser();parser.add_argument('--tools',required=True,type=Path);args=parser.parse_args()
-    config=load(MANIFESTS/'alertmanager-config.yaml')
+    config=load(MANIFESTS/'receiver/alertmanager-config.yaml')
     # Namespaces are injected by Kustomize and the Operator. No live Secret or
     # receiver is created by this program; every local request uses a dummy key.
     for name in ['promtool','amtool','alertmanager']:assert (args.tools/name).is_file()

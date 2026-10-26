@@ -12,15 +12,33 @@ remains an option for a later, separately reviewed infrastructure change.
 
 ## Current state
 
-- The receiver and four rules are an opt-in Kustomize directory at
-  `manifests/phase3-alerting/staging`. No Flux root references it.
+- The complete `manifests/phase3-alerting/staging` bundle is for offline
+  validation. Live deployment uses separate `credentials`, `receiver` and
+  `rules` paths so rules cannot start while a missing key is being repaired.
+- `manifests/clusters/main/phase3-alerting-staging.yaml` links credentials first,
+  checks the ExternalSecret's readiness, then reconciles the receiver. It does
+  not link the rules. Do not merge that rollout before the approved key is
+  stored. Link rules in a subsequent change only after the generated receiver
+  and delivery readiness have been verified live.
 - A narrow shared-config guard reserves only `namespace=staging` and
   `alert_scope=reab-phase3-staging`. It discards this scope when the dedicated
   receiver is unavailable instead of sending it to the production Slack route.
 - Other namespaces and existing alert scopes keep their existing routing.
-- Account signup, the Free subscription, the named responder, mobile enrollment,
-  secure key storage and actual notification receipt must be verified before
-  this setup can be marked active. The signup encountered a CAPTCHA failure.
+- Browser checks on 26 October 2026 confirmed the Free Monthly subscription at
+  US$0 in the `ulearna` workspace. Named responder Irshad Ansari has immediate
+  high- and low-urgency email rules for `admin@reab.com`; the existing login-email
+  rules remain as backup. One contact test was requested, not counted as receipt.
+- The dedicated service `Reab Phase 3 Staging` (`P6XNXUK`) has one Events API v2
+  integration. Its approved key was verified in the dedicated AWS secret below;
+  the protected local transfer file was removed. No key value is in Git.
+  Dynamic severity-to-urgency mapping was saved on the Free
+  plan. It reuses the existing single Default escalation policy, whose sole
+  responder is always on call and whose repeat count is zero. Acknowledged
+  incidents are not automatically retriggered or resolved.
+- Mobile enrollment, generated receiver validation and actual email/push receipt
+  remain activation/acceptance checks. Reconcile any failed integration request
+  against the service's integration list before retrying; an expired session
+  initially rejected this setup and no duplicate integration was created.
 - This work changes no upload, tagging/capture flag, AI budget or BytePlus setting.
 
 ## Alert conditions
@@ -73,19 +91,29 @@ payload with synthetic private markers and a localhost-only destination.
    service-scoped Events API v2 key and storing it are security-sensitive actions
    requiring confirmation. No account API key or broad administration token is
    needed. Keep keys out of Git, chat, screenshots, shell history and logs.
-4. Store the reviewed key in the approved secret source and synchronize the
+4. Store the reviewed key in AWS Secrets Manager `staging/reab-phase3-pagerduty`
+   in `eu-west-1`, JSON property `routing-key`, using the AWS-managed
+   `aws/secretsmanager` encryption key. This dedicated secret adds the published
+   per-secret and API charges. It reuses the existing ClusterSecretStore and
+   IAM role; no new IAM grant or customer KMS key is needed. Synchronize the
    Kubernetes Secret `staging/reab-phase3-staging-pagerduty`, field `routing-key`.
-   Confirm recovery/ownership of that secret source. No cloud secret, IAM grant
-   or Kubernetes credential is provisioned by these manifests or offline tests.
+   Confirm recovery/ownership of that secret source. The ExternalSecret maps
+   just that property, rather than extracting unrelated credentials. The AWS
+   secret/key is created only under the separate approved operation, not by CI.
 5. Deploy the shared isolation guard first and confirm Alertmanager is healthy.
    The generated receiver must exist before applying the rules. Confirm the
    Operator selects the staging AlertmanagerConfig and can resolve its Secret.
-6. Explicitly apply/link the opt-in receiver/rules only after the above checks.
+6. Merge the credential/receiver rollout after its checks pass and wait for
+   both Flux Kustomizations to become Ready. Do not treat the receiver's apply
+   result alone as evidence that Alertmanager accepted its configuration.
    Inspect the generated route with `amtool config routes show/test` without
    printing the full configuration or any key. The Operator enforces the staging
    namespace and sets its first-level route to continue. The next guard must
    stop it before existing production Slack routes. If the receiver is rejected,
    the guard intentionally drops this new scope; activation is not successful.
+   The four rules remain unlinked until that live check and delivery readiness
+   pass, then are linked by a subsequent checked change. Do not apply the
+   complete offline bundle as a shortcut around this sequence.
 7. Run the reviewed firing/recovery drill only after the recipient, phone and
    test-message scope are confirmed. Record email arrival, phone arrival,
    acknowledgement, deduplication, reminders, resolution and failure behavior.
@@ -117,6 +145,14 @@ An independent external monitoring heartbeat and delivery-failure escalation
 remain acceptance items. A monitor inside this cluster cannot prove detection
 of the whole cluster's disappearance. No new external monitoring subscription
 is included in this change.
+
+The initial single-responder policy is not backup coverage. Zero policy repeats
+and no automatic acknowledged retrigger bound PagerDuty's escalation loop;
+Alertmanager still repeats unresolved groups every three hours. Verify actual
+deduplication and reminder behavior in the bounded drill. Keep the rule rollout
+and two synthetic incident groups pending until email/phone readiness is
+confirmed. The drill covers a warning, a critical incident, their duplicates,
+acknowledgement and matched recoveries; it includes no application outage.
 
 ## Local checks
 

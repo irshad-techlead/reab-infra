@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - 'manifests/phase3-alerting/**'
+      - 'manifests/clusters/main/phase3-alerting-staging.yaml'
       - 'manifests/core/monitoring/prometheus/helm-release.yaml'
       - 'scripts/phase3-alerting/**'
       - 'docs/runbooks/phase3-staging-alerts.md'
@@ -27,6 +28,9 @@ jobs:
       - name: Render manifests without connecting to a cluster
         run: |
           kubectl kustomize manifests/phase3-alerting/staging > /tmp/reab-phase3-alerts.yaml
+          kubectl kustomize manifests/phase3-alerting/staging/credentials > /tmp/reab-phase3-alert-credentials.yaml
+          kubectl kustomize manifests/phase3-alerting/staging/receiver > /tmp/reab-phase3-alert-receiver.yaml
+          kubectl kustomize manifests/phase3-alerting/staging/rules > /tmp/reab-phase3-alert-rules.yaml
           kubectl kustomize manifests/core/monitoring/prometheus > /tmp/reab-monitoring.yaml
           kubectl kustomize manifests/apps/staging > /tmp/reab-staging.yaml
           git diff --check

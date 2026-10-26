@@ -1,9 +1,10 @@
-# Deliberately opt-in: no Flux root references this directory.
-# Apply only after the staging isolation guard is deployed, the service key is
-# stored as a Secret and the account/notification routes have been verified.
+# Complete bundle for offline validation. Live Flux reconciles credentials and
+# receiver separately. Keep rules unlinked until live receiver and delivery
+# readiness have been verified; do not use this bundle for staged activation.
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 namespace: staging
 resources:
-  - prometheus-rule.yaml
-  - alertmanager-config.yaml
+  - credentials
+  - receiver
+  - rules

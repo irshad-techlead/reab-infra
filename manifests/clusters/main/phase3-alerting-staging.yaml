@@ -1,0 +1,41 @@
+# Credentials become Ready before the receiver is reconciled. There is no rules
+# Kustomization here: verify the generated receiver and actual delivery readiness
+# before linking that final opt-in path in a subsequent reviewed change.
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: phase3-staging-alert-credentials
+  namespace: flux-system
+spec:
+  interval: 5m
+  retryInterval: 1m
+  timeout: 2m
+  dependsOn:
+    - name: core
+  path: ./manifests/phase3-alerting/staging/credentials
+  # Retain the encrypted-secret synchronization on root removal. Credential
+  # retirement is an explicit operation after the owned rules are stopped.
+  prune: false
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  healthChecks:
+    - apiVersion: external-secrets.io/v1
+      kind: ExternalSecret
+      name: reab-phase3-staging-pagerduty
+      namespace: staging
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: phase3-staging-alert-receiver
+  namespace: flux-system
+spec:
+  interval: 5m
+  dependsOn:
+    - name: phase3-staging-alert-credentials
+  path: ./manifests/phase3-alerting/staging/receiver
+  prune: true
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
