@@ -80,6 +80,7 @@ def main():
         subprocess.run([str(args.amtool.resolve()), "check-config", str(path)], check=True)
         for alert, severity, resource, expected in [
             ("KubeQuotaFullyUsed", "info", "persistentvolumeclaims", "dashboard-staging-informational"),
+            ("InfoInhibitor", "none", "", "dashboard-staging-informational"),
             ("KubeQuotaAlmostFull", "info", "limits.memory", "dashboard-staging-informational"),
             ("KubeQuotaFullyUsed", "warning", "persistentvolumeclaims", "dashboard-staging-email"),
             ("DashboardAnalyticsDiskLow", "warning", "", "dashboard-staging-email"),
@@ -91,7 +92,7 @@ def main():
         subprocess.run([str(args.amtool.resolve()), "config", "routes", "test", "--config.file="+str(path), "--verify.receivers=unmatched",
             "namespace=production", "alertname=KubeQuotaFullyUsed", "severity=info"], check=True)
     print("Seven staging alert timing, ownership, retry-identity and recovery cases passed")
-    print("Seven actual Alertmanager severity/destination/isolation cases passed")
+    print("Eight actual Alertmanager severity/destination/isolation cases passed")
 
 
 if __name__ == "__main__":

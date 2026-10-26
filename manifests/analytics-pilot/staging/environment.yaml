@@ -343,7 +343,7 @@ spec:
     - receiver: dashboard-staging-informational
       matchers:
       - name: severity
-        value: ^info$
+        value: ^(info|none)$
         matchType: =~
       continue: false
   receivers:

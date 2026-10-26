@@ -17,7 +17,7 @@ spec:
       - receiver: dashboard-staging-informational
         matchers:
           - name: severity
-            value: '^info$'
+            value: '^(info|none)$'
             matchType: '=~'
         continue: false
   receivers:
@@ -29,6 +29,6 @@ spec:
           sendResolved: true
           subject: 'REAB staging dashboard alert'
           message: '{{ range .Alerts }}{{ .Labels.alertname }} ({{ .Status }}){{ "\n" }}Namespace: {{ .Labels.namespace }}{{ with .Labels.cronjob }}; CronJob: {{ . }}{{ end }}{{ with .Labels.deployment }}; Deployment: {{ . }}{{ end }}{{ with .Labels.statefulset }}; StatefulSet: {{ . }}{{ end }}{{ "\n" }}{{ .Annotations.summary }}{{ with .Annotations.description }}{{ "\n" }}{{ . }}{{ end }}{{ "\n\n" }}{{ end }}'
-    # Fixed PVC-count/memory reservations are informational budget signals.
+    # Informational budget signals and inhibition controls are not pager events.
     # Keep them visible in monitoring; warnings and criticals still use SNS.
     - name: dashboard-staging-informational
