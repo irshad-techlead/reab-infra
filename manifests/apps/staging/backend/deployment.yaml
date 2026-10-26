@@ -77,9 +77,10 @@ spec:
               value: "true"
             - name: DASHBOARD_BACKGROUND_SECTIONS_ENABLED
               value: "true"
-            # Activate only after retained source/serving migrations and reconciliation.
+            # Staging: 8,552 creators / 1,962,015 retained facts reconciled on 2026-10-26.
+            # Account capabilities still require a current committed import.
             - name: DASHBOARD_RETAINED_HISTORY_ENABLED
-              value: "false"
+              value: "true"
             # Four GiB of accounted history on the explicitly expanded 8 GiB disk.
             - name: DASHBOARD_RETAINED_STORE_BYTES
               value: "4294967296"
