@@ -1,5 +1,6 @@
 """Exercise actual staging alert expressions with the deployed promtool version."""
 import argparse
+import json
 from pathlib import Path
 import subprocess
 import tempfile
@@ -28,6 +29,7 @@ def success(cron, at=200):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--promtool", type=Path, required=True)
+    parser.add_argument("--amtool", type=Path, required=True)
     args = parser.parse_args()
     docs = list(yaml.safe_load_all((ROOT / "manifests/analytics-pilot/staging/environment.yaml").read_text()))
     spec = next(d["spec"] for d in docs if d["kind"] == "PrometheusRule")
@@ -61,7 +63,36 @@ def main():
         (tmp/"tests.yaml").write_text(yaml.safe_dump({"rule_files": ["rules.yaml"], "evaluation_interval": "1m", "tests": tests}))
         subprocess.run([str(args.promtool.resolve()), "check", "rules", str(tmp/"rules.yaml")], check=True)
         subprocess.run([str(args.promtool.resolve()), "test", "rules", str(tmp/"tests.yaml")], check=True)
+        notification = next(d["spec"] for d in docs if d["kind"] == "AlertmanagerConfig")
+        def route(node):
+            out = {"receiver": node["receiver"]}
+            if "matchers" in node:
+                out["matchers"] = [m["name"]+m.get("matchType", "=")+json.dumps(m["value"]) for m in node["matchers"]]
+            if "routes" in node: out["routes"] = [route(child) for child in node["routes"]]
+            if "continue" in node: out["continue"] = node["continue"]
+            return out
+        scoped = route(notification["route"])
+        # The operator injects the owning namespace matcher into this route.
+        scoped.setdefault("matchers", []).append('namespace="'+NS+'"')
+        config = {"route": {"receiver": "unmatched", "routes": [scoped]},
+            "receivers": [{"name": "unmatched"}, *[{"name": r["name"]} for r in notification["receivers"]]]}
+        path = tmp/"routing.yaml";path.write_text(yaml.safe_dump(config))
+        subprocess.run([str(args.amtool.resolve()), "check-config", str(path)], check=True)
+        for alert, severity, resource, expected in [
+            ("KubeQuotaFullyUsed", "info", "persistentvolumeclaims", "dashboard-staging-informational"),
+            ("InfoInhibitor", "none", "", "dashboard-staging-informational"),
+            ("KubeQuotaAlmostFull", "info", "limits.memory", "dashboard-staging-informational"),
+            ("KubeQuotaFullyUsed", "warning", "persistentvolumeclaims", "dashboard-staging-email"),
+            ("DashboardAnalyticsDiskLow", "warning", "", "dashboard-staging-email"),
+            ("DashboardAnalyticsBackupRecoveryFailed", "critical", "", "dashboard-staging-email"),
+            ("DashboardAnalyticsWorkerUnavailable", "critical", "", "dashboard-staging-email"),
+        ]:
+            subprocess.run([str(args.amtool.resolve()), "config", "routes", "test", "--config.file="+str(path), "--verify.receivers="+expected,
+                "namespace="+json.dumps(NS), "alertname="+json.dumps(alert), "severity="+json.dumps(severity), "resource="+json.dumps(resource)], check=True)
+        subprocess.run([str(args.amtool.resolve()), "config", "routes", "test", "--config.file="+str(path), "--verify.receivers=unmatched",
+            "namespace=production", "alertname=KubeQuotaFullyUsed", "severity=info"], check=True)
     print("Seven staging alert timing, ownership, retry-identity and recovery cases passed")
+    print("Eight actual Alertmanager severity/destination/isolation cases passed")
 
 
 if __name__ == "__main__":

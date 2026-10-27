@@ -53,7 +53,7 @@ def case(name,data,observations):
     return {'name':name,'interval':'30s','input_series':data,'alert_rule_test':checks}
 
 def rule_tests(directory,promtool):
-    rules=load(MANIFESTS/'prometheus-rule.yaml')['spec']
+    rules=load(MANIFESTS/'rules/prometheus-rule.yaml')['spec']
     global ANNOTATIONS
     ANNOTATIONS={r['alert']:r['annotations'] for g in rules['groups'] for r in g['rules']}
     save(directory/'rules.yaml',rules)
@@ -85,55 +85,44 @@ def rule_tests(directory,promtool):
     command(promtool,'test','rules',directory/'test.yaml')
     print(f'Prometheus: {len(tests)} timing, recovery, missing-target and namespace cases passed')
 
-def translate_receiver(config,base_url):
-    pd=deepcopy(config['spec']['receivers'][0]['pagerdutyConfigs'][0])
-    pd.pop('routingKey')
-    pd['routing_key']='00000000000000000000000000000000'
-    for old,new in [('clientURL','client_url'),('sendResolved','send_resolved')]:
-        pd[new]=pd.pop(old)
-    pd['details']={item['key']:item['value'] for item in pd['details']}
-    pd['url']=base_url+'/pagerduty'
-    return {'name':'phase3-local','pagerduty_configs':[pd]}
-
-def combined_config(config,base_url,with_pagerduty=True):
+def combined_config(base_url):
     original=load(ROOT/'manifests/core/monitoring/prometheus/helm-release.yaml')['spec']['values']['alertmanager']['config']
     base=deepcopy(original)
     base.pop('global',None)
-    # Every notifier in the local test points to our local HTTP capture server.
+    # Retired Phase 3 has no notifier. Redirect legacy Slack to localhost only.
     for rec in base['receivers']:
+        assert not rec.get('pagerduty_configs'), 'Retired PagerDuty notifier remains'
         for slack in rec.get('slack_configs',[]):slack['api_url']=base_url+'/slack'
-    if with_pagerduty:
-        source=config['spec']['route']
-        route={'receiver':'phase3-local','continue':True,'matchers':['namespace="staging"']}
-        route['matchers'] += [m['name']+m['matchType']+json.dumps(m['value']) for m in source['matchers']]
-        route.update({dest:source[src] for src,dest in [('groupBy','group_by'),('groupWait','group_wait'),('groupInterval','group_interval'),('repeatInterval','repeat_interval')]})
-        base['route']['routes'].insert(0,route)
-        base['receivers'].append(translate_receiver(config,base_url))
     return base
 
-def routing_tests(directory,amtool,config,base_url):
+def routing_tests(directory,amtool,base_url):
+    path=directory/'routes.yaml';save(path,combined_config(base_url))
+    command(amtool,'check-config',path)
     count=0
-    for active in [False,True]:
-        path=directory/f'routes-{active}.yaml';save(path,combined_config(config,base_url,active))
-        command(amtool,'check-config',path)
-        for namespace in ['staging','production']:
-            for severity in ['warning','critical']:
-                for pipeline in ['classification','publication','none']:
-                    labels={**BASE_LABELS,'namespace':namespace,'severity':severity,'pipeline':pipeline,'alertname':NAMES[3]}
-                    receiver='phase3-local,phase3-staging-unconfigured' if active and namespace=='staging' else ('phase3-staging-unconfigured' if namespace=='staging' else 'slack-notifications')
-                    command(amtool,'config','routes','test',f'--config.file={path}',f'--verify.receivers={receiver}',*[f'{k}={v}' for k,v in labels.items()]);count+=1
-        for changed in [{'alertname':'UnreviewedAlert'},{'pipeline':'private-title-marker'},{'service':'other-service'},{'severity':'unknown'}]:
-            labels={**BASE_LABELS,'alertname':NAMES[3],**changed}
-            command(amtool,'config','routes','test',f'--config.file={path}','--verify.receivers=phase3-staging-unconfigured',*[f'{k}={v}' for k,v in labels.items()]);count+=1
-        command(amtool,'config','routes','test',f'--config.file={path}','--verify.receivers=slack-notifications','namespace=staging','alertname=OtherStagingAlert','severity=critical');count+=1
-    print(f'Alertmanager: {count} receiver-present/absent, namespace and allowlist cases passed')
+    for namespace in ['staging','production']:
+        for severity in ['warning','critical']:
+            for pipeline in ['classification','publication','none']:
+                labels={**BASE_LABELS,'namespace':namespace,'severity':severity,'pipeline':pipeline,'alertname':NAMES[3]}
+                receiver='phase3-staging-unconfigured' if namespace=='staging' else 'slack-notifications'
+                command(amtool,'config','routes','test',f'--config.file={path}',f'--verify.receivers={receiver}',*[f'{k}={v}' for k,v in labels.items()]);count+=1
+    for changed in [{'alertname':'UnreviewedAlert'},{'pipeline':'private-title-marker'},{'service':'other-service'},{'severity':'unknown'}]:
+        labels={**BASE_LABELS,'alertname':NAMES[3],**changed}
+        command(amtool,'config','routes','test',f'--config.file={path}','--verify.receivers=phase3-staging-unconfigured',*[f'{k}={v}' for k,v in labels.items()]);count+=1
+    command(amtool,'config','routes','test',f'--config.file={path}','--verify.receivers=slack-notifications','namespace=staging','alertname=OtherStagingAlert','severity=critical');count+=1
+    # Future edits must not accidentally restore credential or rule activation.
+    assert not (ROOT/'manifests/clusters/main/phase3-alerting-staging.yaml').exists()
+    assert not (MANIFESTS/'receiver/alertmanager-config.yaml').exists()
+    assert not (MANIFESTS/'credentials/external-secret.yaml').exists()
+    offline=list(yaml.safe_load_all(command('kubectl','kustomize',MANIFESTS)))
+    assert len(offline)==1 and offline[0]['kind']=='PrometheusRule'
+    print(f'Alertmanager: {count} retired-scope, namespace and legacy-routing cases passed; rules offline only')
 
 class Capture(http.server.BaseHTTPRequestHandler):
     events=[]
     def do_POST(self):
         body=json.loads(self.rfile.read(int(self.headers['Content-Length'])))
         type(self).events.append((self.path,body))
-        self.send_response(202);self.send_header('Content-Type','application/json');self.end_headers();self.wfile.write(b'{"status":"success"}')
+        self.send_response(200);self.send_header('Content-Type','text/plain');self.end_headers();self.wfile.write(b'ok')
     def log_message(self,*args):pass
 
 def post(url,value):
@@ -147,10 +136,9 @@ def until(predicate,limit=15):
         time.sleep(.1)
     raise AssertionError('Local Alertmanager expectation timed out')
 
-def payload_tests(directory,alertmanager,config,base_url):
-    data=combined_config(config,base_url)
+def payload_tests(directory,alertmanager,base_url):
+    data=combined_config(base_url)
     data['route'].update(group_wait='1s',group_interval='1s',repeat_interval='1h')
-    data['route']['routes'][0].update(group_wait='1s',group_interval='1s',repeat_interval='1h')
     path=directory/'live-local.yaml';save(path,data)
     with socket.socket() as s:s.bind(('127.0.0.1',0));port=s.getsockname()[1]
     api=f'http://127.0.0.1:{port}'
@@ -166,38 +154,31 @@ def payload_tests(directory,alertmanager,config,base_url):
             def timestamp(delta):return (datetime.now(timezone.utc)+timedelta(seconds=delta)).isoformat()
             alerts=[]
             for severity,alert in [('critical',NAMES[3]),('warning',NAMES[2])]:
-                alerts.append({'labels':{**BASE_LABELS,'pipeline':'classification','severity':severity,'alertname':alert,'title':'private-title-marker','owner':'private-person-marker'},'annotations':{'description':'https://private.invalid/video?reab_grant=private-grant-marker','transcript':'private-transcript-marker'},'generatorURL':'https://private.invalid/source?token=private-generator-marker','startsAt':timestamp(-10),'endsAt':timestamp(60)})
+                alerts.append({'labels':{**BASE_LABELS,'pipeline':'classification','severity':severity,'alertname':alert,'title':'private-title-marker','owner':'private-person-marker'},'annotations':{'description':'private-url-marker','transcript':'private-transcript-marker'},'startsAt':timestamp(-10),'endsAt':timestamp(60)})
             post(api+'/api/v2/alerts',alerts)
-            until(lambda:len(Capture.events)==2)
             post(api+'/api/v2/alerts',alerts)
-            time.sleep(2)
-            assert len(Capture.events)==2,'Duplicate alert created a second notification'
-            for route,event in Capture.events:
-                assert route=='/pagerduty','Owned staging alert leaked to Slack'
-                assert event['event_action']=='trigger'
-                rendered=json.dumps(event)
-                assert 'private-' not in rendered,'Default alert details leaked private labels/annotations'
-                assert set(event['payload']['custom_details'])=={'firing','resolved','num_firing','num_resolved','environment','service','status','alert','pipeline'}
-            assert {event['payload']['severity'] for _,event in Capture.events}=={'critical','warning'}
-            keys={e['dedup_key'] for _,e in Capture.events};assert len(keys)==2
+            time.sleep(3)
+            assert not Capture.events,'Retired Phase 3 alert escaped its non-notifying guard'
             for a in alerts:a['endsAt']=timestamp(-1)
             post(api+'/api/v2/alerts',alerts)
-            until(lambda:len(Capture.events)==4)
-            resolved=Capture.events[2:]
-            assert all(path=='/pagerduty' and e['event_action']=='resolve' for path,e in resolved)
-            assert {e['dedup_key'] for _,e in resolved}==keys
-            assert all('private-' not in json.dumps(e) for _,e in resolved)
+            time.sleep(2)
+            assert not Capture.events,'Retired Phase 3 recovery escaped its guard'
+            # Positive control proves the notifier is running, rather than silently broken.
+            control={'labels':{'namespace':'staging','alertname':'OtherStagingAlert','severity':'critical'},'annotations':{'summary':'Local legacy route control','description':'No external delivery'},'startsAt':timestamp(-10),'endsAt':timestamp(60)}
+            post(api+'/api/v2/alerts',[control]);until(lambda:len(Capture.events)==1)
+            assert Capture.events[0][0]=='/slack' and Capture.events[0][1]['attachments'][0]['color']=='danger'
+            control['endsAt']=timestamp(-1)
+            post(api+'/api/v2/alerts',[control]);until(lambda:len(Capture.events)==2)
+            assert all(p=='/slack' and 'private-' not in json.dumps(e) for p,e in Capture.events)
         finally:
             process.terminate()
             try:process.wait(timeout=5)
             except subprocess.TimeoutExpired:process.kill();process.wait()
-    print('Local notifier: trigger, deduplication, severity, sanitized payload and matched recovery passed; no external messages')
+    print('Local notifier: retired firing, duplicate and recovery events suppressed; legacy Slack control delivered locally; no external messages')
 
 def main():
     parser=argparse.ArgumentParser();parser.add_argument('--tools',required=True,type=Path);args=parser.parse_args()
-    config=load(MANIFESTS/'alertmanager-config.yaml')
-    # Namespaces are injected by Kustomize and the Operator. No live Secret or
-    # receiver is created by this program; every local request uses a dummy key.
+    # No live resource or notification is created by this offline program.
     for name in ['promtool','amtool','alertmanager']:assert (args.tools/name).is_file()
     with tempfile.TemporaryDirectory(prefix='reab-phase3-alerts-') as folder:
         directory=Path(folder)
@@ -206,8 +187,8 @@ def main():
         worker=threading.Thread(target=server.serve_forever,daemon=True);worker.start()
         try:
             url=f'http://127.0.0.1:{server.server_port}'
-            routing_tests(directory,args.tools/'amtool',config,url)
-            payload_tests(directory,args.tools/'alertmanager',config,url)
+            routing_tests(directory,args.tools/'amtool',url)
+            payload_tests(directory,args.tools/'alertmanager',url)
         finally:server.shutdown();server.server_close();worker.join()
 
 if __name__=='__main__':main()

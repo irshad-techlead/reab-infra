@@ -38,7 +38,7 @@ jobs:
       - name: Verify staging alert timing and recovery
         run: |
           python scripts/phase3-alerting/download-tools.py /tmp/dashboard-alert-tools
-          python scripts/dashboard/test_alerts.py --promtool /tmp/dashboard-alert-tools/promtool
+          python scripts/dashboard/test_alerts.py --promtool /tmp/dashboard-alert-tools/promtool --amtool /tmp/dashboard-alert-tools/amtool
       - name: Check deterministic manifests and deployment limits
         run: |
           python manifests/analytics-pilot/render.py
