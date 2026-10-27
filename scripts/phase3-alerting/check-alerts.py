@@ -17,7 +17,7 @@ import yaml
 
 ROOT=Path(__file__).resolve().parents[2]
 MANIFESTS=ROOT/'manifests/phase3-alerting/staging'
-NAMES=['ReabPhase3ModerationTargetUnavailable','ReabPhase3ModerationDeploymentUnavailable','ReabPhase3AnalysisJobFailed','ReabPhase3AnalysisJobOverdue']
+NAMES=['ReabPhase3ModerationTargetUnavailable','ReabPhase3ModerationDeploymentUnavailable','ReabPhase3AnalysisJobFailed','ReabPhase3AnalysisJobOverdue','ReabPhase3OptionalEvidenceFailed']
 BASE_LABELS={'namespace':'staging','alert_scope':'reab-phase3-staging','service':'content-moderation','pipeline':'none','severity':'critical'}
 
 def command(*args):
@@ -43,7 +43,7 @@ def defaults():
 
 def expected(name,**extra):
     labels={**BASE_LABELS,**extra}
-    if name==NAMES[2]:labels['severity']='warning'
+    if name in [NAMES[2],NAMES[4]]:labels['severity']='warning'
     return {'exp_labels':labels,'exp_annotations':ANNOTATIONS[name]}
 
 def case(name,data,observations):
@@ -79,7 +79,16 @@ def rule_tests(directory,promtool):
     tests.append(case('child-stage counts do not duplicate job alerts',child,[('10m',{})]))
     reset=defaults()+[series('reab_media_analysis_stage_failures_total','5 0+0x39',namespace='staging',service='content-moderation',pipeline='publication',stage='job',failure='timeout')]
     tests.append(case('counter reset alone is not a new failed job',reset,[('10m',{})]))
-    production=defaults()+[series('reab_media_analysis_stage_failures_total','0+1x40',namespace='production',service='content-moderation',pipeline='classification',stage='job',failure='timeout'),series('reab_media_analysis_oldest_job_age_seconds','999+0x40',namespace='production',service='content-moderation',pipeline='classification')]
+    for stage in ['shadow_transcription','evidence_export']:
+        optional=defaults()+[
+            series('reab_media_analysis_stage_failures_total','0+0x2 1+0x37',namespace='staging',service='content-moderation',pipeline='publication',stage=stage,failure='unavailable'),
+            series('reab_media_analysis_stage_failures_total','0+0x40',namespace='staging',service='content-moderation',pipeline='publication',stage='job',failure='unavailable')]
+        tests.append(case(f'{stage} failure is visible when the safety job succeeds',optional,[('1m30s',{}),('4m',{NAMES[4]:[expected(NAMES[4],pipeline='publication')]}),('15m',{})]))
+    optional_reset=defaults()+[series('reab_media_analysis_stage_failures_total','5 0+0x39',namespace='staging',service='content-moderation',pipeline='publication',stage='shadow_transcription',failure='unavailable')]
+    tests.append(case('optional stage counter reset is not a new failure',optional_reset,[('10m',{})]))
+    first_failure=defaults()+[series('reab_media_analysis_stage_failures_total','1+0x40',namespace='staging',service='content-moderation',pipeline='publication',stage='shadow_transcription',failure='unavailable')]
+    tests.append(case('first observed counter already includes one failure and still clears',first_failure,[('30s',{}),('1m',{NAMES[4]:[expected(NAMES[4],pipeline='publication')]}),('15m',{})]))
+    production=defaults()+[series('reab_media_analysis_stage_failures_total','0+1x40',namespace='production',service='content-moderation',pipeline='classification',stage='job',failure='timeout'),series('reab_media_analysis_oldest_job_age_seconds','999+0x40',namespace='production',service='content-moderation',pipeline='classification'),series('reab_media_analysis_stage_failures_total','0+1x40',namespace='production',service='content-moderation',pipeline='publication',stage='shadow_transcription',failure='unavailable')]
     tests.append(case('production failure and age cannot trigger staging rules',production,[('10m',{})]))
     save(directory/'test.yaml',{'rule_files':['rules.yaml'],'evaluation_interval':'30s','tests':tests})
     command(promtool,'check','rules',directory/'rules.yaml')
@@ -191,11 +200,12 @@ def payload_tests(directory,alertmanager,base_url,config):
             until(ready)
             def timestamp(delta):return (datetime.now(timezone.utc)+timedelta(seconds=delta)).isoformat()
             alerts=[]
-            for severity,alert in [('critical',NAMES[3]),('warning',NAMES[2])]:
-                alerts.append({'labels':{**BASE_LABELS,'pipeline':'classification','severity':severity,'alertname':alert,'title':'private-title-marker','owner':'private-person-marker'},'annotations':{'description':'private-url-marker','transcript':'private-transcript-marker'},'startsAt':timestamp(-10),'endsAt':timestamp(60)})
-            post(api+'/api/v2/alerts',alerts);until(lambda:len(Capture.events)==2)
+            for severity,alert,pipeline in [('critical',NAMES[3],'classification'),('warning',NAMES[2],'classification'),('warning',NAMES[4],'publication')]:
+                alerts.append({'labels':{**BASE_LABELS,'pipeline':pipeline,'severity':severity,'alertname':alert,'title':'private-title-marker','owner':'private-person-marker'},'annotations':{'description':'private-url-marker','transcript':'private-transcript-marker'},'startsAt':timestamp(-10),'endsAt':timestamp(60)})
+            firing_count=len(alerts)
+            post(api+'/api/v2/alerts',alerts);until(lambda:len(Capture.events)==firing_count)
             post(api+'/api/v2/alerts',alerts);time.sleep(2)
-            assert len(Capture.events)==2,'Duplicate alert created another email publish'
+            assert len(Capture.events)==firing_count,'Duplicate alert created another email publish'
             for path,event in Capture.events:
                 assert path=='/sns' and event['Action']=='Publish'
                 assert event['TopicArn']=='arn:aws:sns:eu-west-1:851725225123:reab-phase3-staging-alerts'
@@ -205,14 +215,14 @@ def payload_tests(directory,alertmanager,base_url,config):
                 assert set(line.split(': ',1)[0] for line in event['Message'].splitlines())=={'Environment','Service','Alert','Pipeline','Severity','Status','Firing','Resolved','Runbook'}
             subjects={e['Subject'].replace('FIRING','RESOLVED') for _,e in Capture.events}
             for a in alerts:a['endsAt']=timestamp(-1)
-            post(api+'/api/v2/alerts',alerts);until(lambda:len(Capture.events)==4)
-            assert {e['Subject'] for _,e in Capture.events[2:]}==subjects
-            assert all(path=='/sns' and 'Status: resolved' in e['Message'] and 'private-' not in json.dumps(e) for path,e in Capture.events[2:])
+            post(api+'/api/v2/alerts',alerts);until(lambda:len(Capture.events)==2*firing_count)
+            assert {e['Subject'] for _,e in Capture.events[firing_count:]}==subjects
+            assert all(path=='/sns' and 'Status: resolved' in e['Message'] and 'private-' not in json.dumps(e) for path,e in Capture.events[firing_count:])
             invalid={'labels':{**BASE_LABELS,'alertname':'UnreviewedAlert'},'annotations':{'summary':'private-invalid-marker'},'startsAt':timestamp(-10),'endsAt':timestamp(60)}
             post(api+'/api/v2/alerts',[invalid]);time.sleep(2)
-            assert len(Capture.events)==4,'An unreviewed alert escaped its guard'
+            assert len(Capture.events)==2*firing_count,'An unreviewed alert escaped its guard'
             control={'labels':{'namespace':'staging','alertname':'OtherStagingAlert','severity':'critical'},'annotations':{'summary':'Local legacy route control','description':'No external delivery'},'startsAt':timestamp(-10),'endsAt':timestamp(60)}
-            post(api+'/api/v2/alerts',[control]);until(lambda:len(Capture.events)==5)
+            post(api+'/api/v2/alerts',[control]);until(lambda:len(Capture.events)==2*firing_count+1)
             assert Capture.events[-1][0]=='/slack'
         finally:
             process.terminate()

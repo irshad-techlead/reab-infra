@@ -12,7 +12,7 @@ spec:
     matchers:
       - {name: alert_scope, value: reab-phase3-staging, matchType: '='}
       - {name: service, value: content-moderation, matchType: '='}
-      - {name: alertname, value: 'ReabPhase3(ModerationTargetUnavailable|ModerationDeploymentUnavailable|AnalysisJobFailed|AnalysisJobOverdue)', matchType: '=~'}
+      - {name: alertname, value: 'ReabPhase3(ModerationTargetUnavailable|ModerationDeploymentUnavailable|AnalysisJobFailed|AnalysisJobOverdue|OptionalEvidenceFailed)', matchType: '=~'}
       - {name: pipeline, value: 'publication|classification|none', matchType: '=~'}
       - {name: severity, value: 'warning|critical', matchType: '=~'}
   receivers:
