@@ -178,6 +178,16 @@ CREATE TABLE IF NOT EXISTS dashboard_retained_viewers (
  owner_id INT NOT NULL,actor_id INT NOT NULL,first_ms BIGINT UNSIGNED NOT NULL,
  PRIMARY KEY(owner_id,actor_id),KEY retained_viewer_actor(actor_id,owner_id)
 ) ENGINE=InnoDB;
+-- Replaceable, private background aggregates. Source facts remain the
+-- reconciliation authority. Compressed payloads are charged at decoded size.
+CREATE TABLE IF NOT EXISTS dashboard_retained_read_models (
+ owner_id INT NOT NULL PRIMARY KEY,
+ source_digest CHAR(64) CHARACTER SET ascii NOT NULL,
+ captured_ms BIGINT UNSIGNED NOT NULL,
+ sha256 CHAR(64) CHARACTER SET ascii NOT NULL,
+ payload_bytes INT UNSIGNED NOT NULL,
+ payload LONGBLOB NOT NULL
+) ENGINE=InnoDB;
 CREATE TABLE IF NOT EXISTS dashboard_retained_jobs (
  owner_id INT NOT NULL PRIMARY KEY, next_attempt_ms BIGINT UNSIGNED NOT NULL,
  completed_ms BIGINT UNSIGNED NULL, attempts TINYINT UNSIGNED NOT NULL DEFAULT 0,

@@ -15,6 +15,7 @@ GRANT SELECT,INSERT,UPDATE,DELETE ON dashboard.dashboard_retained_jobs TO 'dashb
 GRANT SELECT,INSERT,UPDATE,DELETE ON dashboard.dashboard_retained_budget TO 'dashboard_runtime'@'%';
 GRANT SELECT ON dashboard.dashboard_retained_tombstones TO 'dashboard_runtime'@'%';
 GRANT SELECT,INSERT,DELETE ON dashboard.dashboard_retained_viewers TO 'dashboard_runtime'@'%';
+GRANT SELECT,INSERT,UPDATE,DELETE ON dashboard.dashboard_retained_read_models TO 'dashboard_runtime'@'%';
 
 -- Capture/project without runtime authority changes or operator baselines.
 GRANT SELECT ON dashboard.dashboard_progress_control TO 'dashboard_runtime'@'%';

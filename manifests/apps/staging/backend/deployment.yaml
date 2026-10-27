@@ -81,6 +81,12 @@ spec:
             # Account capabilities still require a current committed import.
             - name: DASHBOARD_RETAINED_HISTORY_ENABLED
               value: "true"
+            # Apply the additive read-model table/grants before enabling.
+            # Background imports precompute old views; source facts remain authoritative.
+            - name: DASHBOARD_RETAINED_READ_MODELS_ENABLED
+              value: "true"
+            - name: DASHBOARD_FRESHNESS_LOGS_ENABLED
+              value: "true"
             # Four GiB of accounted history on the explicitly expanded 8 GiB disk.
             - name: DASHBOARD_RETAINED_STORE_BYTES
               value: "4294967296"
