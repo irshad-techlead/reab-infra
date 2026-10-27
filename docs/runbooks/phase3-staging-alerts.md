@@ -7,53 +7,58 @@ existing dashboard alert route provides an infrastructure pattern, but its topic
 subscription and IAM scope belong to a different service and must not be reused
 without review. Email must work independently of the Reab application.
 
-## Retirement and current state
+## Current implementation and retirement history
 
-This change removes the dedicated PagerDuty receiver and ExternalSecret source
-from Git and removes their two Flux Kustomizations from the cluster root. It
-keeps all four Phase 3 rules offline. Do not apply the offline bundle directly.
-The shared non-notifying guard remains for `namespace=staging` and
-`alert_scope=reab-phase3-staging`, so retired or accidentally emitted alerts
-cannot fall through to production Slack. Other services keep their routing.
+Infrastructure #77 retired the dedicated PagerDuty service, receiver, credential
+sync and Kubernetes Secret on 27 October. Its cloud secret has a 30-day deletion
+window. Seven live route checks passed, and the four rules were absent. Shared
+PagerDuty account settings and unrelated alert routes were preserved. Historical
+proof remains in the parent workspace's Phase 3 alert delivery evidence folder.
 
-After the checked change is merged and Flux reconciles:
+The replacement Terraform stack is `terraform/phase3-email-alerts`. Its default
+is off. Enabling it creates exactly four managed resources: the dedicated SNS
+topic, topic policy, one email subscription and one separately named inline policy
+on the existing `dashboard-staging-alertmanager` role. The topic uses the existing
+AWS-managed SNS key. The policy permits only publishing to the owned topic and
+key use through regional SNS with this topic's encryption context. There is no
+new role, access key, secret, customer KMS key or role trust change. Keep the
+existing dashboard policy and service-account annotation intact.
 
-1. Verify both owned Flux Kustomizations and the owned AlertmanagerConfig are
-   absent. The old credentials Kustomization had `prune: false`, so its removal
-   intentionally leaves its ExternalSecret for explicit cleanup.
-2. Confirm the four rules are absent and no active alerts or pending delivery
-   remain for the owned scope. Check Alertmanager readiness and successful reload.
-3. Delete only ExternalSecret `staging/reab-phase3-staging-pagerduty`, then verify
-   its owner-managed target Secret is gone. Never print its contents.
-4. Schedule deletion of only AWS secret `staging/reab-phase3-pagerduty` in
-   `eu-west-1`, using a 30-day recovery window. Inspect metadata only. No IAM,
-   shared monitoring identity or other secret is removed.
-5. Delete only PagerDuty service `Reab Phase 3 Staging` (`P6XNXUK`) and its single
-   Events API v2 integration after confirming there are no unresolved incidents.
-   Keep the shared Ulearna workspace, user profile, Default Service and escalation
-   policy unchanged. Revoke the dedicated key by retiring its integration/service.
-6. Record actual live cleanup results. A merged manifest change alone does not
-   prove that the retained secret or external service was removed.
+Remote state uses the existing encrypted infrastructure state bucket with the
+separate key `phase3-email-alerts/staging/terraform.tfstate` and S3 locking.
+Inspect a saved plan before applying; only the four expected creates are allowed.
+A later rollback must be reviewed separately and must never delete shared roles,
+keys, state storage or other topics.
 
-Historical evidence from 26 October remains in
-`deliverables/phase3-alert-routing-2026-10-26` in the parent workspace. It records
-one service integration, synchronized key and seven successful route checks.
-The four rules were never activated and no synthetic incident group was sent.
-Those past results do not prove email delivery or current retirement status.
+## Deployment and email acceptance
 
-## Email replacement acceptance
+1. Pass Terraform validation, four mocked plan tests, alert timing/routing tests,
+   localhost SNS notifier checks, renders and staging server-side dry run.
+2. Review/apply the exact dedicated cloud plan. Confirm encryption, the topic
+   policy and separate inline role policy by metadata; print no credentials.
+3. AWS sends its normal confirmation email to `irshad.ansari@ulearna.com`.
+   The recipient must confirm the subscription. No additional recipient is used.
+   Reconcile pending state before retrying; do not create duplicate subscriptions.
+4. Merge the checked receiver-only Flux change. Check generated routing and
+   Alertmanager readiness/reload. The isolation guard must remain the next route.
+   The root links only `receiver`; the rules-only offline bundle stays unlinked.
+5. After subscription confirmation, run at most two synthetic incident groups,
+   one warning and one critical, through Alertmanager. Include duplicates and
+   matched recoveries: at most four intended firing/recovery emails. Require
+   actual inbox receipt, not merely SNS or notifier acceptance. No application
+   outage is included. Phone enrollment and PagerDuty acknowledgement are not
+   prerequisites for this email-only path.
+6. Link the four rules in a subsequent checked change only after delivery passes.
+   Verify rule selection, metrics, alert state and no unexpected notifier errors.
+   Preserve grouping (30s wait, 5m updates, 3h unresolved repeat) and recovery.
 
-Prepare the exact dedicated SNS topic, email subscription, minimum SNS Publish
-permission, scope, cost and rollback before making the infrastructure change.
-The selected recipient is `irshad.ansari@ulearna.com`, replacing the earlier
-`admin@reab.com` preference. Do not send additional tests to the old recipient.
-
-Confirm the subscription with the recipient, then run a reviewed bounded
-firing/recovery email drill. Verify actual inbox receipt, grouping, duplicate
-suppression, severity and recovery messages before linking the rules. Phone
-registration and PagerDuty acknowledgement are not requirements for email-only
-alerts. A named responder, delivery-failure procedure and independent external
-heartbeat still need operational acceptance.
+SNS usage charges apply; its published standard rates are US$0.50/million
+requests and US$2/100,000 email deliveries before allowances, KMS, transfer and
+tax. Reusing the existing AWS-managed key adds no new customer-key subscription.
+This channel is independent of Reab's API. Named response ownership, backup
+coverage, delivery-failure handling and an external monitoring heartbeat remain
+separate operational acceptance items. Do not infer mailbox delivery from a
+successful publish, nor whole-cluster outage detection from in-cluster checks.
 
 ## Prepared alert conditions
 
@@ -91,12 +96,13 @@ kubectl kustomize manifests/phase3-alerting/staging
 kubectl kustomize manifests/core/monitoring/prometheus
 ```
 
-Checks cover 11 rule timing/recovery cases, 17 retired-scope/legacy routing cases,
-offline-only rule rendering and a real local Alertmanager. The local notifier
-must suppress owned firing/duplicate/recovery events while a legacy Slack
-positive control still works. All HTTP delivery stays on localhost. Live
-read-only route checks must confirm the owned scope reaches the empty guard
-and unrelated staging/production routes retain their existing receivers.
+Checks cover 11 rule timing/recovery cases and 106 receiver-present/absent,
+all-alert, namespace and allowlist cases. A real local Alertmanager signs SNS
+requests with dummy credentials and verifies sanitized firing/recovery subjects,
+message bodies, duplicate suppression, invalid-alert suppression and unchanged
+legacy routing. Every local notifier points only at localhost. No cloud apply
+or external notification occurs in CI. Kubernetes server-side dry run is an
+additional schema check; live route and inbox checks remain required.
 
 The deletion of the receiver is reversible through Git, but restoring the old
 configuration alone will not recover a retired integration/key. If rollback is
@@ -104,3 +110,10 @@ needed, keep rules inactive, restore the recoverable AWS secret only under an
 explicit review, and use a newly reviewed credential/integration. Do not remove
 the isolation guard while any old producer could emit this scope. No BytePlus,
 AI, production or shared PagerDuty account change is included.
+
+## Official references
+
+- [Alertmanager SNS configuration](https://prometheus.io/docs/alerting/latest/configuration/#sns_config)
+- [SNS email confirmation](https://docs.aws.amazon.com/sns/latest/dg/sns-email-notifications.html)
+- [SNS encryption permissions](https://docs.aws.amazon.com/sns/latest/dg/sns-key-management.html)
+- [SNS prices](https://aws.amazon.com/sns/faqs/)
