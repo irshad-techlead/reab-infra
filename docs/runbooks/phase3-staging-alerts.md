@@ -1,184 +1,106 @@
-# Phase 3 staging alerts
+# Phase 3 staging email alerts
 
-The prepared route sends staging moderation incidents to PagerDuty Events API v2.
-The intended recipient is `admin@reab.com`, with phone push for critical incidents
-after a responder signs in to the mobile app. An email-only low-urgency rule is
-intended for warnings. Verify these settings in the actual Free Incident
-Management account; do not rely on features temporarily available in a trial.
+The owner requested email-only operational alerts to `irshad.ansari@ulearna.com`
+on 27 October 2026 and asked to remove PagerDuty. The intended replacement is
+Alertmanager → a dedicated Phase 3 AWS SNS topic → that email address. The
+existing dashboard alert route provides an infrastructure pattern, but its topic,
+subscription and IAM scope belong to a different service and must not be reused
+without review. Email must work independently of the Reab application.
 
-The initial setup uses PagerDuty's email and mobile delivery. It needs no new SNS
-topic, email service or Reab application dependency. A separate SNS email path
-remains an option for a later, separately reviewed infrastructure change.
+## Retirement and current state
 
-## Current state
+This change removes the dedicated PagerDuty receiver and ExternalSecret source
+from Git and removes their two Flux Kustomizations from the cluster root. It
+keeps all four Phase 3 rules offline. Do not apply the offline bundle directly.
+The shared non-notifying guard remains for `namespace=staging` and
+`alert_scope=reab-phase3-staging`, so retired or accidentally emitted alerts
+cannot fall through to production Slack. Other services keep their routing.
 
-- The complete `manifests/phase3-alerting/staging` bundle is for offline
-  validation. Live deployment uses separate `credentials`, `receiver` and
-  `rules` paths so rules cannot start while a missing key is being repaired.
-- `manifests/clusters/main/phase3-alerting-staging.yaml` links credentials first,
-  checks the ExternalSecret's readiness, then reconciles the receiver. It does
-  not link the rules. Do not merge that rollout before the approved key is
-  stored. Link rules in a subsequent change only after the generated receiver
-  and delivery readiness have been verified live.
-- A narrow shared-config guard reserves only `namespace=staging` and
-  `alert_scope=reab-phase3-staging`. It discards this scope when the dedicated
-  receiver is unavailable instead of sending it to the production Slack route.
-- Other namespaces and existing alert scopes keep their existing routing.
-- Browser checks on 26 October 2026 confirmed the Free Monthly subscription at
-  US$0 in the `ulearna` workspace. Named responder Irshad Ansari has immediate
-  high- and low-urgency email rules for `admin@reab.com`; the existing login-email
-  rules remain as backup. One contact test was requested, not counted as receipt.
-- The dedicated service `Reab Phase 3 Staging` (`P6XNXUK`) has one Events API v2
-  integration. Its approved key was verified in the dedicated AWS secret below;
-  the protected local transfer file was removed. No key value is in Git.
-  Dynamic severity-to-urgency mapping was saved on the Free
-  plan. It reuses the existing single Default escalation policy, whose sole
-  responder is always on call and whose repeat count is zero. Acknowledged
-  incidents are not automatically retriggered or resolved.
-- Mobile enrollment, generated receiver validation and actual email/push receipt
-  remain activation/acceptance checks. Reconcile any failed integration request
-  against the service's integration list before retrying; an expired session
-  initially rejected this setup and no duplicate integration was created.
-- This work changes no upload, tagging/capture flag, AI budget or BytePlus setting.
+After the checked change is merged and Flux reconciles:
 
-## Alert conditions
+1. Verify both owned Flux Kustomizations and the owned AlertmanagerConfig are
+   absent. The old credentials Kustomization had `prune: false`, so its removal
+   intentionally leaves its ExternalSecret for explicit cleanup.
+2. Confirm the four rules are absent and no active alerts or pending delivery
+   remain for the owned scope. Check Alertmanager readiness and successful reload.
+3. Delete only ExternalSecret `staging/reab-phase3-staging-pagerduty`, then verify
+   its owner-managed target Secret is gone. Never print its contents.
+4. Schedule deletion of only AWS secret `staging/reab-phase3-pagerduty` in
+   `eu-west-1`, using a 30-day recovery window. Inspect metadata only. No IAM,
+   shared monitoring identity or other secret is removed.
+5. Delete only PagerDuty service `Reab Phase 3 Staging` (`P6XNXUK`) and its single
+   Events API v2 integration after confirming there are no unresolved incidents.
+   Keep the shared Ulearna workspace, user profile, Default Service and escalation
+   policy unchanged. Revoke the dedicated key by retiring its integration/service.
+6. Record actual live cleanup results. A merged manifest change alone does not
+   prove that the retained secret or external service was removed.
 
-| Alert | Condition | Delay | Intended urgency |
+Historical evidence from 26 October remains in
+`deliverables/phase3-alert-routing-2026-10-26` in the parent workspace. It records
+one service integration, synchronized key and seven successful route checks.
+The four rules were never activated and no synthetic incident group was sent.
+Those past results do not prove email delivery or current retirement status.
+
+## Email replacement acceptance
+
+Prepare the exact dedicated SNS topic, email subscription, minimum SNS Publish
+permission, scope, cost and rollback before making the infrastructure change.
+The selected recipient is `irshad.ansari@ulearna.com`, replacing the earlier
+`admin@reab.com` preference. Do not send additional tests to the old recipient.
+
+Confirm the subscription with the recipient, then run a reviewed bounded
+firing/recovery email drill. Verify actual inbox receipt, grouping, duplicate
+suppression, severity and recovery messages before linking the rules. Phone
+registration and PagerDuty acknowledgement are not requirements for email-only
+alerts. A named responder, delivery-failure procedure and independent external
+heartbeat still need operational acceptance.
+
+## Prepared alert conditions
+
+| Alert | Condition | Delay | Severity |
 | --- | --- | --- | --- |
 | Moderation target unavailable | All staging scrapes fail, or the selected target disappears | 5 minutes | Critical |
 | Moderation deployment unavailable | Desired replicas are positive but no replica is available | 5 minutes | Critical |
-| Analysis execution failed | A top-level publication/classification job failure is observed in the last 10 minutes | 1 minute | Warning |
-| Analysis job overdue | Actual publication job age exceeds 220 seconds, or classification age exceeds 55 seconds | A further 1 minute | Critical |
+| Analysis execution failed | Top-level publication/classification job failure in the last 10 minutes | 1 minute | Warning |
+| Analysis job overdue | Publication age exceeds 220 seconds, or classification age exceeds 55 seconds | A further 1 minute | Critical |
 
-These are initial operational thresholds tied to the deployed worker's request
-caps, not measured latency SLOs. A scrape failure can indicate a monitoring or
-network problem rather than an application outage. Child-stage failures are not
-counted again as job failures. A normal safety rejection is not an execution
-failure. Full queue-age, uncertain-outcome, cost and representative capacity
-acceptance remain separate Phase 3 work.
+These are initial thresholds tied to worker request caps, not measured latency
+SLOs. A scrape failure can indicate monitoring or network failure. Child-stage
+failures are not counted again, and normal safety rejections are not job failures.
+Queue-age, uncertain outcomes, full cost, capacity and recovery remain separate
+Phase 3 acceptance work. Capture/tagging/audio flags stay unchanged.
 
-Incidents group by alert name, namespace, pipeline and severity. The initial
-grouping wait is 30 seconds, updates group for five minutes, and the Alertmanager
-repeat interval is three hours. Configure and verify acknowledgement and bounded
-escalation in PagerDuty; the repeat interval alone is not a limit on total repeats.
-Recovery events are enabled. Provider acceptance is not inbox/device receipt.
+## Payload and routing requirements
 
-## Safe payload
+The future email route must preserve exact staging/service/alert/pipeline/severity
+filters and bounded payloads. Include only operational metadata, state and
+counts. Do not include arbitrary annotations, titles, transcripts, identities,
+exceptions, media URLs or grants. Review actual notifier output before rollout.
+Group by alert name, namespace, pipeline and severity; the prior approved defaults
+were a 30-second grouping wait, five-minute update interval and three-hour repeat
+interval. Enable recovery messages. Provider acceptance is not inbox receipt.
 
-The service URL, source and component are fixed. The route permits only the four
-reviewed alert names, the staging scope, the moderation service, the two known
-pipelines (plus `none` for availability) and warning/critical severities. Exported
-details are limited to those fields, state and alert counts. No arbitrary label,
-annotation, transcript, title, user identity, exception, media URL or signed grant
-is included. The runbook link is the private GitHub source of this document.
+## Validation and rollback
 
-Alertmanager 0.28.1 fills omitted PagerDuty detail defaults automatically. The
-receiver explicitly replaces `firing`, `resolved`, `num_firing`, and
-`num_resolved` with counts; omitting them can expose full alert JSON even when
-other custom details are present. The local notifier test checks the actual wire
-payload with synthetic private markers and a localhost-only destination.
-
-## Account and activation sequence
-
-1. The human account owner completes the official `type=free` signup, password,
-   verification, CAPTCHA and terms. Confirm the chosen service region. Do not
-   activate a paid plan. Confirm the ongoing Free subscription, not merely a
-   time-limited trial, before acceptance.
-2. Confirm a named responder and verified email contact for `admin@reab.com`.
-   Enroll their phone in the PagerDuty app. Set critical rules to email and push;
-   set low urgency to email. Do not add SMS/phone contacts as part of this scope.
-3. Prepare the exact service/integration and secret-storage review. Creating a
-   service-scoped Events API v2 key and storing it are security-sensitive actions
-   requiring confirmation. No account API key or broad administration token is
-   needed. Keep keys out of Git, chat, screenshots, shell history and logs.
-4. Store the reviewed key in AWS Secrets Manager `staging/reab-phase3-pagerduty`
-   in `eu-west-1`, JSON property `routing-key`, using the AWS-managed
-   `aws/secretsmanager` encryption key. This dedicated secret adds the published
-   per-secret and API charges. It reuses the existing ClusterSecretStore and
-   IAM role; no new IAM grant or customer KMS key is needed. Synchronize the
-   Kubernetes Secret `staging/reab-phase3-staging-pagerduty`, field `routing-key`.
-   Confirm recovery/ownership of that secret source. The ExternalSecret maps
-   just that property, rather than extracting unrelated credentials. The AWS
-   secret/key is created only under the separate approved operation, not by CI.
-5. Deploy the shared isolation guard first and confirm Alertmanager is healthy.
-   The generated receiver must exist before applying the rules. Confirm the
-   Operator selects the staging AlertmanagerConfig and can resolve its Secret.
-6. Merge the credential/receiver rollout after its checks pass and wait for
-   both Flux Kustomizations to become Ready. Do not treat the receiver's apply
-   result alone as evidence that Alertmanager accepted its configuration.
-   Inspect the generated route with `amtool config routes show/test` without
-   printing the full configuration or any key. The Operator enforces the staging
-   namespace and sets its first-level route to continue. The next guard must
-   stop it before existing production Slack routes. If the receiver is rejected,
-   the guard intentionally drops this new scope; activation is not successful.
-   The four rules remain unlinked until that live check and delivery readiness
-   pass, then are linked by a subsequent checked change. Do not apply the
-   complete offline bundle as a shortcut around this sequence.
-7. Run the reviewed firing/recovery drill only after the recipient, phone and
-   test-message scope are confirmed. Record email arrival, phone arrival,
-   acknowledgement, deduplication, reminders, resolution and failure behavior.
-   Repeat while Reab's application API is unavailable within an approved outage
-   scope. Do not infer this independence test from a mocked local pass.
-
-No direct cloud apply, live notification or secret creation occurs in the CI job.
-Do not disable an existing channel or change production to get a staging test to
-pass. If user signup still fails after a manual attempt in a fresh browser, the
-account owner should use PagerDuty support; submitting a support message is a
-separate action.
-
-## Failure handling and rollback
-
-- Missing/rejected Secret or receiver: keep the rules inactive, inspect the
-  Operator event reason and confirm the staging isolation guard is still present.
-- Delivery failures: inspect bounded notifier error counters and retry status;
-  do not log request payloads, provider responses containing keys, or full config.
-- Overdue native work: inspect the actual worker and stage; do not free an
-  occupied slot, reset a spent budget or requeue an ambiguous paid request.
-- Maintenance: create a scoped, expiring silence for the exact staging scope only
-  after its review. It must not suppress production or unrelated staging alerts.
-- Deactivation: first silence/remove the owned rules and resolve test incidents,
-  then remove its receiver and retire the paired key/source after confirmation.
-  Retain the isolation guard until no owned rules can emit alerts. Removing the
-  guard first can leak owned alerts into production Slack.
-
-An independent external monitoring heartbeat and delivery-failure escalation
-remain acceptance items. A monitor inside this cluster cannot prove detection
-of the whole cluster's disappearance. No new external monitoring subscription
-is included in this change.
-
-The initial single-responder policy is not backup coverage. Zero policy repeats
-and no automatic acknowledged retrigger bound PagerDuty's escalation loop;
-Alertmanager still repeats unresolved groups every three hours. Verify actual
-deduplication and reminder behavior in the bounded drill. Keep the rule rollout
-and two synthetic incident groups pending until email/phone readiness is
-confirmed. The drill covers a warning, a critical incident, their duplicates,
-acknowledgement and matched recoveries; it includes no application outage.
-
-## Local checks
-
-Use Python 3.11+ with PyYAML 6.0.3. The tools match staging: Prometheus 3.7.2 and
-Alertmanager 0.28.1. Downloads verify official release checksums before extracting
-the specific executable members.
+Run with Python 3.11+, PyYAML 6.0.3, Prometheus 3.7.2 and Alertmanager 0.28.1:
 
 ```sh
 python scripts/phase3-alerting/download-tools.py /tmp/reab-alert-tools
 python scripts/phase3-alerting/check-alerts.py --tools /tmp/reab-alert-tools
-kubectl kustomize manifests/phase3-alerting/staging > /tmp/reab-stage-alerts.yaml
-kubectl kustomize manifests/core/monitoring/prometheus > /tmp/reab-monitoring.yaml
+kubectl kustomize manifests/phase3-alerting/staging
+kubectl kustomize manifests/core/monitoring/prometheus
 ```
 
-The rule tests cover missing targets, real five-minute thresholds, replica
-recovery, both worker deadlines, counter resets, child-stage duplication and
-production exclusion. The routing tests cover absent/present receiver, the
-Operator's continue behavior, invalid labels and unchanged legacy routing. A
-real local Alertmanager verifies trigger, duplicate and resolve payloads without
-contacting PagerDuty, Slack, email or a phone. Server-side Kubernetes dry run is
-an additional schema check when cluster access is available.
+Checks cover 11 rule timing/recovery cases, 17 retired-scope/legacy routing cases,
+offline-only rule rendering and a real local Alertmanager. The local notifier
+must suppress owned firing/duplicate/recovery events while a legacy Slack
+positive control still works. All HTTP delivery stays on localhost. Live
+read-only route checks must confirm the owned scope reaches the empty guard
+and unrelated staging/production routes retain their existing receivers.
 
-## References
-
-- [PagerDuty plans](https://www.pagerduty.com/pricing/)
-- [Prometheus integration](https://www.pagerduty.com/docs/guides/prometheus-integration-guide/)
-- [Alertmanager configuration](https://prometheus.io/docs/alerting/latest/configuration/)
-- [Default detail handling in deployed Alertmanager](https://github.com/prometheus/alertmanager/blob/v0.28.1/config/notifiers.go)
-- [Cloudflare challenge troubleshooting](https://developers.cloudflare.com/cloudflare-challenges/troubleshooting/challenge-solve-issues/)
+The deletion of the receiver is reversible through Git, but restoring the old
+configuration alone will not recover a retired integration/key. If rollback is
+needed, keep rules inactive, restore the recoverable AWS secret only under an
+explicit review, and use a newly reviewed credential/integration. Do not remove
+the isolation guard while any old producer could emit this scope. No BytePlus,
+AI, production or shared PagerDuty account change is included.

@@ -21,15 +21,13 @@ jobs:
       - run: python -m pip install PyYAML==6.0.3
       - name: Download verified tools matching staging
         run: python scripts/phase3-alerting/download-tools.py /tmp/reab-alert-tools
-      - name: Check rule timing, routing isolation and actual sanitized notifier payloads
-        run: python scripts/phase3-alerting/check-alerts.py --tools /tmp/reab-alert-tools
       - uses: azure/setup-kubectl@v4
         with: {version: 'v1.36.1'}
+      - name: Check rule timing and retired-route isolation
+        run: python scripts/phase3-alerting/check-alerts.py --tools /tmp/reab-alert-tools
       - name: Render manifests without connecting to a cluster
         run: |
           kubectl kustomize manifests/phase3-alerting/staging > /tmp/reab-phase3-alerts.yaml
-          kubectl kustomize manifests/phase3-alerting/staging/credentials > /tmp/reab-phase3-alert-credentials.yaml
-          kubectl kustomize manifests/phase3-alerting/staging/receiver > /tmp/reab-phase3-alert-receiver.yaml
           kubectl kustomize manifests/phase3-alerting/staging/rules > /tmp/reab-phase3-alert-rules.yaml
           kubectl kustomize manifests/core/monitoring/prometheus > /tmp/reab-monitoring.yaml
           kubectl kustomize manifests/apps/staging > /tmp/reab-staging.yaml
