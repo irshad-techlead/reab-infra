@@ -44,6 +44,13 @@ history_disk = next(d for d in cohort if d["kind"] == "PersistentVolumeClaim" an
 assert history_disk["spec"]["resources"]["requests"]["storage"] == "8Gi"
 runtime_values = next(d["data"] for d in cohort if d["kind"] == "ConfigMap" and d["metadata"]["name"] == "analytics-runtime")
 assert values["BYTE_PROGRESS_PIPELINE_ENABLED"] == runtime_values["BYTE_PROGRESS_PIPELINE_ENABLED"]
+for name in ["DASHBOARD_GUEST_COLLECTION_ENABLED", "DASHBOARD_LEARNING_INTERACTIONS_ENABLED"]:
+    assert values[name] == runtime_values[name] == "true", name + " must agree across staging roles"
+event_roles = [d for d in cohort if d["kind"] == "Deployment" and d["metadata"]["name"] in ["collector", "processor", "relay", "worker"]]
+assert len(event_roles) == 4
+assert len({d["spec"]["template"]["spec"]["containers"][0]["image"] for d in event_roles}) == 1
+for deployment in event_roles:
+    assert deployment["spec"]["template"]["metadata"]["annotations"]["analytics.reab.com/event-coverage"] == "learning-guest-explore-v1"
 processor = next(d for d in cohort if d["kind"] == "Deployment" and d["metadata"]["name"] == "processor")
 processor_env = {e["name"]: e for e in processor["spec"]["template"]["spec"]["containers"][0]["env"]}
 assert processor_env["DASHBOARD_STORE_DB_URL"]["valueFrom"]["secretKeyRef"] == {

@@ -26,9 +26,9 @@ patches:
     data:
       ANALYTICS_BUDGET_PROFILE: pilot200
       ANALYTICS_COLLECTION_ENABLED: 'true'
-      # Enable only after the new API/processor/publisher images are aligned.
-      DASHBOARD_GUEST_COLLECTION_ENABLED: 'false'
-      DASHBOARD_LEARNING_INTERACTIONS_ENABLED: 'false'
+      # Backend #1243 is deployed across API, collector and analytics workers.
+      DASHBOARD_GUEST_COLLECTION_ENABLED: 'true'
+      DASHBOARD_LEARNING_INTERACTIONS_ENABLED: 'true'
       # Select the cutover-aware bridge. SQL authority remains legacy until
       # the operator fences, drains, seeds and reconciles it explicitly.
       BYTE_PROGRESS_PIPELINE_ENABLED: 'true'
@@ -53,6 +53,14 @@ patches:
 - target:
     kind: Deployment
   patch: "- op: replace\n  path: /spec/replicas\n  value: 1\n"
+- target:
+    kind: Deployment
+    name: collector|processor|relay|worker
+  patch: |-
+    - op: add
+      path: /spec/template/metadata/annotations
+      value:
+        analytics.reab.com/event-coverage: learning-guest-explore-v1
 - target:
     kind: Deployment
     name: processor

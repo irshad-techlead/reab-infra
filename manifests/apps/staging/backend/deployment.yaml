@@ -134,9 +134,9 @@ spec:
             - name: DASHBOARD_COLLECTION_HISTORY_ENABLED
               value: "true"
             - name: DASHBOARD_GUEST_COLLECTION_ENABLED
-              value: "false"
+              value: "true"
             - name: DASHBOARD_LEARNING_INTERACTIONS_ENABLED
-              value: "false"
+              value: "true"
             - name: DASHBOARD_REFRESH_ALLOWED_OWNERS
               value: "83267,104392"
             - name: ANALYTICS_COLLECTION_ALLOWED_ACTORS
