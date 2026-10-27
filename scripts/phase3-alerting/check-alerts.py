@@ -126,16 +126,24 @@ def routing_tests(directory,amtool,base_url,config):
             labels={**BASE_LABELS,'alertname':NAMES[3],**changed}
             command(amtool,'config','routes','test',f'--config.file={path}','--verify.receivers=phase3-staging-unconfigured',*[f'{k}={v}' for k,v in labels.items()]);count+=1
         command(amtool,'config','routes','test',f'--config.file={path}','--verify.receivers=slack-notifications','namespace=staging','alertname=OtherStagingAlert','severity=critical');count+=1
-    # The full offline bundle stays rules-only; live root links just the receiver.
+    # Keep the email receiver and rules separate, with an explicit readiness dependency.
     root=list(yaml.safe_load_all((ROOT/'manifests/clusters/main/phase3-alerting-staging.yaml').read_text()))
-    assert len(root)==1 and root[0]['spec']['path']=='./manifests/phase3-alerting/staging/receiver'
+    assert len(root)==2
+    by_name={x['metadata']['name']:x for x in root}
+    assert set(by_name)=={'phase3-staging-alert-receiver','phase3-staging-alert-rules'}
+    assert all(x['metadata']['namespace']=='flux-system' and x['spec']['prune'] is True for x in root)
+    assert by_name['phase3-staging-alert-receiver']['spec']['path']=='./manifests/phase3-alerting/staging/receiver'
+    rule_link=by_name['phase3-staging-alert-rules']['spec']
+    assert rule_link['path']=='./manifests/phase3-alerting/staging/rules'
+    assert rule_link['dependsOn']==[{'name':'phase3-staging-alert-receiver'}]
+    assert rule_link['sourceRef']=={'kind':'GitRepository','name':'flux-system'}
     assert not (MANIFESTS/'credentials/external-secret.yaml').exists()
     offline=list(yaml.safe_load_all(command('kubectl','kustomize',MANIFESTS)))
     assert len(offline)==1 and offline[0]['kind']=='PrometheusRule'
     sns=config['spec']['receivers'][0]['snsConfigs'][0]
     assert sns['topicARN']=='arn:aws:sns:eu-west-1:851725225123:reab-phase3-staging-alerts'
     assert sns['sigv4']=={'region':'eu-west-1'} and sns['sendResolved'] is True
-    print(f'Alertmanager: {count} receiver-present/absent, all-alert, namespace and allowlist cases passed; rules offline only')
+    print(f'Alertmanager: {count} receiver-present/absent, all-alert, namespace and allowlist cases passed; staging rules require the email receiver')
 
 class Capture(http.server.BaseHTTPRequestHandler):
     events=[]

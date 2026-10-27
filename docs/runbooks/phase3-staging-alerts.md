@@ -41,7 +41,7 @@ keys, state storage or other topics.
    Reconcile pending state before retrying; do not create duplicate subscriptions.
 4. Merge the checked receiver-only Flux change. Check generated routing and
    Alertmanager readiness/reload. The isolation guard must remain the next route.
-   The root links only `receiver`; the rules-only offline bundle stays unlinked.
+   During delivery acceptance, link only `receiver`; keep the rules unlinked.
 5. After subscription confirmation, run at most two synthetic incident groups,
    one warning and one critical, through Alertmanager. Include duplicates and
    matched recoveries: at most four intended firing/recovery emails. Require
@@ -51,6 +51,23 @@ keys, state storage or other topics.
 6. Link the four rules in a subsequent checked change only after delivery passes.
    Verify rule selection, metrics, alert state and no unexpected notifier errors.
    Preserve grouping (30s wait, 5m updates, 3h unresolved repeat) and recovery.
+
+The two-group live delivery drill passed on 27 October 2026. The authorized
+recipient's Hostinger inbox contained exactly two firing messages at 13:52 Dubai
+and their two matched recoveries at 13:57. Each rendered body contained only the
+reviewed operational fields and SNS's standard footer. Resubmitting the same two
+alert instances produced no extra email. The owned topic's CloudWatch publish
+count was four: two in each of those minutes. No synthetic alert remained active.
+Shared Alertmanager SNS counters also include dashboard traffic, so they must not
+be interpreted as counts for this topic. Evidence and the inbox screenshot are
+in the parent workspace's `deliverables/phase3-email-alerts-2026-10-27` folder.
+
+The root now links `phase3-staging-alert-rules` separately, with a dependency on
+`phase3-staging-alert-receiver`. It applies only the four existing staging rules;
+receiver settings, IAM, recipients, production routes and AI flags are unchanged.
+Confirm Flux readiness and that Prometheus selects exactly these four healthy
+rules after rollout. The local rules-only bundle remains useful for rendering;
+normal deployment uses the checked root links.
 
 SNS usage charges apply; its published standard rates are US$0.50/million
 requests and US$2/100,000 email deliveries before allowances, KMS, transfer and
@@ -77,7 +94,7 @@ Phase 3 acceptance work. Capture/tagging/audio flags stay unchanged.
 
 ## Payload and routing requirements
 
-The future email route must preserve exact staging/service/alert/pipeline/severity
+The email route must preserve exact staging/service/alert/pipeline/severity
 filters and bounded payloads. Include only operational metadata, state and
 counts. Do not include arbitrary annotations, titles, transcripts, identities,
 exceptions, media URLs or grants. Review actual notifier output before rollout.
@@ -104,11 +121,11 @@ legacy routing. Every local notifier points only at localhost. No cloud apply
 or external notification occurs in CI. Kubernetes server-side dry run is an
 additional schema check; live route and inbox checks remain required.
 
-The deletion of the receiver is reversible through Git, but restoring the old
-configuration alone will not recover a retired integration/key. If rollback is
-needed, keep rules inactive, restore the recoverable AWS secret only under an
-explicit review, and use a newly reviewed credential/integration. Do not remove
-the isolation guard while any old producer could emit this scope. No BytePlus,
+To stop these alerts, remove the owned rules link first and verify the four rules
+are absent. Keep the receiver and isolation guard until their producer is gone.
+A receiver rollback must preserve the guard and unrelated routes; do not restore
+the retired PagerDuty credential or integration. Remove the four owned SNS stack
+resources only through a separately reviewed Terraform destroy plan. No BytePlus,
 AI, production or shared PagerDuty account change is included.
 
 ## Official references
