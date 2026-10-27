@@ -55,6 +55,10 @@ class RestartTest(unittest.TestCase):
                 self.assertIn("WRONGPASS", cli("PING", user="default"))
                 self.assertIn("NOPERM", cli("SET", "analytics:collection:paused", "0", user="collector"))
                 self.assertIn("NOPERM", cli("SET", "analytics:budget:month:fixture", "0", user="api"))
+                guest_reservation = "if redis.call('EXISTS',KEYS[1])==1 then return 0 end; redis.call('SET',KEYS[1],'1','EX',8640000); return 1"
+                self.assertEqual(cli("EVAL", guest_reservation, "1", "analytics:guest-session:fixture", user="api"), "1")
+                self.assertEqual(cli("EVAL", guest_reservation, "1", "analytics:guest-session:fixture", user="api"), "0")
+                self.assertIn("NOPERM", cli("SET", "analytics:guest-session:fixture", "1", user="collector"))
                 self.assertEqual(cli("SET", "analytics:collection:paused", "1"), "OK")
                 self.assertEqual(cli("SET", "analytics:erased:fixture", "1", user="privacy"), "OK")
                 lua = "redis.call('INCRBY',KEYS[1],7); redis.call('INCR',KEYS[2]); redis.call('EXPIRE',KEYS[1],3600); return 1"
