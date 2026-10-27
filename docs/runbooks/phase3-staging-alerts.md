@@ -62,12 +62,13 @@ Shared Alertmanager SNS counters also include dashboard traffic, so they must no
 be interpreted as counts for this topic. Evidence and the inbox screenshot are
 in the parent workspace's `deliverables/phase3-email-alerts-2026-10-27` folder.
 
-The root now links `phase3-staging-alert-rules` separately, with a dependency on
-`phase3-staging-alert-receiver`. It applies only the four existing staging rules;
-receiver settings, IAM, recipients, production routes and AI flags are unchanged.
-Confirm Flux readiness and that Prometheus selects exactly these four healthy
-rules after rollout. The local rules-only bundle remains useful for rendering;
-normal deployment uses the checked root links.
+The root links `phase3-staging-alert-rules` separately, with a dependency on
+`phase3-staging-alert-receiver`. The initial activation applied four rules. The
+optional-evidence update adds the fifth rule described below and its exact name
+to the existing receiver allowlist. After that reviewed rollout, confirm five
+healthy selected rules and Flux readiness. IAM, recipients, grouping, production
+routes and AI flags are unchanged. The local rules-only bundle remains useful
+for rendering; normal deployment uses the checked root links.
 
 SNS usage charges apply; its published standard rates are US$0.50/million
 requests and US$2/100,000 email deliveries before allowances, KMS, transfer and
@@ -85,12 +86,32 @@ successful publish, nor whole-cluster outage detection from in-cluster checks.
 | Moderation deployment unavailable | Desired replicas are positive but no replica is available | 5 minutes | Critical |
 | Analysis execution failed | Top-level publication/classification job failure in the last 10 minutes | 1 minute | Warning |
 | Analysis job overdue | Publication age exceeds 220 seconds, or classification age exceeds 55 seconds | A further 1 minute | Critical |
+| Optional evidence failed | Transcription or evidence-export execution failure in the last 10 minutes, even when safety succeeds | 1 minute | Warning |
 
 These are initial thresholds tied to worker request caps, not measured latency
 SLOs. A scrape failure can indicate monitoring or network failure. Child-stage
 failures are not counted again, and normal safety rejections are not job failures.
-Queue-age, uncertain outcomes, full cost, capacity and recovery remain separate
-Phase 3 acceptance work. Capture/tagging/audio flags stay unchanged.
+The optional-evidence warning covers the `shadow_transcription` and
+`evidence_export` child stages only in the staging publication pipeline. A
+normal safety policy rejection or an unrelated child-stage failure does not
+trigger it. Repeated failures in the same pipeline share one alert group. The
+original failed-job rule continues to count top-level failures independently.
+
+For this warning, inspect read-only `/internal/content-transcription/status`
+and `/internal/content-classification/status` using the existing internal
+service credentials. Never paste the token, provider responses, URLs or receipt
+contents into email. A reserved/storing window can mean an uncertain paid
+outcome: preserve it and reconcile the stored receipt before considering any
+separately authorized recovery. Do not reset a trial, refund a reservation,
+replay provider work, change a safety decision or enable capture to silence an
+alert. Restore normal readiness first; verify that the lookback clears and the
+matching recovery email arrives.
+
+This warning observes failures seen by a running worker. It does not detect a
+process crash before a counter is scraped, a queued job which never starts, a
+failed scrape/notification pipeline, or every expired/uncertain ledger state.
+Durable queue/ledger monitoring, full cost, capacity and recovery remain separate
+Phase 3 acceptance work. Capture/tagging/audio/transcription flags stay unchanged.
 
 ## Payload and routing requirements
 
@@ -113,7 +134,7 @@ kubectl kustomize manifests/phase3-alerting/staging
 kubectl kustomize manifests/core/monitoring/prometheus
 ```
 
-Checks cover 11 rule timing/recovery cases and 106 receiver-present/absent,
+Checks cover 14 rule timing/recovery cases and 130 receiver-present/absent,
 all-alert, namespace and allowlist cases. A real local Alertmanager signs SNS
 requests with dummy credentials and verifies sanitized firing/recovery subjects,
 message bodies, duplicate suppression, invalid-alert suppression and unchanged
@@ -121,7 +142,7 @@ legacy routing. Every local notifier points only at localhost. No cloud apply
 or external notification occurs in CI. Kubernetes server-side dry run is an
 additional schema check; live route and inbox checks remain required.
 
-To stop these alerts, remove the owned rules link first and verify the four rules
+To stop these alerts, remove the owned rules link first and verify the owned rules
 are absent. Keep the receiver and isolation guard until their producer is gone.
 A receiver rollback must preserve the guard and unrelated routes; do not restore
 the retired PagerDuty credential or integration. Remove the four owned SNS stack
