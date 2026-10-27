@@ -1,10 +1,7 @@
-# Complete bundle for offline validation. Live Flux reconciles credentials and
-# receiver separately. Keep rules unlinked until live receiver and delivery
-# readiness have been verified; do not use this bundle for staged activation.
+# Offline-only rules for the future email route. No cluster Flux Kustomization
+# links this bundle; keep it inactive until actual email delivery is verified.
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 namespace: staging
 resources:
-  - credentials
-  - receiver
   - rules
