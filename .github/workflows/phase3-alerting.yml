@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - 'manifests/phase3-alerting/**'
+      - 'terraform/phase3-email-alerts/**'
       - 'manifests/clusters/main/phase3-alerting-staging.yaml'
       - 'manifests/core/monitoring/prometheus/helm-release.yaml'
       - 'scripts/phase3-alerting/**'
@@ -23,12 +24,27 @@ jobs:
         run: python scripts/phase3-alerting/download-tools.py /tmp/reab-alert-tools
       - uses: azure/setup-kubectl@v4
         with: {version: 'v1.36.1'}
-      - name: Check rule timing and retired-route isolation
+      - name: Check rule timing, email routing and sanitized SNS payloads
         run: python scripts/phase3-alerting/check-alerts.py --tools /tmp/reab-alert-tools
       - name: Render manifests without connecting to a cluster
         run: |
           kubectl kustomize manifests/phase3-alerting/staging > /tmp/reab-phase3-alerts.yaml
+          kubectl kustomize manifests/phase3-alerting/staging/receiver > /tmp/reab-phase3-email-receiver.yaml
           kubectl kustomize manifests/phase3-alerting/staging/rules > /tmp/reab-phase3-alert-rules.yaml
           kubectl kustomize manifests/core/monitoring/prometheus > /tmp/reab-monitoring.yaml
           kubectl kustomize manifests/apps/staging > /tmp/reab-staging.yaml
           git diff --check
+  email-infrastructure:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: terraform/phase3-email-alerts
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with: {terraform_version: '1.14.3'}
+      - run: terraform init -backend=false -input=false
+      - run: terraform fmt -check -recursive
+      - run: terraform validate -no-color
+      - run: terraform test -no-color
