@@ -96,6 +96,10 @@ The optional-evidence warning covers the `shadow_transcription` and
 normal safety policy rejection or an unrelated child-stage failure does not
 trigger it. Repeated failures in the same pipeline share one alert group. The
 original failed-job rule continues to count top-level failures independently.
+The optional rule also detects a first nonzero counter series with no sample
+ten minutes earlier. Otherwise its first failure could be missed when the first
+scrape sees one rather than zero. The fallback clears after the same lookback;
+an ordinary reset to zero does not trigger it.
 
 For this warning, inspect read-only `/internal/content-transcription/status`
 and `/internal/content-classification/status` using the existing internal
@@ -134,7 +138,7 @@ kubectl kustomize manifests/phase3-alerting/staging
 kubectl kustomize manifests/core/monitoring/prometheus
 ```
 
-Checks cover 14 rule timing/recovery cases and 130 receiver-present/absent,
+Checks cover 15 rule timing/recovery cases and 130 receiver-present/absent,
 all-alert, namespace and allowlist cases. A real local Alertmanager signs SNS
 requests with dummy credentials and verifies sanitized firing/recovery subjects,
 message bodies, duplicate suppression, invalid-alert suppression and unchanged

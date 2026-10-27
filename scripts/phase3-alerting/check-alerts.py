@@ -86,6 +86,8 @@ def rule_tests(directory,promtool):
         tests.append(case(f'{stage} failure is visible when the safety job succeeds',optional,[('1m30s',{}),('4m',{NAMES[4]:[expected(NAMES[4],pipeline='publication')]}),('15m',{})]))
     optional_reset=defaults()+[series('reab_media_analysis_stage_failures_total','5 0+0x39',namespace='staging',service='content-moderation',pipeline='publication',stage='shadow_transcription',failure='unavailable')]
     tests.append(case('optional stage counter reset is not a new failure',optional_reset,[('10m',{})]))
+    first_failure=defaults()+[series('reab_media_analysis_stage_failures_total','1+0x40',namespace='staging',service='content-moderation',pipeline='publication',stage='shadow_transcription',failure='unavailable')]
+    tests.append(case('first observed counter already includes one failure and still clears',first_failure,[('30s',{}),('1m',{NAMES[4]:[expected(NAMES[4],pipeline='publication')]}),('15m',{})]))
     production=defaults()+[series('reab_media_analysis_stage_failures_total','0+1x40',namespace='production',service='content-moderation',pipeline='classification',stage='job',failure='timeout'),series('reab_media_analysis_oldest_job_age_seconds','999+0x40',namespace='production',service='content-moderation',pipeline='classification'),series('reab_media_analysis_stage_failures_total','0+1x40',namespace='production',service='content-moderation',pipeline='publication',stage='shadow_transcription',failure='unavailable')]
     tests.append(case('production failure and age cannot trigger staging rules',production,[('10m',{})]))
     save(directory/'test.yaml',{'rule_files':['rules.yaml'],'evaluation_interval':'30s','tests':tests})

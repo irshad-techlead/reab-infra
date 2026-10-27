@@ -65,7 +65,14 @@ spec:
             description: The actual worker job remains active beyond its request cap for a further minute. Do not release its slot or replay an uncertain paid request.
         - alert: ReabPhase3OptionalEvidenceFailed
           expr: |
-            sum by (pipeline) (increase(reab_media_analysis_stage_failures_total{namespace="staging",service="content-moderation",pipeline="publication",stage=~"shadow_transcription|evidence_export"}[10m])) > 0
+            sum by (pipeline) (
+              (increase(reab_media_analysis_stage_failures_total{namespace="staging",service="content-moderation",pipeline="publication",stage=~"shadow_transcription|evidence_export"}[10m]) > 0)
+              or (
+                reab_media_analysis_stage_failures_total{namespace="staging",service="content-moderation",pipeline="publication",stage=~"shadow_transcription|evidence_export"} > 0
+                unless
+                reab_media_analysis_stage_failures_total{namespace="staging",service="content-moderation",pipeline="publication",stage=~"shadow_transcription|evidence_export"} offset 10m
+              )
+            ) > 0
           for: 1m
           labels:
             namespace: staging
