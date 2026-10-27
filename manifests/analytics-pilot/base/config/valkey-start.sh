@@ -20,7 +20,7 @@ privacy_hash="$(role_hash VALKEY_PRIVACY_PASSWORD)"
 cat > /tmp/analytics-users.acl <<EOF
 user default off +@all ~* &*
 user operator on #${operator_hash} ~* +@all
-user api on #${api_hash} ~dashboard:* ~analytics:account:* ~analytics:content:* ~analytics:issuer-quota:* %R~analytics:erased:* %R~analytics:collection:paused %R~analytics:budget:ready:* %R~analytics:capacity:healthy +get +mget +set +eval +incr +incrby +expire +pexpire +ping +info +select +client|setinfo
+user api on #${api_hash} ~dashboard:* ~analytics:account:* ~analytics:content:* ~analytics:issuer-quota:* ~analytics:guest-* %R~analytics:erased:* %R~analytics:collection:paused %R~analytics:budget:ready:* %R~analytics:capacity:healthy +get +mget +set +exists +eval +incr +incrby +expire +pexpire +ping +info +select +client|setinfo
 user collector on #${collector_hash} %R~analytics:account:* %R~analytics:content:* %R~analytics:erased:* %R~analytics:collection:paused %R~analytics:budget:ready:* %R~analytics:capacity:healthy ~analytics:event-quota:* ~analytics:budget:day:client:* ~analytics:budget:month:* ~analytics:budget:nanousd:* +get +mget +eval +incr +incrby +expire +pexpire +ping +info +select +client|setinfo
 user relay on #${relay_hash} %R~analytics:erased:* %R~analytics:collection:paused %R~analytics:budget:ready:* %R~analytics:capacity:healthy ~analytics:budget:day:core:* ~analytics:budget:month:* ~analytics:budget:nanousd:* +get +mget +eval +incr +incrby +expire +pexpire +ping +info +select +client|setinfo
 user processor on #${processor_hash} ~analytics:capacity:healthy +get +set +ping +info +select +client|setinfo

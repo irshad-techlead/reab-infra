@@ -26,6 +26,9 @@ patches:
     data:
       ANALYTICS_BUDGET_PROFILE: pilot200
       ANALYTICS_COLLECTION_ENABLED: 'true'
+      # Enable only after the new API/processor/publisher images are aligned.
+      DASHBOARD_GUEST_COLLECTION_ENABLED: 'false'
+      DASHBOARD_LEARNING_INTERACTIONS_ENABLED: 'false'
       # Select the cutover-aware bridge. SQL authority remains legacy until
       # the operator fences, drains, seeds and reconciles it explicitly.
       BYTE_PROGRESS_PIPELINE_ENABLED: 'true'
