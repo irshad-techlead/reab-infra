@@ -25,6 +25,8 @@ locals {
   topic_arn  = "arn:aws:sns:eu-west-1:851725225123:${local.topic_name}"
   recipient  = "irshad.ansari@ulearna.com"
   publisher  = "arn:aws:iam::851725225123:role/dashboard-staging-alertmanager"
+  # SNS rejects wildcard actions in topic resource policies.
+  topic_actions = ["sns:GetTopicAttributes", "sns:SetTopicAttributes", "sns:AddPermission", "sns:RemovePermission", "sns:DeleteTopic", "sns:Subscribe", "sns:ListSubscriptionsByTopic", "sns:Publish"]
 }
 
 data "aws_kms_key" "sns" {
@@ -45,7 +47,7 @@ resource "aws_sns_topic_policy" "phase3" {
     {
       Sid       = "AccountAdministration", Effect = "Allow",
       Principal = { AWS = "arn:aws:iam::851725225123:root" },
-      Action    = ["sns:GetTopicAttributes", "sns:SetTopicAttributes", "sns:AddPermission", "sns:RemovePermission", "sns:DeleteTopic", "sns:Subscribe", "sns:ListSubscriptionsByTopic", "sns:Publish"],
+      Action    = local.topic_actions,
       Resource  = local.topic_arn
     },
     {
@@ -55,7 +57,7 @@ resource "aws_sns_topic_policy" "phase3" {
     },
     {
       Sid       = "RequireTLS", Effect = "Deny", Principal = "*",
-      Action    = "sns:*", Resource = local.topic_arn,
+      Action    = local.topic_actions, Resource = local.topic_arn,
       Condition = { Bool = { "aws:SecureTransport" = "false" } }
     }
   ] })

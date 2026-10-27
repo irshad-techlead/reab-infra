@@ -41,4 +41,8 @@ run "no_public_or_nonmonitoring_publish" {
     condition     = jsondecode(aws_sns_topic_policy.phase3[0].policy).Statement[0].Principal.AWS == "arn:aws:iam::851725225123:root" && jsondecode(aws_sns_topic_policy.phase3[0].policy).Statement[1].Effect == "Deny" && jsondecode(aws_sns_topic_policy.phase3[0].policy).Statement[1].Condition.ArnNotEquals["aws:PrincipalArn"] == "arn:aws:iam::851725225123:role/dashboard-staging-alertmanager" && jsondecode(aws_sns_topic_policy.phase3[0].policy).Statement[2].Effect == "Deny" && jsondecode(aws_sns_topic_policy.phase3[0].policy).Statement[2].Condition.Bool["aws:SecureTransport"] == "false"
     error_message = "Only the monitoring publisher may send; reject insecure transport without public Allow rules."
   }
+  assert {
+    condition     = alltrue([for s in jsondecode(aws_sns_topic_policy.phase3[0].policy).Statement : alltrue([for a in flatten([s.Action]) : contains(["sns:GetTopicAttributes", "sns:SetTopicAttributes", "sns:AddPermission", "sns:RemovePermission", "sns:DeleteTopic", "sns:Subscribe", "sns:ListSubscriptionsByTopic", "sns:Publish"], a)])])
+    error_message = "SNS topic policy actions must be explicit supported topic actions; wildcard actions are rejected by SNS."
+  }
 }
