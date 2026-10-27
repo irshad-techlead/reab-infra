@@ -48,6 +48,10 @@ processor = next(d for d in cohort if d["kind"] == "Deployment" and d["metadata"
 processor_env = {e["name"]: e for e in processor["spec"]["template"]["spec"]["containers"][0]["env"]}
 assert processor_env["DASHBOARD_STORE_DB_URL"]["valueFrom"]["secretKeyRef"] == {
     "name": "processor-credentials", "key": "DASHBOARD_PROGRESS_DB_URL"}
+relay = next(d for d in cohort if d["kind"] == "Deployment" and d["metadata"]["name"] == "relay")
+relay_env = {e["name"]: e for e in relay["spec"]["template"]["spec"]["containers"][0]["env"]}
+assert relay_env["DASHBOARD_STORE_DB_URL"]["valueFrom"]["secretKeyRef"] == {
+    "name": "relay-credentials", "key": "DASHBOARD_PROGRESS_RELAY_DB_URL"}
 operator_secret = next(d for d in stage if d["kind"] == "ExternalSecret" and d["metadata"]["name"] == "progress-cutover-credentials")
 assert "dataFrom" not in operator_secret["spec"]
 assert operator_secret["spec"]["data"] == [{"secretKey": "DASHBOARD_PROGRESS_OPERATOR_DB_URL",

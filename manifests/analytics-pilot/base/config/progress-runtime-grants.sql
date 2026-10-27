@@ -19,3 +19,12 @@ GRANT SELECT,INSERT,UPDATE ON dashboard.dashboard_progress_budget TO 'dashboard_
 GRANT SELECT,INSERT,UPDATE ON dashboard.dashboard_progress_sessions TO 'dashboard_progress_operator'@'%';
 GRANT SELECT,INSERT,UPDATE ON dashboard.dashboard_progress_members TO 'dashboard_progress_operator'@'%';
 GRANT SELECT,INSERT ON dashboard.dashboard_progress_baselines TO 'dashboard_progress_operator'@'%';
+
+-- The existing transport relay reads only its journal and accounting. No core
+-- counters, sessions, report payloads, authority changes or DDL are available.
+REVOKE ALL PRIVILEGES, GRANT OPTION FROM 'dashboard_progress_relay'@'%';
+GRANT SELECT(id,blocked,generation,privacy_token) ON dashboard.dashboard_report_privacy TO 'dashboard_progress_relay'@'%';
+GRANT SELECT(id,mode) ON dashboard.dashboard_progress_control TO 'dashboard_progress_relay'@'%';
+GRANT SELECT,DELETE ON dashboard.dashboard_progress_journal TO 'dashboard_progress_relay'@'%';
+GRANT UPDATE(attempts,due_ms) ON dashboard.dashboard_progress_journal TO 'dashboard_progress_relay'@'%';
+GRANT SELECT(id,journal_bytes),UPDATE(journal_bytes) ON dashboard.dashboard_progress_budget TO 'dashboard_progress_relay'@'%';

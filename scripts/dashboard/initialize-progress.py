@@ -59,41 +59,59 @@ def save(name, version, payload):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--execute", action="store_true")
+    parser.add_argument("--relay-only", action="store_true", help="Add only the relay identity after a verified pipeline cutover")
     args = parser.parse_args()
     if json.loads(aws("sts", "get-caller-identity"))["Account"] != "851725225123":
         raise RuntimeError("Unexpected AWS account")
     versions = {name: json.loads(aws("secretsmanager", "get-secret-value", "--secret-id", "staging/dashboard/"+name))
-        for name in ["report-db", "processor"]}
+        for name in ["report-db", "processor", "relay"]}
     values = {name: json.loads(v["SecretString"]) for name, v in versions.items()}
     database = values["report-db"]
-    runtime = database.setdefault("DASHBOARD_PROGRESS_DB_PASSWORD", secrets.token_urlsafe(48))
-    operator = database.setdefault("DASHBOARD_PROGRESS_OPERATOR_DB_PASSWORD", secrets.token_urlsafe(48))
-    credential(values["processor"], "DASHBOARD_PROGRESS_DB_URL", "dashboard_progress", runtime)
-    credential(database, "DASHBOARD_PROGRESS_OPERATOR_DB_URL", "dashboard_progress_operator", operator)
+    runtime = operator = None
+    if not args.relay_only:
+        runtime = database.setdefault("DASHBOARD_PROGRESS_DB_PASSWORD", secrets.token_urlsafe(48))
+        operator = database.setdefault("DASHBOARD_PROGRESS_OPERATOR_DB_PASSWORD", secrets.token_urlsafe(48))
+        credential(values["processor"], "DASHBOARD_PROGRESS_DB_URL", "dashboard_progress", runtime)
+        credential(database, "DASHBOARD_PROGRESS_OPERATOR_DB_URL", "dashboard_progress_operator", operator)
+    publisher = database.setdefault("DASHBOARD_PROGRESS_RELAY_DB_PASSWORD", secrets.token_urlsafe(48))
+    credential(values["relay"], "DASHBOARD_PROGRESS_RELAY_DB_URL", "dashboard_progress_relay", publisher)
     if not args.execute:
         print(json.dumps({"environment": "staging", "changes_applied": False,
-            "steps": ["additive isolated schema", "two scoped TLS database users", "existing secret records only"],
+            "steps": ["additive isolated schema", "scoped TLS database identities", "existing secret records only"],
             "flags_changed": False}))
         return
     probe = """const {DataSource}=require('typeorm');
 const d=new DataSource({type:'mysql',host:process.env.DB_HOST,port:Number(process.env.DB_PORT),username:process.env.DB_USERNAME,password:process.env.DB_PASSWORD,database:process.env.DB_DATABASE,entities:[],synchronize:false,logging:false});
 (async()=>{if(process.env.BYTE_PROGRESS_PIPELINE_ENABLED==='true')throw 0;try{await d.initialize();const [r]=await d.query('SELECT mode FROM byte_progress_authority WHERE id=1');if(r?.mode!=='legacy')throw 0;console.log('legacy');}finally{if(d.isInitialized)await d.destroy()}})().catch(()=>process.exit(1));"""
-    if kube("staging", "deployment/backend", ["node", "-e", probe], "").strip() != "legacy":
-        raise RuntimeError("Legacy authority with progress disabled is required")
+    expected = "legacy"
+    if args.relay_only:
+        expected = "pipeline"
+        probe = probe.replace("process.env.BYTE_PROGRESS_PIPELINE_ENABLED==='true'", "process.env.BYTE_PROGRESS_PIPELINE_ENABLED!=='true'")
+        probe = probe.replace("if(r?.mode!=='legacy')throw 0;console.log('legacy');", "const {DashboardConnections}=require('./dist/creator-dashboard/reports/report-connections');const c=new DashboardConnections();try{const store=await c.store();const [p]=await store.query('SELECT mode,epoch FROM dashboard_progress_control WHERE id=1');if(r?.mode!=='pipeline'||p?.mode!=='pipeline'||p.epoch!==r.epoch)throw 0;console.log('pipeline');}finally{await c.onModuleDestroy()}")
+        probe = probe.replace('SELECT mode FROM byte_progress_authority', 'SELECT mode,epoch FROM byte_progress_authority')
+    if kube("staging", "deployment/backend", ["node", "-e", probe], "").strip() != expected:
+        raise RuntimeError("Verified progress authority is required")
     mysql = ["sh", "-c", 'MYSQL_PWD="$MARIADB_ROOT_PASSWORD" mariadb --batch --skip-column-names -u root dashboard']
     if kube("dashboard-analytics-staging", "statefulset/report-db", mysql,
             "SELECT blocked FROM dashboard_report_privacy WHERE id=1;").strip() != "0":
         raise RuntimeError("Privacy maintenance must finish before preparation")
     # Save generated passwords first. Partial failures resume using these same
     # values; an existing SQL identity is never silently rotated.
-    for name in ["report-db", "processor"]:
+    for name in ["report-db", "processor", "relay"]:
         save("staging/dashboard/"+name, versions[name], values[name])
     config = ROOT / "manifests/analytics-pilot/base/config"
-    sql = (config / "report-store.sql").read_text() + "\n"
-    for user, password in [("dashboard_progress", runtime), ("dashboard_progress_operator", operator)]:
+    sql = "" if args.relay_only else (config / "report-store.sql").read_text() + "\n"
+    identities = [("dashboard_progress_relay", publisher)] if args.relay_only else [("dashboard_progress", runtime), ("dashboard_progress_operator", operator), ("dashboard_progress_relay", publisher)]
+    for user, password in identities:
         sql += f"CREATE USER IF NOT EXISTS '{user}'@'%' IDENTIFIED BY '{password}' REQUIRE SSL;\n"
-    for name in ["progress-runtime-grants.sql", "report-collection-grants.sql", "privacy-runtime-grants.sql"]:
-        sql += (config / name).read_text() + "\n"
+    if args.relay_only:
+        grants = [line for line in (config / "progress-runtime-grants.sql").read_text().splitlines() if line.startswith("GRANT ") and "TO 'dashboard_progress_relay'@'%';" in line]
+        if len(grants) != 5:
+            raise RuntimeError("Exact relay grants are required")
+        sql += "REVOKE ALL PRIVILEGES, GRANT OPTION FROM 'dashboard_progress_relay'@'%';\n" + "\n".join(grants)
+    else:
+        for name in ["progress-runtime-grants.sql", "report-collection-grants.sql", "privacy-runtime-grants.sql"]:
+            sql += (config / name).read_text() + "\n"
     kube("dashboard-analytics-staging", "statefulset/report-db", mysql, sql)
     print(json.dumps({"environment": "staging", "schema_prepared": True,
         "scoped_credentials_prepared": True, "flags_changed": False, "private_values": "withheld"}))
