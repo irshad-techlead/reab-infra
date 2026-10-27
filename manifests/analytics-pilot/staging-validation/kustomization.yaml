@@ -18,7 +18,7 @@ patches:
       - op: replace
         path: /spec/hard/limits.cpu
         value: '4100m'
-  # CI runtime: backend f6af4fd0b8d9dce3eeb4103b3423104ec25e8952 (#1238 analytics fixes; #1239 transcription-only addition).
+  # CI runtime: backend e99c5fe0ad7a3d0d03f5771130f7393710a4b5b5 (#1241 background history models and independent queue polls).
   # The publisher remains suspended until source/usage/privacy activation gates pass.
   - target:
       kind: CronJob
@@ -38,7 +38,7 @@ patches:
             effect: NoSchedule
       - op: replace
         path: /spec/jobTemplate/spec/template/spec/containers/0/image
-        value: 851725225123.dkr.ecr.eu-west-1.amazonaws.com/reab-backend@sha256:2bfa6dc8f96a02990866d5b3b944b9dc4315c99cd0d927d1998011b6219b793d
+        value: 851725225123.dkr.ecr.eu-west-1.amazonaws.com/reab-backend@sha256:4b6a7600ab4be26808e8b8558171cd1af157f55d09059bfe820c9f3bae4dd4f9
   - target:
       kind: Deployment|StatefulSet
     patch: |-
@@ -65,7 +65,7 @@ patches:
     patch: |-
       - op: replace
         path: /spec/template/spec/containers/0/image
-        value: 851725225123.dkr.ecr.eu-west-1.amazonaws.com/reab-backend@sha256:2bfa6dc8f96a02990866d5b3b944b9dc4315c99cd0d927d1998011b6219b793d
+        value: 851725225123.dkr.ecr.eu-west-1.amazonaws.com/reab-backend@sha256:4b6a7600ab4be26808e8b8558171cd1af157f55d09059bfe820c9f3bae4dd4f9
   - target:
       kind: CronJob
       name: analytics-backup|analytics-backup-recovery|relay-rds-egress
