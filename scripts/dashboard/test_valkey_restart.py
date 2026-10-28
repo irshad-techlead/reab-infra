@@ -46,7 +46,7 @@ class RestartTest(unittest.TestCase):
             command = ["docker", "run", "-d", "--name", name,
                        "--mount", f"type=bind,source={tls},target=/etc/analytics-tls,readonly",
                        "--mount", f"type=bind,source={ROOT / 'manifests/analytics-pilot/base/config/valkey-start.sh'},target=/fixture/start.sh,readonly"]
-            for role in ["OPERATOR", "API", "COLLECTOR", "RELAY", "PROCESSOR", "PRIVACY"]:
+            for role in ["OPERATOR", "API", "COLLECTOR", "RELAY", "PROCESSOR", "PRIVACY", "BUDGET"]:
                 command += ["-e", f"VALKEY_{role}_PASSWORD={password}"]
             try:
                 run(*command, "--entrypoint", "sh", IMAGE, "/fixture/start.sh")
@@ -55,6 +55,12 @@ class RestartTest(unittest.TestCase):
                 self.assertIn("WRONGPASS", cli("PING", user="default"))
                 self.assertIn("NOPERM", cli("SET", "analytics:collection:paused", "0", user="collector"))
                 self.assertIn("NOPERM", cli("SET", "analytics:budget:month:fixture", "0", user="api"))
+                self.assertEqual(cli("EVAL", "redis.call('SET',KEYS[1],ARGV[1],'PXAT',ARGV[2]); return 1", "1",
+                    "analytics:budget:ready:fixture", "proof", str(int(time.time() * 1000) + 60000), user="budget"), "1")
+                for protected in ["analytics:collection:paused", "analytics:budget:nanousd:fixture", "analytics:budget:month:fixture", "analytics:erased:fixture"]:
+                    self.assertIn("NOPERM", cli("SET", protected, "0", user="budget"))
+                    self.assertIn("NOPERM", cli("EVAL", "redis.call('SET',KEYS[1],'0'); return 1", "1", protected, user="budget"))
+                self.assertIn("NOPERM", cli("INCR", "analytics:budget:ready:fixture", user="budget"))
                 guest_reservation = "if redis.call('EXISTS',KEYS[1])==1 then return 0 end; redis.call('SET',KEYS[1],'1','EX',8640000); return 1"
                 self.assertEqual(cli("EVAL", guest_reservation, "1", "analytics:guest-session:fixture", user="api"), "1")
                 self.assertEqual(cli("EVAL", guest_reservation, "1", "analytics:guest-session:fixture", user="api"), "0")

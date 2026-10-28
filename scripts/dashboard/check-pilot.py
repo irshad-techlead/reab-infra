@@ -398,13 +398,17 @@ if args.live:
                 ["kubectl", "-n", namespace, "get", "externalsecrets", "-o", "json"]
             )
         )["items"]
-        assert len(secrets) == 8 and all(
+        by_target = {
+            s["spec"].get("target", {}).get("name", s["metadata"]["name"]): s
+            for s in secrets
+        }
+        assert declared_secret_names <= by_target.keys() and all(
             any(
                 c["type"] == "Ready" and c["status"] == "True"
-                for c in s.get("status", {}).get("conditions", [])
+                for c in by_target[name].get("status", {}).get("conditions", [])
             )
-            for s in secrets
-        ), "Populate and verify the eight scoped workload secrets"
+            for name in declared_secret_names
+        ), "Populate and verify every scoped workload secret declared by this overlay"
         for name in sorted({ref["name"] for ref in refresh_secret_refs}):
             # Ask Kubernetes to return key names only; credential values never
             # enter this process, diagnostic output or saved preflight artifacts.

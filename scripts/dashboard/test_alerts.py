@@ -94,7 +94,7 @@ def main():
                 "namespace="+json.dumps(NS), "alertname="+json.dumps(alert), "severity="+json.dumps(severity), "resource="+json.dumps(resource)], check=True)
         subprocess.run([str(args.amtool.resolve()), "config", "routes", "test", "--config.file="+str(path), "--verify.receivers=unmatched",
             "namespace=production", "alertname=KubeQuotaFullyUsed", "severity=info"], check=True)
-        for cron in [backup,recovery,retention,refresh]:
+        for cron in [backup,recovery,retention,refresh,"dashboard-budget-renewal"]:
             subprocess.run([str(args.amtool.resolve()), "config", "routes", "test", "--config.file="+str(path), "--verify.receivers=dashboard-staging-informational",
                 "namespace="+NS, "alertname=KubeJobFailed", "severity=warning", "job_name="+cron+"-29885940"], check=True)
         for job in ["unrelated-29885940", "analytics-backup-manual-test"]:
@@ -105,7 +105,7 @@ def main():
         subprocess.run([str(args.amtool.resolve()), "config", "routes", "test", "--config.file="+str(path), "--verify.receivers=unmatched",
             "namespace=production", "alertname=KubeJobFailed", "severity=warning", "job_name="+backup+"-29885940"], check=True)
     print("Nine staging alert timing, ownership, retry-identity and recovery cases passed")
-    print("Sixteen actual Alertmanager severity/destination/isolation cases passed")
+    print("Seventeen actual Alertmanager severity/destination/isolation cases passed")
 
 
 if __name__ == "__main__":

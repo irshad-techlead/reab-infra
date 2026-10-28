@@ -7,7 +7,43 @@ resources:
 - dashboard-reads.yaml
 - history-storage.yaml
 - progress-cutover.yaml
+- budget-renewal.yaml
 patches:
+- target:
+    kind: StatefulSet
+    name: analytics-state
+  patch: |-
+    apiVersion: apps/v1
+    kind: StatefulSet
+    metadata:
+      name: analytics-state
+    spec:
+      template:
+        spec:
+          containers:
+          - name: analytics-state
+            env:
+            - name: VALKEY_BUDGET_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: budget-credentials
+                  key: VALKEY_BUDGET_PASSWORD
+                  optional: true
+- target:
+    kind: ResourceQuota
+    name: analytics-budget
+  # Include the small renewal job alongside every other scheduled job. This
+  # does not add nodes, replicas, volumes or permit automatic scale-out.
+  patch: |-
+    - op: replace
+      path: /spec/hard/pods
+      value: '13'
+    - op: replace
+      path: /spec/hard/limits.cpu
+      value: 4200m
+    - op: replace
+      path: /spec/hard/limits.memory
+      value: 13Gi
 - target:
     kind: StorageClass
     name: analytics-gp3-staging
