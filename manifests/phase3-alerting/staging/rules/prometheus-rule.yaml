@@ -82,3 +82,47 @@ spec:
           annotations:
             summary: Staging optional media evidence processing failed
             description: Optional transcription or evidence export failed while the independent safety job may have completed normally. Inspect the read-only ledger status before retrying; never replay an uncertain paid request or reset its budget.
+        - alert: ReabPhase3BytePlusLedgerUnavailable
+          expr: |
+            (max(reab_byteplus_analysis_status_available{namespace="staging",service="content-moderation"}) == 0)
+            or absent(reab_byteplus_analysis_status_available{namespace="staging",service="content-moderation"})
+          for: 5m
+          labels:
+            namespace: staging
+            alert_scope: reab-phase3-staging
+            service: content-moderation
+            pipeline: byteplus
+            severity: critical
+          annotations:
+            summary: Staging BytePlus ledger monitoring is unavailable
+            description: Authenticated durable status has been unavailable for five minutes. Missing metrics do not mean zero failed jobs. Check backend readiness and service authentication without enabling analysis.
+        - alert: ReabPhase3BytePlusExecutionNeedsReview
+          expr: |
+            (max(reab_byteplus_analysis_unresolved_paid_outcomes{namespace="staging",service="content-moderation"}) > 0)
+            or (max(reab_byteplus_analysis_policy_mismatches{namespace="staging",service="content-moderation"}) > 0)
+            or (max(reab_byteplus_analysis_active_review_jobs{namespace="staging",service="content-moderation"}) > 0)
+            or (max(reab_byteplus_analysis_active_halted_trials{namespace="staging",service="content-moderation"}) > 0)
+            or (max(reab_byteplus_analysis_oldest_pending_seconds{namespace="staging",service="content-moderation"}) > 120)
+          for: 1m
+          labels:
+            namespace: staging
+            alert_scope: reab-phase3-staging
+            service: content-moderation
+            pipeline: byteplus
+            severity: warning
+          annotations:
+            summary: Staging BytePlus execution requires review
+            description: A paid outcome is uncertain, the frozen policy changed, an active trial needs review, or work exceeded two minutes. Preserve reservations and task identities. Never retry a paid submission or change publication to clear this warning.
+        - alert: ReabPhase3BytePlusExecutionOverdue
+          expr: |
+            max(reab_byteplus_analysis_oldest_pending_seconds{namespace="staging",service="content-moderation"}) > 300
+          for: 1m
+          labels:
+            namespace: staging
+            alert_scope: reab-phase3-staging
+            service: content-moderation
+            pipeline: byteplus
+            severity: critical
+          annotations:
+            summary: Staging BytePlus execution has stalled
+            description: Durable pending work is over five minutes old for a further minute. Inspect the saved task and bounded read window. A restart must not create a second paid task; escalate unresolved provider outcomes to the primary responder.

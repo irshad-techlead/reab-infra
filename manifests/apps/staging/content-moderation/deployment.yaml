@@ -57,6 +57,8 @@ spec:
               valueFrom:
                 secretKeyRef: { name: backend-secrets, key: MODERATION_INTERNAL_TOKEN }
             - { name: backend_url, value: "http://backend.staging.svc.cluster.local" }
+            # Read-only operational status. Does not enable provider or AI calls.
+            - { name: BYTEPLUS_ANALYSIS_STATUS_METRICS_ENABLED, value: "true" }
             # Existing backend and scheduler callers must send the shared token.
             - { name: MODERATION_LEGACY_AUTH_REQUIRED, value: "true" }
             - { name: PUBLICATION_REVIEW_WORKERS, value: "1" }
