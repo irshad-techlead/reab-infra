@@ -80,6 +80,55 @@ successful publish, nor whole-cluster outage detection from in-cluster checks.
 
 ## Prepared alert conditions
 
+### BytePlus durable worker monitoring
+
+The 28 October change prepares three additional staging alerts and the existing
+worker's read-only backend status collector. Deploy the backend execution-status
+endpoint and additive runtime tables first, then the moderation image, then this
+configuration. No capture, tagging, transcription or BytePlus execution flag is
+enabled by this rollout. The collector uses the existing service credential,
+allows only the staging backend host, caches reads for 30 seconds, and exports
+fixed aggregate labels. Failed/unknown status is never rendered as an empty queue.
+
+The primary responder is **Irshad at irshad.ansari@ulearna.com**, confirmed on
+28 October 2026. There is **no backup yet**; do not claim redundant response
+coverage or unattended operating acceptance. Email recipients and the SNS topic
+remain unchanged. No PagerDuty, phone push, new IAM access or cloud resource is
+included. A further live delivery drill needs its own exact notification scope.
+
+| BytePlus alert | Condition | Delay | Severity |
+| --- | --- | --- | --- |
+| Ledger unavailable | Authenticated ledger metrics fail or disappear | 5 minutes | Critical |
+| Execution needs review | Unresolved paid outcome, frozen-policy mismatch, active review/hold, or pending work over 120 seconds | 1 minute | Warning |
+| Execution overdue | Durable pending work is older than 300 seconds | A further 1 minute | Critical |
+
+These are qualification thresholds, not measured production guarantees. Healthy
+status is required to interpret queue counts. An availability failure supersedes
+apparent recovery caused by missing data. Historical completed/review records
+remain in SQL; closed-trial review records alone do not repeatedly page. An
+unresolved paid submission remains visible even after its trial expires.
+
+For an uncertain submission, stop new spending, keep its reservation, and inspect
+the existing provider task inventory read-only. If the exact task ID is found,
+use the authenticated reconciliation operation only within the fixed approved
+read window. It must verify the provider-echoed original client token, Vid and
+space. It never submits another task. Do not guess a task ID, reset a budget,
+extend a frozen trial, approve content or change a provider template. If a task
+cannot be identified, or the read window has closed, preserve the unresolved
+record and obtain a separately scoped accounting recovery decision.
+
+The read window can extend up to 24 hours beyond the fixed submission expiry,
+only if that exact window and read budget were approved in the immutable policy.
+Disabling execution stops both submission and provider reads. A returned task ID
+is still saved for accounting if disablement occurs during its submission.
+
+If private evidence storage is unavailable, keep the result pending/review without
+effective-label changes. A flag change while storage is awaited rolls back the
+SQL receipt; a possible orphan object follows the existing private lifecycle.
+Compare durable counts before/after a restart, verify no duplicate task/budget
+consumption, and require a matching recovery email after the underlying condition
+clears. Local rule/notifier tests do not prove a live inbox delivery.
+
 | Alert | Condition | Delay | Severity |
 | --- | --- | --- | --- |
 | Moderation target unavailable | All staging scrapes fail, or the selected target disappears | 5 minutes | Critical |

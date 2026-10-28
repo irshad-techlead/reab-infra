@@ -17,7 +17,7 @@ import yaml
 
 ROOT=Path(__file__).resolve().parents[2]
 MANIFESTS=ROOT/'manifests/phase3-alerting/staging'
-NAMES=['ReabPhase3ModerationTargetUnavailable','ReabPhase3ModerationDeploymentUnavailable','ReabPhase3AnalysisJobFailed','ReabPhase3AnalysisJobOverdue','ReabPhase3OptionalEvidenceFailed']
+NAMES=['ReabPhase3ModerationTargetUnavailable','ReabPhase3ModerationDeploymentUnavailable','ReabPhase3AnalysisJobFailed','ReabPhase3AnalysisJobOverdue','ReabPhase3OptionalEvidenceFailed','ReabPhase3BytePlusLedgerUnavailable','ReabPhase3BytePlusExecutionNeedsReview','ReabPhase3BytePlusExecutionOverdue']
 BASE_LABELS={'namespace':'staging','alert_scope':'reab-phase3-staging','service':'content-moderation','pipeline':'none','severity':'critical'}
 
 def command(*args):
@@ -39,11 +39,12 @@ def series(name,values,**labels):
 def defaults():
     return [series('up','1+0x40',namespace='staging',service='content-moderation',endpoint='http'),
             series('kube_deployment_status_replicas_available','1+0x40',namespace='staging',deployment='content-moderation'),
-            series('kube_deployment_spec_replicas','1+0x40',namespace='staging',deployment='content-moderation')]
+            series('kube_deployment_spec_replicas','1+0x40',namespace='staging',deployment='content-moderation')]+[series('reab_byteplus_analysis_'+field,'1+0x40' if field=='status_available' else '0+0x40',namespace='staging',service='content-moderation') for field in ['status_available','unresolved_paid_outcomes','policy_mismatches','active_review_jobs','active_halted_trials','oldest_pending_seconds']]
 
 def expected(name,**extra):
     labels={**BASE_LABELS,**extra}
-    if name in [NAMES[2],NAMES[4]]:labels['severity']='warning'
+    if name in [NAMES[2],NAMES[4],NAMES[6]]:labels['severity']='warning'
+    if name in NAMES[5:]:labels['pipeline']='byteplus'
     return {'exp_labels':labels,'exp_annotations':ANNOTATIONS[name]}
 
 def case(name,data,observations):
@@ -90,6 +91,22 @@ def rule_tests(directory,promtool):
     tests.append(case('first observed counter already includes one failure and still clears',first_failure,[('30s',{}),('1m',{NAMES[4]:[expected(NAMES[4],pipeline='publication')]}),('15m',{})]))
     production=defaults()+[series('reab_media_analysis_stage_failures_total','0+1x40',namespace='production',service='content-moderation',pipeline='classification',stage='job',failure='timeout'),series('reab_media_analysis_oldest_job_age_seconds','999+0x40',namespace='production',service='content-moderation',pipeline='classification'),series('reab_media_analysis_stage_failures_total','0+1x40',namespace='production',service='content-moderation',pipeline='publication',stage='shadow_transcription',failure='unavailable')]
     tests.append(case('production failure and age cannot trigger staging rules',production,[('10m',{})]))
+    offline=defaults()
+    next(row for row in offline if row['series'].startswith('reab_byteplus_analysis_status_available{'))['values']='0+0x10 1+0x29'
+    tests.append(case('BytePlus status outage waits and recovers',offline,[('4m30s',{}),('5m',{NAMES[5]:[expected(NAMES[5])]}),('6m',{})]))
+    absent=[row for row in defaults() if not row['series'].startswith('reab_byteplus_analysis_status_available{')]
+    tests.append(case('missing durable status is unavailable rather than zero work',absent,[('5m',{NAMES[5]:[expected(NAMES[5])]})]))
+    for field in ['unresolved_paid_outcomes','policy_mismatches','active_review_jobs','active_halted_trials']:
+        review=defaults()
+        next(row for row in review if row['series'].startswith('reab_byteplus_analysis_'+field+'{'))['values']='0+0x3 1+0x3 0+0x33'
+        tests.append(case('BytePlus '+field+' warns and clears',review,[('1m30s',{}),('3m',{NAMES[6]:[expected(NAMES[6])]}),('5m',{})]))
+    pending=defaults()
+    next(row for row in pending if row['series'].startswith('reab_byteplus_analysis_oldest_pending_seconds{'))['values']='120+0x3 121+0x3 300+0x3 301+0x3 0+0x23'
+    tests.append(case('BytePlus strict age boundaries and recovery',pending,[('1m30s',{}),('3m',{NAMES[6]:[expected(NAMES[6])]}),('5m',{NAMES[6]:[expected(NAMES[6])]}),('7m',{NAMES[6]:[expected(NAMES[6])],NAMES[7]:[expected(NAMES[7])]}),('8m',{})]))
+    mixed=defaults()+[series('reab_byteplus_analysis_status_available','0+0x40',namespace='staging',service='content-moderation',pod='retiring')]
+    tests.append(case('one valid ledger scrape prevents duplicate-pod outage',mixed,[('10m',{})]))
+    production=defaults()+[series('reab_byteplus_analysis_status_available','0+0x40',namespace='production',service='content-moderation'),series('reab_byteplus_analysis_unresolved_paid_outcomes','1+0x40',namespace='production',service='content-moderation'),series('reab_byteplus_analysis_oldest_pending_seconds','999+0x40',namespace='production',service='content-moderation')]
+    tests.append(case('production BytePlus metrics cannot trigger staging alerts',production,[('10m',{})]))
     save(directory/'test.yaml',{'rule_files':['rules.yaml'],'evaluation_interval':'30s','tests':tests})
     command(promtool,'check','rules',directory/'rules.yaml')
     command(promtool,'test','rules',directory/'test.yaml')
@@ -126,7 +143,7 @@ def routing_tests(directory,amtool,base_url,config):
         command(amtool,'check-config',path)
         for namespace in ['staging','production']:
             for severity in ['warning','critical']:
-                for pipeline in ['classification','publication','none']:
+                for pipeline in ['classification','publication','none','byteplus']:
                     for alert in NAMES:
                         labels={**BASE_LABELS,'namespace':namespace,'severity':severity,'pipeline':pipeline,'alertname':alert}
                         receiver='phase3-local,phase3-staging-unconfigured' if active and namespace=='staging' else ('phase3-staging-unconfigured' if namespace=='staging' else 'slack-notifications')
@@ -200,7 +217,7 @@ def payload_tests(directory,alertmanager,base_url,config):
             until(ready)
             def timestamp(delta):return (datetime.now(timezone.utc)+timedelta(seconds=delta)).isoformat()
             alerts=[]
-            for severity,alert,pipeline in [('critical',NAMES[3],'classification'),('warning',NAMES[2],'classification'),('warning',NAMES[4],'publication')]:
+            for severity,alert,pipeline in [('critical',NAMES[3],'classification'),('warning',NAMES[2],'classification'),('warning',NAMES[4],'publication'),('warning',NAMES[6],'byteplus'),('critical',NAMES[5],'byteplus')]:
                 alerts.append({'labels':{**BASE_LABELS,'pipeline':pipeline,'severity':severity,'alertname':alert,'title':'private-title-marker','owner':'private-person-marker'},'annotations':{'description':'private-url-marker','transcript':'private-transcript-marker'},'startsAt':timestamp(-10),'endsAt':timestamp(60)})
             firing_count=len(alerts)
             post(api+'/api/v2/alerts',alerts);until(lambda:len(Capture.events)==firing_count)
