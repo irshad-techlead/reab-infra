@@ -19,6 +19,10 @@ patches:
     target:
       kind: Deployment
       name: backend
+  - path: byteplus-analysis-canary.patch.yaml
+    target:
+      kind: Deployment
+      name: backend
   - path: service.yaml
     target:
       kind: Service
