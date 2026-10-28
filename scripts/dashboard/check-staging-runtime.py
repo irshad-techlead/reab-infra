@@ -70,8 +70,13 @@ for name in ["ANALYTICS_COLLECTION_ALLOWED_ACTORS", "DASHBOARD_REFRESH_ALLOWED_O
 for name in ["ANALYTICS_CLIENT_BATCHES_DAY", "ANALYTICS_CORE_BATCHES_DAY", "ANALYTICS_BATCHES_MONTH", "ANALYTICS_VARIABLE_BUDGET_NANOUSD"]:
     assert values[name] == runtime_values[name]
 assert values["ANALYTICS_VARIABLE_BUDGET_NANOUSD"] == "1000000000"
-assert all(d["spec"]["replicas"] == 1 for d in cohort if d["kind"] in ["Deployment", "StatefulSet"])
-assert all(d["spec"]["suspend"] is False for d in cohort if d["kind"] == "CronJob")
+assert all("replicas" not in d["spec"] for d in cohort if d["kind"] in ["Deployment", "StatefulSet"]), "Active-cohort runtime counts belong to bounded backup/recovery; Git must not restart stopped stores"
+for d in cohort:
+    if d["kind"] == "CronJob":
+        if d["metadata"]["name"] in ["dashboard-report-refresh", "dashboard-archive-retention"]:
+            assert "suspend" not in d["spec"], "Git must not resume maintenance during backup"
+        else:
+            assert d["spec"]["suspend"] is False
 journal = next(d for d in cohort if d["kind"] == "ConfigMap" and d["metadata"]["name"] == "analytics-backup-state")
 assert journal["metadata"]["annotations"]["kustomize.toolkit.fluxcd.io/ssa"] == "IfNotPresent"
 assert "data" not in journal, "Only backup/recovery may manage the durable journal"

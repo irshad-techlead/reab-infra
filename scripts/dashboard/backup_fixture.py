@@ -103,15 +103,16 @@ def kube(ns, *args, _input=None):
         value["events"].append("ready:" + args[2])
         write(value)
         return ""
-    if args[0] == "scale":
-        count = int(args[2].split("=")[1])
-        value["replicas"][args[1]] = count
-        value["events"].append(f"scale:{args[1]}:{count}")
+    if args[0] == "patch" and "--subresource=scale" in args:
+        count = json.loads(args[-1])["spec"]["replicas"]
+        target = args[1] + "/" + args[2]
+        value["replicas"][target] = count
+        value["events"].append(f"scale:{target}:{count}")
         write(value)
         if (
             os.environ.get("FIXTURE_KILL_RECOVERY") == "true"
             and count
-            and args[1] == "statefulset/analytics-state"
+            and target == "statefulset/analytics-state"
         ):
             marker.write_text("recovery-interrupted")
             time.sleep(120)
