@@ -8,7 +8,7 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[2]
 NS = "dashboard-analytics-staging"
-NAMES = ["DashboardAnalyticsBackupFailed", "DashboardAnalyticsBackupRecoveryFailed", "DashboardArchiveRetentionFailed"]
+NAMES = ["DashboardAnalyticsBackupFailed", "DashboardAnalyticsBackupRecoveryFailed", "DashboardArchiveRetentionFailed", "DashboardReportRefreshFailed"]
 
 
 def series(metric, values, **labels):
@@ -34,7 +34,7 @@ def main():
     docs = list(yaml.safe_load_all((ROOT / "manifests/analytics-pilot/staging/environment.yaml").read_text()))
     spec = next(d["spec"] for d in docs if d["kind"] == "PrometheusRule")
     rules = [r for g in spec["groups"] for r in g["rules"] if r["alert"] in NAMES]
-    assert len(rules) == 3
+    assert len(rules) == 4
     by_name = {r["alert"]: r for r in rules}
 
     def case(name, data, firing):
@@ -48,6 +48,7 @@ def main():
         return {"name": name, "interval": "1m", "input_series": data, "alert_rule_test": observations}
 
     backup, recovery, retention = "analytics-backup", "analytics-backup-recovery", "dashboard-archive-retention"
+    refresh = "dashboard-report-refresh"
     tests = [
         case("old backup failure clears after actual newer success", failed(backup, backup+"-old", 100)+[success(backup)], []),
         case("recovery failure has its own identity and is not a daily backup failure", failed(recovery, recovery+"-new")+[success(recovery)], [NAMES[1]]),
@@ -56,6 +57,8 @@ def main():
         case("a matching name without CronJob ownership cannot raise backup alerts", [series("kube_job_status_start_time", "300+0x12", job_name=backup+"-unowned"),series("kube_job_status_failed", "1+0x12", job_name=backup+"-unowned")], []),
         case("a genuine retention failure still pages", failed(retention, retention+"-new")+[success(retention)], [NAMES[2]]),
         case("first backup failure pages even without a success metric", failed(backup, backup+"-first"), [NAMES[0]]),
+        case("report refresh failure pages until a newer success", failed(refresh, refresh+"-new")+[success(refresh)], [NAMES[3]]),
+        case("recovered report refresh clears retained failures", failed(refresh, refresh+"-old",100)+[success(refresh)], []),
     ]
     with tempfile.TemporaryDirectory() as tmp:
         tmp = Path(tmp)
@@ -91,8 +94,18 @@ def main():
                 "namespace="+json.dumps(NS), "alertname="+json.dumps(alert), "severity="+json.dumps(severity), "resource="+json.dumps(resource)], check=True)
         subprocess.run([str(args.amtool.resolve()), "config", "routes", "test", "--config.file="+str(path), "--verify.receivers=unmatched",
             "namespace=production", "alertname=KubeQuotaFullyUsed", "severity=info"], check=True)
-    print("Seven staging alert timing, ownership, retry-identity and recovery cases passed")
-    print("Eight actual Alertmanager severity/destination/isolation cases passed")
+        for cron in [backup,recovery,retention,refresh]:
+            subprocess.run([str(args.amtool.resolve()), "config", "routes", "test", "--config.file="+str(path), "--verify.receivers=dashboard-staging-informational",
+                "namespace="+NS, "alertname=KubeJobFailed", "severity=warning", "job_name="+cron+"-29885940"], check=True)
+        for job in ["unrelated-29885940", "analytics-backup-manual-test"]:
+            subprocess.run([str(args.amtool.resolve()), "config", "routes", "test", "--config.file="+str(path), "--verify.receivers=dashboard-staging-email",
+                "namespace="+NS, "alertname=KubeJobFailed", "severity=warning", "job_name="+job], check=True)
+        subprocess.run([str(args.amtool.resolve()), "config", "routes", "test", "--config.file="+str(path), "--verify.receivers=dashboard-staging-email",
+            "namespace="+NS, "alertname=DashboardReportRefreshFailed", "severity=critical"], check=True)
+        subprocess.run([str(args.amtool.resolve()), "config", "routes", "test", "--config.file="+str(path), "--verify.receivers=unmatched",
+            "namespace=production", "alertname=KubeJobFailed", "severity=warning", "job_name="+backup+"-29885940"], check=True)
+    print("Nine staging alert timing, ownership, retry-identity and recovery cases passed")
+    print("Sixteen actual Alertmanager severity/destination/isolation cases passed")
 
 
 if __name__ == "__main__":

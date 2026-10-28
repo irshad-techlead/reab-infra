@@ -200,18 +200,24 @@ spec:
   - name: dashboard-pilot
     rules:
     - alert: DashboardReportRefreshFailed
-      expr: (max by(namespace) (kube_job_status_start_time{namespace="dashboard-analytics-staging",job_name=~"dashboard-report-refresh.*"}
-        and on(namespace,job_name) (kube_job_status_failed{namespace="dashboard-analytics-staging",job_name=~"dashboard-report-refresh.*"}
-        > 0)) > on(namespace) max by(namespace) (kube_cronjob_status_last_successful_time{namespace="dashboard-analytics-staging",cronjob="dashboard-report-refresh"}))
-        or (max by(namespace) (kube_job_status_start_time{namespace="dashboard-analytics-staging",job_name=~"dashboard-report-refresh.*"}
-        and on(namespace,job_name) (kube_job_status_failed{namespace="dashboard-analytics-staging",job_name=~"dashboard-report-refresh.*"}
-        > 0)) unless on(namespace) max by(namespace) (kube_cronjob_status_last_successful_time{namespace="dashboard-analytics-staging",cronjob="dashboard-report-refresh"}))
+      expr: (max by(namespace) (kube_job_status_start_time{namespace="dashboard-analytics-staging"}
+        and on(namespace,job_name) (kube_job_status_failed{namespace="dashboard-analytics-staging"}
+        > 0) and on(namespace,job_name) kube_job_owner{namespace="dashboard-analytics-staging",owner_kind="CronJob",owner_name="dashboard-report-refresh"})
+        > on(namespace) max by(namespace) (kube_cronjob_status_last_successful_time{namespace="dashboard-analytics-staging",cronjob="dashboard-report-refresh"}))
+        or (max by(namespace) (kube_job_status_start_time{namespace="dashboard-analytics-staging"}
+        and on(namespace,job_name) (kube_job_status_failed{namespace="dashboard-analytics-staging"}
+        > 0) and on(namespace,job_name) kube_job_owner{namespace="dashboard-analytics-staging",owner_kind="CronJob",owner_name="dashboard-report-refresh"})
+        unless on(namespace) max by(namespace) (kube_cronjob_status_last_successful_time{namespace="dashboard-analytics-staging",cronjob="dashboard-report-refresh"}))
       for: 5m
       labels:
         severity: critical
+        cronjob: dashboard-report-refresh
         namespace: dashboard-analytics-staging
       annotations:
-        summary: Measured report refresh failed without a newer successful run
+        summary: dashboard-report-refresh failed without a newer successful run
+        description: Inspect the latest failed Job owned by dashboard-report-refresh
+          in dashboard-analytics-staging. Older failures clear after a verified newer
+          success.
     - alert: DashboardAnalyticsDiskLow
       expr: kubelet_volume_stats_available_bytes{namespace="dashboard-analytics-staging"}
         / kubelet_volume_stats_capacity_bytes{namespace="dashboard-analytics-staging"}
@@ -340,6 +346,15 @@ spec:
     groupInterval: 5m
     repeatInterval: 3h
     routes:
+    - receiver: dashboard-staging-informational
+      matchers:
+      - name: alertname
+        value: ^KubeJobFailed$
+        matchType: =~
+      - name: job_name
+        value: ^(analytics-backup(-recovery)?|dashboard-archive-retention|dashboard-report-refresh)-[0-9]+$
+        matchType: =~
+      continue: false
     - receiver: dashboard-staging-informational
       matchers:
       - name: severity
