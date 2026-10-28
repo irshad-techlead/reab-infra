@@ -69,6 +69,9 @@ spec:
             # Enable only after the batch migrations and private moderator are verified.
             - { name: BATCH_VIDEO_PUBLISHING_ENABLED, value: "true" }
             - { name: BATCH_VIDEO_PUBLISHING_WORKER_ENABLED, value: "true" }
+            # The old backend ignores this flag. Deploy the recovery backend
+            # only after the guarded moderator has fully replaced its predecessor.
+            - { name: BATCH_VIDEO_MODERATION_RECOVERY_ENABLED, value: "true" }
             - { name: BATCH_VIDEO_MODERATION_BASE_URL, value: "http://content-moderation-batch.production.svc.cluster.local:8000/api/" }
             # Complete longer video downloads and full speech/frame analysis.
             # Backend claims remain valid for thirteen minutes.
