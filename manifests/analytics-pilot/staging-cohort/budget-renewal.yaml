@@ -1,0 +1,94 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: budget
+  namespace: dashboard-analytics-staging
+  annotations:
+    eks.amazonaws.com/role-arn: arn:aws:iam::851725225123:role/dashboard-staging-budget
+automountServiceAccountToken: false
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: budget-credentials
+  namespace: dashboard-analytics-staging
+spec:
+  refreshInterval: 5m0s
+  secretStoreRef: {name: aws-secrets-manager, kind: ClusterSecretStore}
+  target: {name: budget-credentials, creationPolicy: Owner}
+  dataFrom:
+  - extract: {key: staging/dashboard/budget}
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: dashboard-budget-renewal
+  namespace: dashboard-analytics-staging
+spec:
+  schedule: '17 */6 * * *'
+  # Merge backend #1264 first. Narrow cost identities and private audit access
+  # were provisioned and checked before this schedule was prepared.
+  suspend: false
+  timeZone: Etc/UTC
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 900
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 1
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      activeDeadlineSeconds: 180
+      ttlSecondsAfterFinished: 86400
+      template:
+        metadata:
+          labels: {app: budget, component: budget-renewal}
+        spec:
+          serviceAccountName: budget
+          restartPolicy: Never
+          nodeSelector: {workload: dashboard-analytics, analytics-environment: staging}
+          tolerations:
+          - {key: workload, operator: Equal, value: dashboard-analytics, effect: NoSchedule}
+          securityContext: {seccompProfile: {type: RuntimeDefault}}
+          containers:
+          - name: budget
+            image: 851725225123.dkr.ecr.eu-west-1.amazonaws.com/reab-backend@sha256:064a57b908aced3b7a00e9922cbdef6a47da223d55f696e869c80dec621a3815
+            command: [node, dist/creator-dashboard/analytics-budget.main.js]
+            envFrom:
+            - configMapRef: {name: analytics-runtime}
+            - secretRef: {name: budget-credentials}
+            env:
+            - {name: DASHBOARD_PROCESS_ROLE, value: maintenance}
+            - {name: ANALYTICS_BUDGET_MAINTENANCE_ENABLED, value: 'true'}
+            - {name: NODE_EXTRA_CA_CERTS, value: /etc/analytics-tls/ca.crt}
+            resources:
+              requests: {cpu: 25m, memory: 192Mi, ephemeral-storage: 32Mi}
+              limits: {cpu: 100m, memory: 384Mi, ephemeral-storage: 64Mi}
+            securityContext:
+              runAsNonRoot: true
+              runAsUser: 1000
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities: {drop: [ALL]}
+            volumeMounts:
+            - {name: tls, mountPath: /etc/analytics-tls, readOnly: true}
+          volumes:
+          - name: tls
+            secret: {secretName: analytics-server-tls, items: [{key: ca.crt, path: ca.crt}]}
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: dashboard-budget-renewal
+  namespace: dashboard-analytics-staging
+  labels: {release: kube-prometheus-stack}
+spec:
+  groups:
+  - name: dashboard-budget-renewal
+    rules:
+    - alert: DashboardBudgetRenewalStale
+      expr: ((time() - kube_cronjob_status_last_successful_time{namespace="dashboard-analytics-staging",cronjob="dashboard-budget-renewal"} > 28800) or ((time() - kube_cronjob_created{namespace="dashboard-analytics-staging",cronjob="dashboard-budget-renewal"} > 28800) unless on(namespace,cronjob) kube_cronjob_status_last_successful_time{namespace="dashboard-analytics-staging",cronjob="dashboard-budget-renewal"})) and on(namespace,cronjob) (kube_cronjob_spec_suspend{namespace="dashboard-analytics-staging",cronjob="dashboard-budget-renewal"} == 0)
+      for: 10m
+      labels: {severity: critical, namespace: dashboard-analytics-staging, cronjob: dashboard-budget-renewal}
+      annotations:
+        summary: Staging budget renewal has not succeeded for eight hours
+        description: Inspect the latest budget job before its 24-hour proof expires. Do not clear privacy pauses or extend stale evidence.

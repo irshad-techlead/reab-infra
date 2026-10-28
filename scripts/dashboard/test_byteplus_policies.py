@@ -50,6 +50,14 @@ class Policies(unittest.TestCase):
                     ["trn:tos:::reab-dashboard-staging-events/events/*"],
                 )
 
+    def test_budget_can_only_read_billing_and_publish_its_audit(self):
+        self.assertEqual(self.actions("budget"), {"billing:ListBillOverviewByProd", "tos:GetBucketACL", "tos:GetBucketPolicy", "tos:GetObject", "tos:PutObject"})
+        for row in self.policies["budget"]["Statement"]:
+            if "tos:PutObject" in row["Action"]:
+                self.assertEqual(row["Resource"], ["trn:tos:::reab-dashboard-staging-events/control/budgets/*"])
+        for forbidden in ["tos:DeleteObject", "iam:*", "billing:PayOrder"]:
+            self.assertNotIn(forbidden, self.actions("budget"))
+
     def test_ingestion_and_processing_cannot_erase_or_mutate_controls(self):
         for role in ["collector", "relay", "processor"]:
             self.assertNotIn("tos:DeleteObject", self.actions(role))

@@ -98,6 +98,15 @@ def policies(privacy_erasure=True):
         ]
     }
     covers = f"trn:tos:::{COVERS}"
+    # No events, media, erasure, payment, IAM or mutation access. The separate
+    # billing key is this same narrowly scoped identity, not an application key.
+    rows["budget"] = {
+        "Statement": [
+            inspect,
+            allow(["tos:GetObject", "tos:PutObject"], [f"{bucket}/control/budgets/*"]),
+            allow(["billing:ListBillOverviewByProd"], ["*"]),
+        ]
+    }
     rows["covers"] = {
         "Statement": [
             allow(["tos:GetBucketACL", "tos:GetBucketPolicy"], [covers]),
@@ -237,6 +246,7 @@ def current_secret(secret):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--apply", action="store_true")
+    parser.add_argument("--only-role", choices=list(policies()), help="Limit provisioning to this exact dashboard identity")
     parser.add_argument(
         "--reconcile-unpublished-key",
         action="store_true",
@@ -260,8 +270,10 @@ def main():
     if aws("sts", "get-caller-identity")["Account"] != "851725225123":
         raise RuntimeError("Unexpected AWS account")
     for role, document in policies().items():
+        if args.only_role and args.only_role != role:
+            continue
         user = f"{PREFIX}-{role}"
-        secret = f"staging/dashboard/{role if role in ['collector','relay','processor'] else 'api' if role == 'covers' else 'privacy'}"
+        secret = f"staging/dashboard/{role if role in ['collector','relay','processor','budget'] else 'api' if role == 'covers' else 'privacy'}"
         if not args.apply:
             print(json.dumps({"user": user, "policy": document, "secret": secret}))
             continue
@@ -340,6 +352,8 @@ def main():
                 PolicyType=policy["PolicyType"],
             )
         values = current_secret(secret)
+        # Both clients use the same narrow budget identity. Existing published
+        # keys are preserved on reruns just like the other dashboard identities.
         ak_name = (
             "ARTICLE_DRAFT_COVER_ACCESS_KEY"
             if role == "covers"
@@ -359,6 +373,9 @@ def main():
             )
         )
         if values.get(ak_name) and values.get(sk_name):
+            if role == "budget" and not (values.get("ANALYTICS_BILLING_ACCESS_KEY") and values.get("ANALYTICS_BILLING_SECRET_KEY")):
+                values.update({"ANALYTICS_BILLING_ACCESS_KEY": values[ak_name], "ANALYTICS_BILLING_SECRET_KEY": values[sk_name]})
+                aws("secretsmanager", "put-secret-value", payload={"SecretId": secret, "SecretString": json.dumps(values)})
             print(f"{user}: scoped policy checked; existing secret retained")
             continue
         unstored = iam("ListAccessKeys", UserName=user).get("AccessKeyMetadata", [])
@@ -381,6 +398,8 @@ def main():
                 "Created key ownership mismatch; inspect privately before proceeding"
             )
         values.update({ak_name: key["AccessKeyId"], sk_name: key["SecretAccessKey"]})
+        if role == "budget":
+            values.update({"ANALYTICS_BILLING_ACCESS_KEY": key["AccessKeyId"], "ANALYTICS_BILLING_SECRET_KEY": key["SecretAccessKey"]})
         try:
             aws(
                 "secretsmanager",

@@ -19,6 +19,7 @@ logging.disable(logging.CRITICAL)
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--execute", action="store_true")
+    parser.add_argument("--only-budget", action="store_true", help="Write only the new budget secret; preserve all existing workload secret versions")
     args = parser.parse_args()
     credentials = json.loads(
         subprocess.check_output(
@@ -45,6 +46,7 @@ def main():
         "worker",
         "relay",
         "privacy",
+        "budget",
     ]:
         key = f"staging/dashboard/{name}"
         try:
@@ -84,13 +86,15 @@ def main():
         "ANALYTICS_TOS_ENDPOINT": "tos-ap-southeast-1.bytepluses.com",
         "ANALYTICS_TOS_BUCKET": "reab-dashboard-staging-events",
     }
-    for role in ["collector", "relay", "processor", "privacy"]:
+    for role in ["collector", "relay", "processor", "privacy", "budget"]:
         values[role].update(common)
     for role in ["api", "collector", "relay", "processor", "privacy"]:
         pwd = values["analytics-state"][f"VALKEY_{role.upper()}_PASSWORD"]
         values[role][
             "ANALYTICS_REDIS_URL"
         ] = f"rediss://{role}:{pwd}@analytics-state.{namespace}.svc.cluster.local:6379"
+    budget_password = password("budget", "VALKEY_BUDGET_PASSWORD")
+    values["budget"]["ANALYTICS_REDIS_URL"] = f"rediss://budget:{budget_password}@analytics-state.{namespace}.svc.cluster.local:6379"
     values["privacy"][
         "ANALYTICS_BUDGET_REDIS_URL"
     ] = f"rediss://operator:{values['analytics-state']['VALKEY_OPERATOR_PASSWORD']}@analytics-state.{namespace}.svc.cluster.local:6379"
@@ -157,6 +161,8 @@ def main():
         }
     )
     for name, payload in values.items():
+        if args.only_budget and name != "budget":
+            continue
         if args.execute:
             store.put_secret_value(
                 SecretId=f"staging/dashboard/{name}", SecretString=json.dumps(payload)

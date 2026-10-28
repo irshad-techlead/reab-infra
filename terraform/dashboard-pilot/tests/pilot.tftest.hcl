@@ -21,6 +21,20 @@ run "disabled_is_free" {
     error_message = "Default configuration must not provision nodes, queues or secrets."
   }
 }
+run "budget_observer_is_staging_only_and_cannot_mutate_resources" {
+  command = plan
+  variables {
+    enabled           = true
+    environment       = "staging"
+    private_subnet_id = "subnet-0e09c590a3682f807"
+  }
+  assert {
+    condition = (length(aws_iam_role.budget) == 1 && aws_iam_role.budget[0].name == "dashboard-staging-budget" &&
+      toset(flatten([for s in jsondecode(aws_iam_role_policy.budget[0].policy).Statement : s.Action])) ==
+    toset(["ce:GetCostAndUsage", "ec2:DescribeInstances", "ec2:DescribeVolumes", "ec2:DescribeSnapshots"]))
+    error_message = "Renewal must use only the staging read-only billing/inventory role."
+  }
+}
 run "staging_does_not_add_compute" {
   command = plan
   variables {
