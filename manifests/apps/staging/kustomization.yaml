@@ -19,7 +19,7 @@ images:
     newTag: staging-b429496c8396d165669fb398fa4e3f7ba5e8cac8
   - name: backend
     newName: 851725225123.dkr.ecr.eu-west-1.amazonaws.com/reab-backend
-    newTag: staging-c4a4c3017d0333e3ebabfb8c66e5a6dcfaccb561
+    newTag: staging-24e4962e3d3dbad2b866f5d13395f2c63b37fd0a
   - name: frontend
     newName: 851725225123.dkr.ecr.eu-west-1.amazonaws.com/reab-frontend
     newTag: staging-563af1cf557b96a9d646a117666da657aa1bb33c-r40665051341-1
