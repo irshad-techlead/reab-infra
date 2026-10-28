@@ -11,10 +11,6 @@ resources:
 
 namespace: staging
 patches:
-  - path: byteplus-visual-canary.patch.yaml
-    target:
-      kind: Deployment
-      name: backend
   - path: classification-evidence.patch.yaml
     target:
       kind: Deployment
