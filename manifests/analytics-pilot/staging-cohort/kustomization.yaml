@@ -50,9 +50,12 @@ patches:
       DASHBOARD_OUTBOX_RELAY_ENABLED: 'true'
       DASHBOARD_REPORT_WORKER_ENABLED: 'true'
       DASHBOARD_STAGING_ALL_ACCOUNTS_ENABLED: 'true'
+# Kubernetes defaults new workloads to one replica. On the active cohort the
+# backup/recovery pair owns runtime counts through the scale subresource;
+# Git keeps ownership of images, resources, credentials and security policies.
 - target:
-    kind: Deployment
-  patch: "- op: replace\n  path: /spec/replicas\n  value: 1\n"
+    kind: Deployment|StatefulSet
+  patch: "- op: remove\n  path: /spec/replicas\n"
 - target:
     kind: Deployment
     name: collector|processor|relay|worker
@@ -102,7 +105,8 @@ patches:
 - target:
     kind: CronJob
     name: dashboard-report-refresh|dashboard-archive-retention
-  patch: "- op: replace\n  path: /spec/suspend\n  value: false\n"
+  # Default false on creation; backup/recovery owns temporary suspension.
+  patch: "- op: remove\n  path: /spec/suspend\n"
 - target:
     kind: ConfigMap
     name: analytics-backup-state

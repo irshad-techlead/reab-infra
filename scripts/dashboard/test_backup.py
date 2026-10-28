@@ -23,6 +23,18 @@ def generation(name, count=3, state="completed"):
 
 
 class BackupRetention(unittest.TestCase):
+    def test_runtime_patches_keep_flux_operational_ownership_and_scale_only_rbac(self):
+        import json
+        with patch.object(backup, "kube", return_value="") as kube:
+            backup.scale("dashboard-analytics-staging", "deployment", "worker", 0)
+            args = kube.call_args.args
+            self.assertEqual(args[:4], ("dashboard-analytics-staging", "patch", "deployment", "worker"))
+            self.assertIn("--subresource=scale", args)
+            self.assertIn("--field-manager=flux-client-side-apply", args)
+            self.assertEqual(json.loads(args[-1]), {"spec": {"replicas": 0}})
+            backup.suspend_cron("dashboard-analytics-staging", "dashboard-report-refresh", True)
+            self.assertIn("--field-manager=flux-client-side-apply", kube.call_args.args)
+
     def test_collector_recovery_keeps_admission_closed_but_requires_private_live_state(self):
         import json
         from unittest.mock import MagicMock

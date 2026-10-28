@@ -79,7 +79,12 @@ def wait_gone(namespace, names):
 
 
 def scale(namespace, kind, name, count):
-    kube(namespace, "scale", f"{kind}/{name}", f"--replicas={count}")
+    # The active cohort omits replicas from Git. Keep runtime field ownership
+    # with Flux's supported operational manager so SSA cleanup cannot reset it.
+    # Patching only /scale preserves the existing named-resource RBAC boundary.
+    kube(namespace, "patch", kind, name, "--subresource=scale", "--type=merge",
+         "--field-manager=flux-client-side-apply", "-p",
+         json.dumps({"spec": {"replicas": count}}))
 
 
 DEPLOYMENTS = ["collector", "processor", "worker", "relay"]
@@ -100,6 +105,7 @@ def suspend_cron(namespace, name, suspended):
         "cronjob",
         name,
         "--type=merge",
+        "--field-manager=flux-client-side-apply",
         "-p",
         json.dumps({"spec": {"suspend": suspended}}),
     )

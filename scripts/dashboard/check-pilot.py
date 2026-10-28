@@ -61,7 +61,7 @@ for item in workloads:
     if not args.activation:
         assert item["spec"]["replicas"] == 0, "Default workloads must remain disabled"
     assert (
-        item["spec"]["replicas"] <= 1
+        item["spec"].get("replicas", 1) <= 1
     ), "Pilot workloads cannot scale out automatically"
     pod = item["spec"]["template"]["spec"]
     assert not pod.get("hostNetwork") and not pod.get("hostPID")
@@ -149,7 +149,7 @@ refresh = next(
 )
 if not args.activation:
     assert refresh["spec"]["suspend"] is True
-if not refresh["spec"]["suspend"]:
+if not refresh["spec"].get("suspend", False):
     refresh_config = next(
         d["data"]
         for d in docs
