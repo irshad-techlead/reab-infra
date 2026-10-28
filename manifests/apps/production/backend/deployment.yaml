@@ -70,7 +70,9 @@ spec:
             - { name: BATCH_VIDEO_PUBLISHING_ENABLED, value: "true" }
             - { name: BATCH_VIDEO_PUBLISHING_WORKER_ENABLED, value: "true" }
             - { name: BATCH_VIDEO_MODERATION_BASE_URL, value: "http://content-moderation-batch.production.svc.cluster.local:8000/api/" }
-            - { name: VIDEO_MODERATION_TIMEOUT_MS, value: "180000" }
+            # Complete longer video downloads and full speech/frame analysis.
+            # Backend claims remain valid for thirteen minutes.
+            - { name: VIDEO_MODERATION_TIMEOUT_MS, value: "720000" }
             - { name: BYTEPLUS_APP_ID, value: "1061536" }
             - { name: BYTEPLUS_BYTES_REGION, value: "ap-southeast-1" }
             - { name: BYTEPLUS_BYTES_WORKFLOW_TEMPLATE_ID, value: "b98c027e14c4407ea10e3ae06dbe108c" }
