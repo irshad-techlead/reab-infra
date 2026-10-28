@@ -1088,6 +1088,7 @@ for env in ["staging", "production"]:
             cron = {
                 "DashboardAnalyticsBackupFailed": "analytics-backup",
                 "DashboardArchiveRetentionFailed": "dashboard-archive-retention",
+                "DashboardReportRefreshFailed": "dashboard-report-refresh",
             }.get(rule["alert"])
             if cron:
                 rule["expr"] = cron_failure(cron)
