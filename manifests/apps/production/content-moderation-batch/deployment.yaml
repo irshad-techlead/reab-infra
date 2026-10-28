@@ -65,10 +65,12 @@ spec:
             - { name: PORT, value: "8000" }
             - { name: workers, value: "1" }
             - { name: threads, value: "1" }
-            - { name: timeout, value: "240" }
+            - { name: timeout, value: "700" }
             - { name: DB_CONNECTION_TIMEOUT, value: "5" }
             - { name: DB_POOL_SIZE, value: "4" }
-            - { name: GATHER_TIMEOUT_SECONDS, value: "120" }
+            # Full transcription of multi-minute uploads exceeded two minutes.
+            # Bound analysis below the twelve-minute backend review budget.
+            - { name: GATHER_TIMEOUT_SECONDS, value: "480" }
             - { name: VIDEO_DOWNLOAD_TIMEOUT_SECONDS, value: "45" }
             - { name: VIDEO_DOWNLOAD_CONNECT_TIMEOUT_SECONDS, value: "5" }
             - { name: FFMPEG_PROCESS_TIMEOUT_SECONDS, value: "45" }
