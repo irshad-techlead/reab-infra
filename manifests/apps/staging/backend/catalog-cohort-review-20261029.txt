@@ -1,0 +1,45 @@
+Staging catalog activation review
+
+This patch is proposed only. It permits NEW operator activation for ten exact
+post fingerprints and inventory versions after their BytePlus rules have been
+separately approved, saved and verified. Deploying the patch does not activate
+a post or install CDN rules. Backend 1279 must already be healthy.
+
+Scope: 20483, 20613, 26429, 26430, 26431, 26432, 26434, 26435, 26436, 26438.
+591 exact resources: 576 video resources and 15 poster aliases.
+20220 and 26433 need separate recovery mapping work and are excluded.
+Existing demo 26481 remains a separate private canary.
+Activation window ends 2026-10-31 13:00 UTC. Expiry stops new activation only.
+
+Provider proposal phase2-cohort-20261029-591-v1:
+Preserve the existing three video conditions covering 44 demo paths. Add
+three File full path Match conditions for 60 asset-directory wildcards and
+one condition for ten exact original-file paths. Each value is at most 1024
+characters. The video domain then has seven of ten available conditions.
+Preserve the existing demo poster condition; add two conditions for ten exact
+poster objects and all their suffixes. The image domain then has three of ten
+conditions. Exact values, inventory hashes and audit are in the deliverables
+phase2-catalog-rollout-2026-10-29 review package.
+
+Effects: matching files require a valid current Reab grant. Arbitrary transforms,
+older/unbound files and future files under these exact directories are denied
+until individually inventoried. Six public cohort posts may briefly return 403
+between saving provider rules and operator activation; current players may need
+reload. Four private posts stay private. This is not domain-root protection.
+
+Order: verify identities and hashes again; deploy this patch; verify demo access;
+save only the approved provider conditions; verify missing/invalid grant denial
+and encoded/transformed variants; activate exact entries through authenticated
+admin UI; verify eligible public/owner access and private/deleted/stale denial.
+Stop if any mapping, hash, normalization result or owner access differs.
+
+Rollback: stop NEW activation by removing the plan or disabling activation.
+Retain MEDIA_PLAYBACK_CATALOG_ENABLED=true, active entries, bindings, keys and
+CDN enforcement after any activation. Reverting this patch wholesale would
+disable catalog admission and is unsafe after activating a post. Do not open
+raw media fallback to restore availability. Reconcile state before retrying any
+operator mutation whose response is uncertain.
+
+No AI flags, account roles, uploads, paid processing tasks, templates, two-second
+segments, provider credentials, shared domains or production change is included.
+Future uploads and unmapped legacy spaces require separate work and approval.
