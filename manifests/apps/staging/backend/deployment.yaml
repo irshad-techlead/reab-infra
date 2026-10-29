@@ -23,10 +23,17 @@ spec:
       containers:
         - name: backend
           env:
-            # View multiplier ladder: a view is displayed as 3, rising to 5 once
-            # ten seconds are watched and 7 at thirty. Staging only.
+            # Staging Views: 4 at the base tier, 7 at ten seconds, 10 at thirty.
             - name: VIEW_MULTIPLIER_TIERS
               value: "0:4,10:7,30:10"
+            # Enable only with the matching reviewed analytics worker image.
+            - name: DASHBOARD_BONUS_VIEWS_ENABLED
+              value: "true"
+            # Pinned migration policy: later live-ladder edits must not reprice history.
+            - name: DASHBOARD_HISTORICAL_VIEW_MULTIPLIER_TIERS
+              value: "0:4,10:7,30:10"
+            - name: VIEW_BONUS_REVEAL_SECONDS
+              value: "1800"
             # Fast release timings so the gradual reveal can be watched in a few
             # minutes on staging. Production uses the defaults (600s / 300s).
             - name: VIEW_BONUS_INITIAL_DELAY_SECONDS

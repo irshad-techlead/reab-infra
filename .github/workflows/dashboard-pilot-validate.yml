@@ -56,6 +56,7 @@ jobs:
           python scripts/dashboard/test_progress_cutover.py
           python scripts/dashboard/test_initialize_progress.py
           python scripts/dashboard/test_prepare_retained_read_models.py
+          python scripts/dashboard/test_view_bonus.py
           python scripts/dashboard/check-pilot.py staging --activation --overlay manifests/analytics-pilot/staging-validation
           python scripts/dashboard/check-pilot.py staging --activation --overlay manifests/analytics-pilot/staging-cohort
           sh -n manifests/analytics-pilot/base/config/valkey-start.sh

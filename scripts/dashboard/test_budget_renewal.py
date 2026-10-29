@@ -21,7 +21,7 @@ class BudgetRenewal(unittest.TestCase):
                 self.assertEqual(d["metadata"]["namespace"], "dashboard-analytics-staging")
         job = next(d for d in docs if d["kind"] == "CronJob" and d["metadata"]["name"] == "dashboard-budget-renewal")
         self.assertFalse(job["spec"]["suspend"])
-        self.assertIn("@sha256:064a57b908aced3b7a00e9922cbdef6a47da223d55f696e869c80dec621a3815", job["spec"]["jobTemplate"]["spec"]["template"]["spec"]["containers"][0]["image"])
+        self.assertIn("@sha256:16c3d6f15979a7b0273c6b8997c0c70d3c644381fdc7a1e9d54bd9d12cb5775f", job["spec"]["jobTemplate"]["spec"]["template"]["spec"]["containers"][0]["image"])
         self.assertEqual(job["spec"]["concurrencyPolicy"], "Forbid")
         pod = job["spec"]["jobTemplate"]["spec"]["template"]["spec"]
         self.assertEqual(pod["serviceAccountName"], "budget")
