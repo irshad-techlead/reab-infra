@@ -65,6 +65,11 @@ patches:
       # Backend #1243 is deployed across API, collector and analytics workers.
       DASHBOARD_GUEST_COLLECTION_ENABLED: 'true'
       DASHBOARD_LEARNING_INTERACTIONS_ENABLED: 'true'
+      # Backend #1275 must merge/deploy before this matching worker activation.
+      DASHBOARD_BONUS_VIEWS_ENABLED: 'true'
+      VIEW_MULTIPLIER_TIERS: '0:4,10:7,30:10'
+      DASHBOARD_HISTORICAL_VIEW_MULTIPLIER_TIERS: '0:4,10:7,30:10'
+      VIEW_BONUS_REVEAL_SECONDS: '1800'
       # Select the cutover-aware bridge. SQL authority remains legacy until
       # the operator fences, drains, seeds and reconciles it explicitly.
       BYTE_PROGRESS_PIPELINE_ENABLED: 'true'
@@ -100,6 +105,39 @@ patches:
       path: /spec/template/metadata/annotations
       value:
         analytics.reab.com/event-coverage: learning-guest-explore-v1
+- target:
+    kind: Deployment
+    name: collector|processor|relay|worker
+  # Explicit env takes precedence over any older credential-secret values.
+  patch: |-
+    - op: add
+      path: /spec/template/spec/containers/0/env/-
+      value:
+        name: VIEW_MULTIPLIER_TIERS
+        valueFrom:
+          configMapKeyRef: {name: analytics-runtime, key: VIEW_MULTIPLIER_TIERS}
+    - op: add
+      path: /spec/template/spec/containers/0/env/-
+      value:
+        name: VIEW_BONUS_REVEAL_SECONDS
+        valueFrom:
+          configMapKeyRef: {name: analytics-runtime, key: VIEW_BONUS_REVEAL_SECONDS}
+- target:
+    kind: CronJob
+    name: dashboard-report-refresh
+  patch: |-
+    - op: add
+      path: /spec/jobTemplate/spec/template/spec/containers/0/env/-
+      value:
+        name: VIEW_MULTIPLIER_TIERS
+        valueFrom:
+          configMapKeyRef: {name: analytics-runtime, key: VIEW_MULTIPLIER_TIERS}
+    - op: add
+      path: /spec/jobTemplate/spec/template/spec/containers/0/env/-
+      value:
+        name: VIEW_BONUS_REVEAL_SECONDS
+        valueFrom:
+          configMapKeyRef: {name: analytics-runtime, key: VIEW_BONUS_REVEAL_SECONDS}
 - target:
     kind: Deployment
     name: processor
