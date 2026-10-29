@@ -1,0 +1,19 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: backend
+spec:
+  template:
+    spec:
+      containers:
+        - name: backend
+          env:
+            # Backend #1276 and all three catalog tables are verified on staging.
+            # This enables authenticated administrator preparation and repair only.
+            # It neither enrolls a post automatically nor edits a CDN rule.
+            - name: MEDIA_PLAYBACK_CATALOG_PREPARATION_ENABLED
+              value: "true"
+            - name: MEDIA_PLAYBACK_CATALOG_ENABLED
+              value: "false"
+            - name: MEDIA_PLAYBACK_CATALOG_ACTIVATION_ENABLED
+              value: "false"
