@@ -1,0 +1,32 @@
+Phase 2 post 20220 protection staging review
+29 October 2026
+
+This configuration permits a new administrator activation only for post 20220's
+already prepared inventory, in addition to the ten existing exact entries.
+It does not activate the post or install BytePlus rules. Merge only after the
+separate provider and activation review is approved. The prior ten entries,
+their references, and the 31 October 13:00 UTC expiry remain unchanged.
+
+Post 20220 stays private, owner 51963, approved, content revision 0 and metadata
+revision 1. Its existing cover is preserved. Inventory has 46 resources:
+44 video paths and two byte-identical covers. The exact source and inventory
+hashes are pinned in the activation plan. Post 26433 is deliberately excluded;
+it remains a private draft and needs a separate draft-delivery review.
+
+Before activation, append the separately reviewed one video condition and one
+image condition, preserving all existing rules. The proposal covers six verified
+video directories, the original file and both poster objects including suffixes.
+The current provider metadata and other post references show no collisions;
+unknown external consumers and unindexed old objects are not fully enumerated.
+Unbound files under those prefixes will be denied. Until application activation
+succeeds, that private post's direct playback can be temporarily unavailable.
+
+Verify callback denial, every bound path with a current owner grant, both poster
+objects and encoded/resized denial cases, private detail/SEO/playback denial,
+existing cohort access, audit actor, unchanged revisions and optional AI flags.
+No new upload, paid processing/AI task, provider credential, template, two-second
+segment, scheduling, legacy-domain or production change is included.
+
+Rollback removes only permission for NEW activation; existing protected entries
+and provider enforcement must stay in place. Never restore raw private delivery
+to recover availability. Hold the affected post unavailable while investigating.
