@@ -1,0 +1,54 @@
+Phase 2 staging catalog preparation
+
+Prerequisite
+Backend #1276 (7315d6ead3b107bef3dc450b085952d8f25c1840) and
+PlaybackCatalogEnrollment1822256816900 are deployed and verified. The three
+catalog tables were empty; all preparation/admission/activation flags were off.
+
+This change
+Enable MEDIA_PLAYBACK_CATALOG_PREPARATION_ENABLED for the staging backend.
+Explicitly keep MEDIA_PLAYBACK_CATALOG_ENABLED and
+MEDIA_PLAYBACK_CATALOG_ACTIVATION_ENABLED false. One backend rollout occurs.
+There are no new resources, keys, IAM permissions or administrator role grants.
+Other services and production are unchanged.
+
+Existing authenticated administrators with byte:moderate can use the catalog
+preview, source-repair and preparation endpoints for eligible undeleted videos
+in reab-staging-space. No endpoint is called by this configuration. There is no
+automatic post change, binding, enrollment, paid AI call, upload or BytePlus
+workflow task. Preparation can read provider metadata and HLS playlists; it
+does not download complete videos or edit provider configuration.
+
+Reviewed next operations (not executed by this configuration)
+The deployed read-only scan verified posts 26429, 26430, 26431, 26432, 26434,
+26435, 26436, 26438 and private demo 26481: 520 exact resources, no collisions.
+Keep the current demo binding unchanged while preparing the other eight posts.
+Recheck current owner, moderation revision, media identity and exact resource
+version. Use normal authenticated admin requests; do not forge tokens or edit
+binding tables directly. Save unsigned inventories for separate provider review.
+
+Posts 20483 and 20613 have same-video/same-path canonical host repair candidates
+on stage-vod.reab.com (71 and 45 verified resources respectively). Any repair
+requires a fresh server preview and matching fingerprint/version. It changes
+only the source URL and metadata revision, preserving owner/privacy/safety
+status. Review cached feed/detail/health behavior before accepting the repair.
+Do not use this route for new files, replacement images or an active binding.
+
+Posts 20220 and 26433 remain blocked by missing outputs/cover. Starting a
+provider workflow, restoring a file or substituting a cover requires a separate
+exact review and approval under the user's BytePlus restriction. Wider CDN
+rules and application activation are also separate decisions. The demo's
+approved 44 video paths and current poster rule stay unchanged.
+
+Verification after merge
+Confirm the approved backend image remains deployed, health and database are
+up, preparation is true, admission/activation and all seven optional AI flags
+are false, and no catalog row was created by deployment. Unauthenticated admin
+requests must fail. Confirm demo privacy/current owner access and guest denial.
+
+Rollback
+Revert this patch or set preparation false. This stops new preparation/repair
+requests and denies preparation capabilities. Retain the additive tables,
+audit events and claims. It does not undo a subsequently committed source
+repair, delete a provider file or remove any CDN protection. Review any such
+operation's recovery separately. Templates and two-second segments never change.
