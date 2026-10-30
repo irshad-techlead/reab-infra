@@ -17,11 +17,11 @@ spec:
             - name: MEDIA_PLAYBACK_UPLOAD_PROVIDER_COVERAGE
               value: "{\"version\":1,\"id\":\"one-video-tagging-boundary-20261030\",\"enrollment_plan_hash\":\"d96afcc32d015c9e8b6bc6115d53a380a88672350b712241ca3e7efe7fe066b3\",\"space\":\"reab-staging-space\",\"review_reference\":\"one-video-tagging-20261030/approved-root-boundary\",\"reviewer_id\":98134,\"reviewed_at\":1793389150447,\"not_before\":1793389150447,\"expires_at\":1793394550447,\"all_delivery_routes_reviewed\":true,\"routes\":[{\"host\":\"stage-vod.reab.com\",\"rule_type\":\"directory\",\"path\":\"/\",\"rule_sha256\":\"b0647ed098534e1055b61c0613275f72c5fe8922d36a72179726dcffd5888080\"},{\"host\":\"stage-vod-images.reab.com\",\"rule_type\":\"directory\",\"path\":\"/\",\"rule_sha256\":\"c9ab63abec1d2958d220668832ba31e15d625f7a77ed482c1089e5d2f6210746\"}]}"
             - name: BYTEPLUS_TAGGING_INTEGRATION_ENABLED
-              value: "false"
+              value: "true"
             - name: BYTEPLUS_ANALYSIS_ADMISSION_ENABLED
-              value: "false"
+              value: "true"
             - name: BYTEPLUS_ANALYSIS_EXECUTION_ENABLED
-              value: "false"
+              value: "true"
             - name: MEDIA_CLASSIFICATION_SHADOW_ENABLED
               value: "false"
             - name: MEDIA_ANALYSIS_EVIDENCE_ENABLED
@@ -30,3 +30,17 @@ spec:
               value: "false"
             - name: MEDIA_ANALYSIS_AUDIO_EVENTS_ENABLED
               value: "false"
+            - name: BYTEPLUS_ANALYSIS_PROFILE
+              value: "visual-only-v1"
+            - name: BYTEPLUS_ANALYSIS_VOD_REGION
+              value: "ap-southeast-1"
+            - name: BYTEPLUS_ANALYSIS_MODEL_ENDPOINT_ID
+              value: "ep-20261028123132-n926z"
+            - name: BYTEPLUS_ANALYSIS_METADATA_READ_ENABLED
+              value: "false"
+            - name: BYTEPLUS_ANALYSIS_METADATA_BYTE_IDS
+              value: "26511"
+            - name: BYTEPLUS_ANALYSIS_TRIAL_JSON
+              value: "{\"id\":\"one-video-tags-20261030\",\"approval_reference\":\"call_1d51ea7743194508b88063fa51ddcc9d/0\",\"byte_ids\":[26511],\"asset_bindings\":[{\"byte_id\":26511,\"owner_id\":105318,\"content_revision\":1,\"source_hash\":\"05b0111d9cdd52f56ec0605ce0531c24aeb218093ace99d1eed459c7f247bea4\",\"is_private\":true,\"duration_seconds\":8}],\"profile_hash\":\"9385c6b34ae2ed3e4a40153537e4448a895ee73ab67a76caed132b432ac04543\",\"max_requests\":1,\"max_media_millis\":9000,\"max_cost_microusd\":310000,\"request_cost_microusd\":310000,\"expires_at\":1793394550447}"
+            - name: BYTEPLUS_ANALYSIS_EXECUTION_POLICY_JSON
+              value: "{\"trial_id\":\"one-video-tags-20261030\",\"model_version\":\"Dola-Seed-2.0-mini-260428\",\"asset_sources\":[{\"byte_id\":26511,\"provider_source_hash\":\"cbdba944a9e153a2d841c30acaf11b2fa62679422cf2c5eafb24525f0954e506\"}],\"max_provider_reads\":15,\"max_polls_per_video\":12,\"max_snapshots_per_video\":100,\"max_tokens_per_video\":100000,\"read_expires_at\":1793480950447,\"vlm_input_per_million_microusd\":3000000,\"vlm_output_per_million_microusd\":800000,\"asr_per_hour_microusd\":150000,\"asr_billing_unit_millis\":60000,\"snapshot_per_thousand_microusd\":14000}"
