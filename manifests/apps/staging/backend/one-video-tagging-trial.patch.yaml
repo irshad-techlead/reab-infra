@@ -1,0 +1,32 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: backend
+spec:
+  template:
+    spec:
+      containers:
+        - name: backend
+          env:
+            - name: MEDIA_PLAYBACK_UPLOAD_ENROLLMENT_ENABLED
+              value: "true"
+            - name: MEDIA_PLAYBACK_UPLOAD_ACTIVATION_ENABLED
+              value: "true"
+            - name: MEDIA_PLAYBACK_UPLOAD_ENROLLMENT_PLAN
+              value: "{\"version\":1,\"id\":\"one-video-tagging-20261030\",\"space\":\"reab-staging-space\",\"first_byte_id\":26511,\"last_byte_id\":26511,\"owner_ids\":[105318],\"not_before\":1793389150447,\"expires_at\":1793394550447}"
+            - name: MEDIA_PLAYBACK_UPLOAD_PROVIDER_COVERAGE
+              value: "{\"version\":1,\"id\":\"one-video-tagging-boundary-20261030\",\"enrollment_plan_hash\":\"d96afcc32d015c9e8b6bc6115d53a380a88672350b712241ca3e7efe7fe066b3\",\"space\":\"reab-staging-space\",\"review_reference\":\"one-video-tagging-20261030/approved-root-boundary\",\"reviewer_id\":98134,\"reviewed_at\":1793389150447,\"not_before\":1793389150447,\"expires_at\":1793394550447,\"all_delivery_routes_reviewed\":true,\"routes\":[{\"host\":\"stage-vod.reab.com\",\"rule_type\":\"directory\",\"path\":\"/\",\"rule_sha256\":\"b0647ed098534e1055b61c0613275f72c5fe8922d36a72179726dcffd5888080\"},{\"host\":\"stage-vod-images.reab.com\",\"rule_type\":\"directory\",\"path\":\"/\",\"rule_sha256\":\"c9ab63abec1d2958d220668832ba31e15d625f7a77ed482c1089e5d2f6210746\"}]}"
+            - name: BYTEPLUS_TAGGING_INTEGRATION_ENABLED
+              value: "false"
+            - name: BYTEPLUS_ANALYSIS_ADMISSION_ENABLED
+              value: "false"
+            - name: BYTEPLUS_ANALYSIS_EXECUTION_ENABLED
+              value: "false"
+            - name: MEDIA_CLASSIFICATION_SHADOW_ENABLED
+              value: "false"
+            - name: MEDIA_ANALYSIS_EVIDENCE_ENABLED
+              value: "false"
+            - name: MEDIA_TRANSCRIPTION_SHADOW_ENABLED
+              value: "false"
+            - name: MEDIA_ANALYSIS_AUDIO_EVENTS_ENABLED
+              value: "false"

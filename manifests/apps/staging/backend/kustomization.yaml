@@ -23,6 +23,10 @@ patches:
     target:
       kind: Deployment
       name: backend
+  - path: one-video-tagging-trial.patch.yaml
+    target:
+      kind: Deployment
+      name: backend
   - path: service.yaml
     target:
       kind: Service
