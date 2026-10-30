@@ -27,7 +27,7 @@ spec:
               value: "true"
             - name: MEDIA_PLAYBACK_UPLOAD_ENROLLMENT_PLAN
               value: >-
-                {"version":1,"id":"phase2-upload-hold-20261030-v1","space":"reab-staging-space","first_byte_id":26503,"last_byte_id":26512,"owner_ids":[98134],"not_before":1793348793000,"expires_at":1793354193000}
+                {"version":1,"id":"phase2-upload-hold-20261030-v1","space":"reab-staging-space","first_byte_id":26503,"last_byte_id":26512,"owner_ids":[98134],"not_before":1793349196000,"expires_at":1793354596000}
             - name: MEDIA_PLAYBACK_UPLOAD_ACTIVATION_ENABLED
               value: "false"
             - name: MEDIA_PLAYBACK_CATALOG_ACTIVATION_PLAN
