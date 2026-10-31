@@ -28,10 +28,6 @@ patches:
       kind: Service
       name: backend
 
-  - path: small-upload-group.patch.yaml
-    target:
-      kind: Deployment
-      name: backend
 
 configMapGenerator:
   - name: dashboard-analytics-ca
