@@ -11,6 +11,10 @@ resources:
 
 namespace: staging
 patches:
+  - path: four-video-quality-trial.patch.yaml
+    target:
+      kind: Deployment
+      name: backend
   - path: playback-catalog-preparation.patch.yaml
     target:
       kind: Deployment
