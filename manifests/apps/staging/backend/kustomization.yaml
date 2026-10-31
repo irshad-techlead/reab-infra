@@ -27,10 +27,6 @@ patches:
     target:
       kind: Service
       name: backend
-  - path: normal-suggestion-intake.patch.yaml
-    target:
-      kind: Deployment
-      name: backend
 
 
 configMapGenerator:
