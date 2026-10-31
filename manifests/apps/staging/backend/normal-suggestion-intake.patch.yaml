@@ -1,0 +1,37 @@
+{
+  "apiVersion": "apps/v1",
+  "kind": "Deployment",
+  "metadata": {
+    "name": "backend",
+    "namespace": "staging"
+  },
+  "spec": {
+    "template": {
+      "spec": {
+        "containers": [
+          {
+            "name": "backend",
+            "env": [
+              {
+                "name": "MEDIA_PLAYBACK_UPLOAD_ENROLLMENT_ENABLED",
+                "value": "true"
+              },
+              {
+                "name": "MEDIA_PLAYBACK_UPLOAD_ACTIVATION_ENABLED",
+                "value": "true"
+              },
+              {
+                "name": "MEDIA_PLAYBACK_UPLOAD_ENROLLMENT_PLAN",
+                "value": "{\"version\":1,\"id\":\"normal-suggestion-intake-20261031\",\"space\":\"reab-staging-space\",\"first_byte_id\":26519,\"last_byte_id\":26521,\"owner_ids\":[105318],\"not_before\":1793470920000,\"expires_at\":1793557320000}"
+              },
+              {
+                "name": "MEDIA_PLAYBACK_UPLOAD_PROVIDER_COVERAGE",
+                "value": "{\"version\":1,\"id\":\"normal-suggestion-coverage-20261031\",\"enrollment_plan_hash\":\"152e6f38d7a6e1fcf93c6c1f15a026e84ecae47b7a49be6b3cfe1232c16b671d\",\"space\":\"reab-staging-space\",\"review_reference\":\"normal-upload-approval-1435e54f-20261031\",\"reviewer_id\":98134,\"reviewed_at\":1793453161000,\"not_before\":1793470920000,\"expires_at\":1793557320000,\"all_delivery_routes_reviewed\":true,\"routes\":[{\"host\":\"stage-vod.reab.com\",\"rule_type\":\"directory\",\"path\":\"/\",\"rule_sha256\":\"7407431183816efb690e4ecad3838f257918a43ef6be9451b0004381ae9045d4\"},{\"host\":\"stage-vod-images.reab.com\",\"rule_type\":\"directory\",\"path\":\"/\",\"rule_sha256\":\"9049eca70a8685563e80a46e2a8f2165021bf8cadc83fb54455dfd6039c10e76\"}]}"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  }
+}
