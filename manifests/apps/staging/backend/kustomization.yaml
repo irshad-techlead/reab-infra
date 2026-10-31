@@ -28,10 +28,6 @@ patches:
       kind: Service
       name: backend
 
-  - path: post26516-delivery-recovery.patch.yaml
-    target:
-      kind: Deployment
-      name: backend
 
 configMapGenerator:
   - name: dashboard-analytics-ca
