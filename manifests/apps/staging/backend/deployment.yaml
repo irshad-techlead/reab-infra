@@ -23,6 +23,11 @@ spec:
       containers:
         - name: backend
           env:
+            # Release hold: review compatible images/schema and an approved fixture before enabling paid article analysis.
+            - name: ARTICLE_AUTO_APPROVE_AFTER_MODERATION
+              value: "false"
+            - name: ARTICLE_MODERATION_ENDPOINT
+              value: "http://content-moderation.staging.svc.cluster.local:8000/api/v2/moderate_article"
             # Staging Views: 4 at the base tier, 7 at ten seconds, 10 at thirty.
             - name: VIEW_MULTIPLIER_TIERS
               value: "0:4,10:7,30:10"
