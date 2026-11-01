@@ -19,7 +19,7 @@ images:
     newTag: staging-19dcae1e1f7329e4d48d98cea74009eaa294f469
   - name: backend
     newName: 851725225123.dkr.ecr.eu-west-1.amazonaws.com/reab-backend
-    newTag: staging-569bc235e4c8ad005aaf1f9ee9c83a9b7f10036b
+    newTag: codex-p0-approval-contracts-20261101-a3e4b8b108d1f62f6a1060c73c859088a0531036
   - name: frontend
     newName: 851725225123.dkr.ecr.eu-west-1.amazonaws.com/reab-frontend
     newTag: staging-b8a17502ba3c2a917e34f10a19210ddbf61358c6-r41278256948-1
@@ -31,4 +31,4 @@ images:
     newTag: staging-d61253f1cd40ab6068d1db39bd7d38d272469732
   - name: admin
     newName: 851725225123.dkr.ecr.eu-west-1.amazonaws.com/reab-admin
-    newTag: staging-6369c7d6a0725895c5401ee15e29a35f22ac04ec
+    newTag: codex-p0-moderation-review-20261101-7bfe589f81f1b935e201f557ea7c9c0dc5c2eb12
