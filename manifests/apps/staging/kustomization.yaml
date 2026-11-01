@@ -19,7 +19,7 @@ images:
     newTag: staging-19dcae1e1f7329e4d48d98cea74009eaa294f469
   - name: backend
     newName: 851725225123.dkr.ecr.eu-west-1.amazonaws.com/reab-backend
-    newTag: codex-p1-recommendation-observability-20261101-11e7cc1903a57712ae8f72d97f58ba9afde5401a
+    newTag: codex-p1-restricted-metadata-review-20261101-bde80db0b636f4181cd102be21ccc16a71834339
   - name: frontend
     newName: 851725225123.dkr.ecr.eu-west-1.amazonaws.com/reab-frontend
     newTag: staging-b8a17502ba3c2a917e34f10a19210ddbf61358c6-r41278256948-1
