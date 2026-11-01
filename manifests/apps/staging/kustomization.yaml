@@ -25,7 +25,7 @@ images:
     newTag: staging-b8a17502ba3c2a917e34f10a19210ddbf61358c6-r41278256948-1
   - name: recommendation-ai
     newName: 851725225123.dkr.ecr.eu-west-1.amazonaws.com/reab-recommendation
-    newTag: codex-recommendation-scheduler-ownership-20261101-ac4689252f7ec14bb5b630c1dc5aec2195a1848f
+    newTag: codex-recommendation-builder-memory-20261101-8691d5c1b06a523bfa1e916eceffa860902f8f3d
   - name: topup
     newName: 851725225123.dkr.ecr.eu-west-1.amazonaws.com/reab-topup
     newTag: staging-d61253f1cd40ab6068d1db39bd7d38d272469732
