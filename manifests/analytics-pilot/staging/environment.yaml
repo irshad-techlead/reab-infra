@@ -352,7 +352,7 @@ spec:
         value: ^KubeJobFailed$
         matchType: =~
       - name: job_name
-        value: ^(analytics-backup(-recovery)?|dashboard-archive-retention|dashboard-report-refresh|dashboard-budget-renewal)-[0-9]+$
+        value: ^(analytics-backup(-recovery)?|dashboard-archive-retention|dashboard-report-refresh|dashboard-budget-renewal|relay-rds-egress)-[0-9]+$
         matchType: =~
       continue: false
     - receiver: dashboard-staging-informational

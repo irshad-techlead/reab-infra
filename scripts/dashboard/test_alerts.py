@@ -36,6 +36,13 @@ def main():
     rules = [r for g in spec["groups"] for r in g["rules"] if r["alert"] in NAMES]
     assert len(rules) == 4
     by_name = {r["alert"]: r for r in rules}
+    relay_docs = list(yaml.safe_load_all(
+        (ROOT / "manifests/analytics-pilot/staging-relay-egress/resources.yaml").read_text()))
+    relay_rules = [r for d in relay_docs if d["kind"] == "PrometheusRule"
+        for g in d["spec"]["groups"] for r in g["rules"]
+        if r["alert"] == "DashboardRelayDnsStale"]
+    assert len(relay_rules) == 1
+    relay_rule = relay_rules[0]
 
     def case(name, data, firing):
         observations = []
@@ -60,9 +67,36 @@ def main():
         case("report refresh failure pages until a newer success", failed(refresh, refresh+"-new")+[success(refresh)], [NAMES[3]]),
         case("recovered report refresh clears retained failures", failed(refresh, refresh+"-old",100)+[success(refresh)], []),
     ]
+    relay = "relay-rds-egress"
+    def relay_case(name, data, firing_at=()):
+        return {"name": name, "interval": "1m", "input_series": data,
+            "alert_rule_test": [{"eval_time": f"{minute}m", "alertname": relay_rule["alert"],
+                "exp_alerts": [{"exp_labels": {"cronjob": relay, **relay_rule["labels"]},
+                    "exp_annotations": relay_rule["annotations"]}] if minute in firing_at else []}
+                for minute in [4, 6, 7, 11]]}
+    relay_metrics = [series("kube_cronjob_created", "0+0x12", cronjob=relay),
+        series("kube_cronjob_spec_suspend", "0+0x12", cronjob=relay)]
+    tests.extend([
+        relay_case("recovered relay job does not page for its retained failed Job",
+            relay_metrics + failed(relay, relay+"-29894875", 100)
+            + [series("kube_cronjob_status_last_successful_time", "0+60x12", cronjob=relay)]),
+        relay_case("relay that stops refreshing still pages",
+            relay_metrics + [success(relay, 0)], [6, 7, 11]),
+        relay_case("first relay failure pages without a previous successful run",
+            relay_metrics, [6, 7, 11]),
+        relay_case("relay alert clears after the next actual successful refresh",
+            relay_metrics + [series("kube_cronjob_status_last_successful_time",
+                "0+0x6 420+60x5", cronjob=relay)], [6]),
+        relay_case("suspended relay does not page",
+            [series("kube_cronjob_created", "0+0x12", cronjob=relay),
+             series("kube_cronjob_spec_suspend", "1+0x12", cronjob=relay), success(relay, 0)]),
+        relay_case("staging relay rule cannot page for production metrics",
+            [series("kube_cronjob_created", "0+0x12", cronjob=relay, namespace="production"),
+             series("kube_cronjob_spec_suspend", "0+0x12", cronjob=relay, namespace="production")]),
+    ])
     with tempfile.TemporaryDirectory() as tmp:
         tmp = Path(tmp)
-        (tmp/"rules.yaml").write_text(yaml.safe_dump({"groups": [{"name": "dashboard-staging-failures", "rules": rules}]}))
+        (tmp/"rules.yaml").write_text(yaml.safe_dump({"groups": [{"name": "dashboard-staging-failures", "rules": rules + relay_rules}]}))
         (tmp/"tests.yaml").write_text(yaml.safe_dump({"rule_files": ["rules.yaml"], "evaluation_interval": "1m", "tests": tests}))
         subprocess.run([str(args.promtool.resolve()), "check", "rules", str(tmp/"rules.yaml")], check=True)
         subprocess.run([str(args.promtool.resolve()), "test", "rules", str(tmp/"tests.yaml")], check=True)
@@ -89,23 +123,26 @@ def main():
             ("DashboardAnalyticsDiskLow", "warning", "", "dashboard-staging-email"),
             ("DashboardAnalyticsBackupRecoveryFailed", "critical", "", "dashboard-staging-email"),
             ("DashboardAnalyticsWorkerUnavailable", "critical", "", "dashboard-staging-email"),
+            ("DashboardRelayDnsStale", "critical", "", "dashboard-staging-email"),
         ]:
             subprocess.run([str(args.amtool.resolve()), "config", "routes", "test", "--config.file="+str(path), "--verify.receivers="+expected,
                 "namespace="+json.dumps(NS), "alertname="+json.dumps(alert), "severity="+json.dumps(severity), "resource="+json.dumps(resource)], check=True)
         subprocess.run([str(args.amtool.resolve()), "config", "routes", "test", "--config.file="+str(path), "--verify.receivers=unmatched",
             "namespace=production", "alertname=KubeQuotaFullyUsed", "severity=info"], check=True)
-        for cron in [backup,recovery,retention,refresh,"dashboard-budget-renewal"]:
+        for cron in [backup,recovery,retention,refresh,"dashboard-budget-renewal",relay]:
             subprocess.run([str(args.amtool.resolve()), "config", "routes", "test", "--config.file="+str(path), "--verify.receivers=dashboard-staging-informational",
                 "namespace="+NS, "alertname=KubeJobFailed", "severity=warning", "job_name="+cron+"-29885940"], check=True)
-        for job in ["unrelated-29885940", "analytics-backup-manual-test"]:
+        for job in ["unrelated-29885940", "analytics-backup-manual-test", "relay-rds-egress-manual-test"]:
             subprocess.run([str(args.amtool.resolve()), "config", "routes", "test", "--config.file="+str(path), "--verify.receivers=dashboard-staging-email",
                 "namespace="+NS, "alertname=KubeJobFailed", "severity=warning", "job_name="+job], check=True)
         subprocess.run([str(args.amtool.resolve()), "config", "routes", "test", "--config.file="+str(path), "--verify.receivers=dashboard-staging-email",
             "namespace="+NS, "alertname=DashboardReportRefreshFailed", "severity=critical"], check=True)
         subprocess.run([str(args.amtool.resolve()), "config", "routes", "test", "--config.file="+str(path), "--verify.receivers=unmatched",
             "namespace=production", "alertname=KubeJobFailed", "severity=warning", "job_name="+backup+"-29885940"], check=True)
-    print("Nine staging alert timing, ownership, retry-identity and recovery cases passed")
-    print("Seventeen actual Alertmanager severity/destination/isolation cases passed")
+        subprocess.run([str(args.amtool.resolve()), "config", "routes", "test", "--config.file="+str(path), "--verify.receivers=unmatched",
+            "namespace=production", "alertname=KubeJobFailed", "severity=warning", "job_name="+relay+"-29894875"], check=True)
+    print(f"{len(tests)} staging alert timing, ownership, retry-identity and recovery cases passed")
+    print("21 actual Alertmanager severity/destination/isolation cases passed")
 
 
 if __name__ == "__main__":
