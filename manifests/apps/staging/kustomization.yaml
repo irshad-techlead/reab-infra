@@ -22,7 +22,7 @@ images:
     digest: sha256:118cb37d7ae69213afeff532216eacab559004ea8a2986b8a1fe513f32ee3e02
   - name: frontend
     newName: 851725225123.dkr.ecr.eu-west-1.amazonaws.com/reab-frontend
-    digest: sha256:26b95da5671259de7c060df74d70a58c9eed30eb8844f6510cf22bfb1ddffc57
+    digest: sha256:e9da75a7f3d3b708e77ef222a2bbf5d8d303dbe69b374005e33e338d1f822ccb
   - name: recommendation-ai
     newName: 851725225123.dkr.ecr.eu-west-1.amazonaws.com/reab-recommendation
     newTag: codex-p1-recommendation-index-inventory-20261101-af092bae9087d761b57c9649c4b1d0029c38f976
