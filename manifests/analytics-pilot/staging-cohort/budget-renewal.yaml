@@ -51,7 +51,7 @@ spec:
           securityContext: {seccompProfile: {type: RuntimeDefault}}
           containers:
           - name: budget
-            image: 851725225123.dkr.ecr.eu-west-1.amazonaws.com/reab-backend@sha256:16c3d6f15979a7b0273c6b8997c0c70d3c644381fdc7a1e9d54bd9d12cb5775f
+            image: 851725225123.dkr.ecr.eu-west-1.amazonaws.com/reab-backend@sha256:a45ba37bb75051deb21ecfe50e3535398847a8ae8ac7f25472d1dadd05a4eae7
             command: [node, dist/creator-dashboard/analytics-budget.main.js]
             envFrom:
             - configMapRef: {name: analytics-runtime}
