@@ -28,7 +28,7 @@ images:
     newTag: codex-p1-recommendation-index-inventory-20261101-af092bae9087d761b57c9649c4b1d0029c38f976
   - name: topup
     newName: 851725225123.dkr.ecr.eu-west-1.amazonaws.com/reab-topup
-    newTag: staging-cb55dde5ce1ec78053eddac0d2f5a9a1cdb71c89
+    newTag: staging-178acf0519ec4b58061cb41c44f44dd709b39823
   - name: admin
     newName: 851725225123.dkr.ecr.eu-west-1.amazonaws.com/reab-admin
     digest: sha256:a2764c0b10fcb2873186156e0d57667b0c423b202c71848650c5deaa9f55a927
