@@ -22,11 +22,11 @@
               },
               {
                 "name": "MEDIA_PLAYBACK_UPLOAD_ENROLLMENT_PLAN",
-                "value": "{\"version\":1,\"id\":\"normal-suggestion-intake-20261031\",\"space\":\"reab-staging-space\",\"first_byte_id\":26519,\"last_byte_id\":26521,\"owner_ids\":[105318],\"not_before\":1793470920000,\"expires_at\":1793557320000}"
+                "value": "{\"version\":2,\"id\":\"staging-new-uploads-20261103\",\"space\":\"reab-staging-space\",\"first_byte_id\":26548,\"last_byte_id\":2147483647,\"owner_ids\":[],\"not_before\":1793727871761,\"expires_at\":1796319871761}"
               },
               {
                 "name": "MEDIA_PLAYBACK_UPLOAD_PROVIDER_COVERAGE",
-                "value": "{\"version\":1,\"id\":\"normal-suggestion-coverage-20261031\",\"enrollment_plan_hash\":\"152e6f38d7a6e1fcf93c6c1f15a026e84ecae47b7a49be6b3cfe1232c16b671d\",\"space\":\"reab-staging-space\",\"review_reference\":\"normal-upload-approval-1435e54f-20261031\",\"reviewer_id\":98134,\"reviewed_at\":1793453161000,\"not_before\":1793470920000,\"expires_at\":1793557320000,\"all_delivery_routes_reviewed\":true,\"routes\":[{\"host\":\"stage-vod.reab.com\",\"rule_type\":\"directory\",\"path\":\"/\",\"rule_sha256\":\"7407431183816efb690e4ecad3838f257918a43ef6be9451b0004381ae9045d4\"},{\"host\":\"stage-vod-images.reab.com\",\"rule_type\":\"directory\",\"path\":\"/\",\"rule_sha256\":\"9049eca70a8685563e80a46e2a8f2165021bf8cadc83fb54455dfd6039c10e76\"}]}"
+                "value": "{\"version\":1,\"id\":\"staging-new-uploads-coverage-20261103\",\"enrollment_plan_hash\":\"7bcc349b6c15c498033be30964b32c58fdd07cf87fc8144aa1a48d9030bbe867\",\"space\":\"reab-staging-space\",\"review_reference\":\"full-moderation-recommendation-staging-2026-11-03\",\"reviewer_id\":105399,\"reviewed_at\":1793728878287,\"not_before\":1793728878287,\"expires_at\":1796319871761,\"all_delivery_routes_reviewed\":true,\"routes\":[{\"host\":\"stage-vod.reab.com\",\"rule_type\":\"directory\",\"path\":\"/\",\"rule_sha256\":\"459dc8cc5c85c41fa81e130c5f695939070906729d7207b5980ff09950f29591\"},{\"host\":\"stage-vod-images.reab.com\",\"rule_type\":\"directory\",\"path\":\"/\",\"rule_sha256\":\"e526ba15298df33d8123baa6032047cd40b583f93d07060e8697ee4b15c74cf8\"}]}"
               },
               {
                 "name": "BYTEPLUS_TAGGING_INTEGRATION_ENABLED",
@@ -54,11 +54,11 @@
               },
               {
                 "name": "BYTEPLUS_ANALYSIS_TRIAL_JSON",
-                "value": "{\"id\":\"normal-auto-categories-20261031\",\"approval_reference\":\"normal-upload-1435e54f-automatic-categories\",\"byte_ids\":[],\"profile_hash\":\"456b12a81a9e00e4c07a0119d869debb88711b952ee7cf7686422967a313a981\",\"max_requests\":3,\"max_media_millis\":93000,\"max_cost_microusd\":930000,\"request_cost_microusd\":310000,\"expires_at\":1793557320000,\"upload_scope\":{\"space_name\":\"reab-staging-space\",\"owner_ids\":[105318],\"min_byte_id\":26519,\"max_byte_id\":26521,\"min_duration_seconds\":3,\"max_duration_seconds\":30,\"not_before\":1793470920000}}"
+                "value": "{\"id\":\"staging-new-uploads-20261103\",\"approval_reference\":\"user-full-staging-new-only-20261103\",\"byte_ids\":[],\"profile_hash\":\"456b12a81a9e00e4c07a0119d869debb88711b952ee7cf7686422967a313a981\",\"max_requests\":100,\"max_media_millis\":120000000,\"max_cost_microusd\":100000000,\"request_cost_microusd\":1000000,\"expires_at\":1796319871761,\"upload_scope\":{\"space_name\":\"reab-staging-space\",\"owner_ids\":[],\"min_byte_id\":26548,\"max_duration_seconds\":1200,\"not_before\":1793727871761}}"
               },
               {
                 "name": "BYTEPLUS_ANALYSIS_EXECUTION_POLICY_JSON",
-                "value": "{\"trial_id\":\"normal-auto-categories-20261031\",\"model_version\":\"Dola-Seed-2.0-mini-260428\",\"asset_sources\":[],\"max_provider_reads\":45,\"max_polls_per_video\":12,\"max_snapshots_per_video\":100,\"max_tokens_per_video\":100000,\"read_expires_at\":1793643720000,\"vlm_input_per_million_microusd\":3000000,\"vlm_output_per_million_microusd\":800000,\"asr_per_hour_microusd\":150000,\"asr_billing_unit_millis\":60000,\"snapshot_per_thousand_microusd\":14000}"
+                "value": "{\"trial_id\":\"staging-new-uploads-20261103\",\"model_version\":\"Dola-Seed-2.0-mini-260428\",\"asset_sources\":[],\"max_provider_reads\":1000,\"max_polls_per_video\":60,\"max_snapshots_per_video\":100,\"max_tokens_per_video\":100000,\"read_expires_at\":1796406271761,\"vlm_input_per_million_microusd\":3000000,\"vlm_output_per_million_microusd\":800000,\"asr_per_hour_microusd\":150000,\"asr_billing_unit_millis\":60000,\"snapshot_per_thousand_microusd\":14000}"
               }
             ]
           }

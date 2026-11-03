@@ -23,9 +23,9 @@ spec:
       containers:
         - name: backend
           env:
-            # Release hold: review compatible images/schema and an approved fixture before enabling paid article analysis.
+            # Use complete v2 receipts for article safety approval; failed or incomplete reviews stay held.
             - name: ARTICLE_AUTO_APPROVE_AFTER_MODERATION
-              value: "false"
+              value: "true"
             # Bounded index repair: 25 records per source per minute, with durable
             # checkpoints/leases and destination-only publication outbox effects.
             - name: RECOMMENDATION_INDEX_RECONCILIATION_ENABLED
