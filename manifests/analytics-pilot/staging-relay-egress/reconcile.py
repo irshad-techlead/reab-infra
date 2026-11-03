@@ -5,16 +5,60 @@ outbox retries wait for the next successful one-minute reconciliation.
 """
 import ipaddress
 import json
-import os
 from pathlib import Path
 import socket
 import ssl
+import urllib.error
 import urllib.request
 
 NAMESPACE = "dashboard-analytics-staging"
 HOSTNAME = "staging.c78qaw6caikt.eu-west-1.rds.amazonaws.com"
 POLICY = "relay-staging-rds"
 OWNER = "dashboard-staging-rds-dns"
+
+
+class DiagnosticFailure(Exception):
+    """Carries only sanitized fields, never a provider message or response."""
+    def __init__(self, stage, error):
+        self.details = {"stage": stage, **error_details(error)}
+        super().__init__(self.details["error_code"])
+
+
+def error_details(error):
+    if isinstance(error, urllib.error.HTTPError):
+        status = error.code
+        if type(status) is int and 400 <= status <= 599:
+            code = {401: "API_UNAUTHORIZED", 403: "API_FORBIDDEN",
+                    409: "API_CONFLICT", 429: "API_THROTTLED"}.get(
+                        status, "API_SERVER_ERROR" if status >= 500 else "API_REJECTED")
+            return {"error_code": code, "http_status": status,
+                    "retryable": status in (408, 409, 429) or status >= 500}
+    # urllib wraps DNS, TLS and socket failures in URLError.reason.
+    if isinstance(error, urllib.error.URLError):
+        error = error.reason
+    if isinstance(error, socket.gaierror):
+        temporary = error.errno == socket.EAI_AGAIN
+        return {"error_code": "DNS_TEMPORARY" if temporary else "DNS_RESOLUTION_FAILED",
+                "retryable": temporary}
+    if isinstance(error, (TimeoutError, socket.timeout)):
+        return {"error_code": "DEPENDENCY_TIMEOUT", "retryable": True}
+    if isinstance(error, ssl.SSLError):
+        return {"error_code": "TLS_FAILURE", "retryable": False}
+    if isinstance(error, ConnectionError):
+        return {"error_code": "CONNECTION_FAILED", "retryable": True}
+    if isinstance(error, ValueError) and str(error) in (
+            "RDS_DNS_INVALID", "RDS_POLICY_OWNERSHIP_INVALID", "STAGING_NAMESPACE_REQUIRED"):
+        return {"error_code": str(error), "retryable": False}
+    return {"error_code": "UNCLASSIFIED_FAILURE", "retryable": False}
+
+
+def stage(name, operation):
+    try:
+        return operation()
+    except DiagnosticFailure:
+        raise
+    except Exception as error:
+        raise DiagnosticFailure(name, error) from None
 
 
 def resolve():
@@ -52,15 +96,17 @@ def reconcile(request, addresses):
 
 def main():
     base = Path("/var/run/secrets/kubernetes.io/serviceaccount")
-    if (base / "namespace").read_text().strip() != NAMESPACE:
-        raise ValueError("STAGING_NAMESPACE_REQUIRED")
-    context = ssl.create_default_context(cafile=str(base / "ca.crt"))
+    def check_namespace():
+        if (base / "namespace").read_text().strip() != NAMESPACE:
+            raise ValueError("STAGING_NAMESPACE_REQUIRED")
+    stage("namespace_check", check_namespace)
+    context = stage("tls_setup", lambda: ssl.create_default_context(cafile=str(base / "ca.crt")))
     opener = urllib.request.build_opener(
         urllib.request.ProxyHandler({}), urllib.request.HTTPSHandler(context=context))
     path = ("https://kubernetes.default.svc/apis/networking.k8s.io/v1/namespaces/"
             + NAMESPACE + "/networkpolicies/" + POLICY)
 
-    def request(method, data=None):
+    def api_request(method, data=None):
         headers = {"Authorization": "Bearer " + (base / "token").read_text().strip()}
         if data is not None:
             headers["Content-Type"] = "application/json-patch+json"
@@ -69,16 +115,27 @@ def main():
         with opener.open(req, timeout=8) as response:
             return json.load(response)
 
-    addresses = resolve()
-    changed = reconcile(request, addresses)
+    def request(method, data=None):
+        return stage("api_get_policy" if method == "GET" else "api_patch_policy",
+                     lambda: api_request(method, data))
+
+    addresses = stage("dns_resolve", resolve)
+    changed = stage("policy_reconcile", lambda: reconcile(request, addresses))
     print(json.dumps({"staging_rds_egress_refreshed": True,
                       "address_count": len(addresses), "changed": changed}))
 
 
-if __name__ == "__main__":
+def entrypoint():
     try:
         main()
-    except Exception:
+        return 0
+    except Exception as error:
         # Never log projected tokens, HTTP headers or provider response bodies.
-        print('{"staging_rds_egress_refreshed":false}')
-        raise SystemExit(1)
+        details = error.details if isinstance(error, DiagnosticFailure) else {
+            "stage": "initialization", **error_details(error)}
+        print(json.dumps({"staging_rds_egress_refreshed": False, **details}))
+        return 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(entrypoint())

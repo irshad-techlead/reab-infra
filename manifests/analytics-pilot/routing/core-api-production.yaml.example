@@ -1,0 +1,51 @@
+# Unapplied strategic merge patch. Enable no flags until the production gates
+# pass. Keep API credentials distinct from database/worker/admin credentials.
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: backend, namespace: production}
+spec:
+  template:
+    spec:
+      containers:
+        - name: backend
+          envFrom:
+            - secretRef: {name: backend-secrets}
+            - secretRef: {name: dashboard-runtime}
+          env:
+            - {name: ANALYTICS_ENVIRONMENT, value: production}
+            - {name: ANALYTICS_COLLECTION_ENABLED, value: 'false'}
+            - {name: DASHBOARD_SERVER_EVENTS_ENABLED, value: 'false'}
+            - {name: CREATOR_DASHBOARD_REPORTS_ENABLED, value: 'false'}
+            - {name: DASHBOARD_DIRECT_READS_ENABLED, value: 'false'}
+            - {name: DASHBOARD_BACKGROUND_SECTIONS_ENABLED, value: 'false'}
+            - {name: DASHBOARD_MEASUREMENT_PROJECTIONS_ENABLED, value: 'false'}
+            - {name: DASHBOARD_RETAINED_HISTORY_ENABLED, value: 'false'}
+            - {name: DASHBOARD_RETAINED_FACTS_ENABLED, value: 'false'}
+            - {name: DASHBOARD_RETAINED_READ_MODELS_ENABLED, value: 'false'}
+            - {name: DASHBOARD_AUTOMATIC_REFRESH_ENABLED, value: 'false'}
+            - {name: DASHBOARD_COLLECTION_HISTORY_ENABLED, value: 'false'}
+            - {name: DASHBOARD_GUEST_COLLECTION_ENABLED, value: 'false'}
+            - {name: DASHBOARD_LEARNING_INTERACTIONS_ENABLED, value: 'false'}
+            - {name: DASHBOARD_BONUS_VIEWS_ENABLED, value: 'false'}
+            - {name: DASHBOARD_STAGING_ALL_ACCOUNTS_ENABLED, value: 'false'}
+            - {name: BYTE_PROGRESS_PIPELINE_ENABLED, value: 'false'}
+            - {name: ANALYTICS_COLLECTION_ALLOWED_ACTORS, value: ''}
+            - {name: DASHBOARD_REFRESH_ALLOWED_OWNERS, value: ''}
+            - {name: ANALYTICS_CLICKHOUSE_URL, value: 'https://clickhouse.dashboard-analytics-production.svc.cluster.local:8443'}
+            - {name: NODE_EXTRA_CA_CERTS, value: /etc/analytics-tls/ca.crt}
+            - {name: ANALYTICS_CA_FILE, value: /etc/analytics-tls/ca.crt}
+          volumeMounts:
+            - {name: dashboard-ca, mountPath: /etc/analytics-tls, readOnly: true}
+      volumes:
+        - name: dashboard-ca
+          configMap: {name: dashboard-analytics-ca}
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata: {name: dashboard-runtime, namespace: production}
+spec:
+  refreshInterval: 5m
+  secretStoreRef: {name: aws-secrets-manager, kind: ClusterSecretStore}
+  target: {name: dashboard-runtime, creationPolicy: Owner}
+  dataFrom:
+    - extract: {key: production/dashboard/api}

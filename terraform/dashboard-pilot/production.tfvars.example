@@ -1,7 +1,13 @@
 enabled           = false
 environment       = "production"
 create_node       = true
-create_endpoint   = true
-private_subnet_id = "" # One reviewed private subnet/AZ in the existing EKS VPC.
+create_endpoint   = false
+endpoint_id       = "vpce-05290b50143e3cdfb" # Existing shared SQS endpoint; retain staging ownership/state.
+private_subnet_id = "subnet-0a5352eaa4a5afc57" # Observed private subnet/AZ; recheck capacity before enabling.
 alarm_topic_arn   = "" # Empty creates a separate production alert topic.
-alert_email       = "" # Approved recipient; requires subscription confirmation.
+alert_email       = "mhamzariaz07@gmail.com" # Existing approved recipient; production SNS confirmation still required.
+# Keep enabled=false. Retire the staging analytics node before create_node can
+# succeed under the single-node/$200 combined budget. Do not destroy the shared
+# endpoint while changing environment ownership. No automatic production budget
+# renewal exists yet; prepare manual dated reconciliation before admission.
+configure_alertmanager = false # Extend the existing monitoring role; never replace its IRSA identity.

@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "mode": "prepare-only",
+  "account": "851725225123",
+  "region": "eu-west-1",
+  "namespace": "dashboard-analytics-production",
+  "cohort": {"platform": "web", "maximum_actors": 10, "actor_ids": [], "creator_ids": [], "initial_hours": 24, "guest_collection": false},
+  "budget": {"combined_monthly_usd": 200, "stop_forecast_usd": 180, "maximum_analytics_nodes": 1, "production_renewal": "manual-dated-reconciliation"},
+  "limits": {"queue_lag_seconds": 300, "event_to_dashboard_seconds": 300, "section_get_p95_ms": 1000, "api_error_percent": 1, "playback_regression_percent": 5, "minimum_free_disk_percent": 20},
+  "activation_gates": [
+    "APPROVED_PRODUCTION_COHORT",
+    "REVIEWED_RELEASE_IMAGES_AND_CORE_MIGRATIONS",
+    "SINGLE_NODE_CAPACITY_AND_STAGING_TRANSITION",
+    "PRODUCTION_SECRETS_TLS_AND_LEAST_PRIVILEGE_GRANTS",
+    "PRIVATE_OUTBOX_PATH_AND_READ_ONLY_SOURCE",
+    "SEPARATE_BYTEPLUS_RESOURCES_AND_RETENTION",
+    "CONFIRMED_PRODUCTION_SNS_DELIVERY_AND_RESOLUTION",
+    "MONITORING_ROLE_TOPIC_POLICY_AND_ROUTE_ISOLATION",
+    "FRESH_COMBINED_AWS_BYTEPLUS_BUDGET_AND_RENEWAL_OWNER",
+    "BACKUP_RESTORE_PRIVACY_AND_ROLLBACK_DRILL",
+    "NORMAL_SESSION_PERMISSION_DEDUPE_AND_FRESHNESS_ACCEPTANCE"
+  ]
+}

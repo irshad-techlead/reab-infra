@@ -1,0 +1,27 @@
+# OFFLINE PREPARATION ONLY: no Flux root references this directory.
+# Applying even a disabled overlay can allocate PVCs; do not apply before the
+# reviewed infrastructure/budget plan and production credentials exist.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: dashboard-analytics-production
+resources:
+  - ../production
+  - alertmanager.yaml
+patches:
+  - target: {kind: ConfigMap, name: analytics-runtime}
+    patch: |-
+      - op: add
+        path: /data/DASHBOARD_STAGING_ALL_ACCOUNTS_ENABLED
+        value: 'false'
+      - op: add
+        path: /data/ANALYTICS_COLLECTION_ALLOWED_ACTORS
+        value: ''
+      - op: add
+        path: /data/DASHBOARD_SERVER_EVENTS_ENABLED
+        value: 'false'
+      - op: add
+        path: /data/DASHBOARD_DIRECT_READS_ENABLED
+        value: 'false'
+      - op: add
+        path: /data/DASHBOARD_BACKGROUND_SECTIONS_ENABLED
+        value: 'false'

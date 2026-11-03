@@ -141,8 +141,31 @@ def main():
             "namespace=production", "alertname=KubeJobFailed", "severity=warning", "job_name="+backup+"-29885940"], check=True)
         subprocess.run([str(args.amtool.resolve()), "config", "routes", "test", "--config.file="+str(path), "--verify.receivers=unmatched",
             "namespace=production", "alertname=KubeJobFailed", "severity=warning", "job_name="+relay+"-29894875"], check=True)
+        # Unapplied production candidate: use the real router to prove severity,
+        # maintenance recovery and cross-environment isolation before promotion.
+        production = yaml.safe_load((ROOT / "manifests/analytics-pilot/production-preparation/alertmanager.yaml").read_text())["spec"]
+        scoped = route(production["route"])
+        scoped.setdefault("matchers", []).append('namespace="dashboard-analytics-production"')
+        config = {"route": {"receiver": "unmatched", "routes": [scoped]},
+            "receivers": [{"name": "unmatched"}, *[{"name": r["name"]} for r in production["receivers"]]]}
+        path = tmp/"production-routing.yaml"; path.write_text(yaml.safe_dump(config))
+        subprocess.run([str(args.amtool.resolve()), "check-config", str(path)], check=True)
+        production_cases = [
+            ("dashboard-analytics-production", "DashboardAnalyticsBackupFailed", "critical", "", "dashboard-production-email"),
+            ("dashboard-analytics-production", "DashboardAnalyticsDiskLow", "warning", "", "dashboard-production-email"),
+            ("dashboard-analytics-production", "InfoInhibitor", "none", "", "dashboard-production-informational"),
+            ("dashboard-analytics-production", "KubeJobFailed", "warning", "dashboard-archive-retention-123", "dashboard-production-informational"),
+            ("dashboard-analytics-production", "KubeJobFailed", "warning", "analytics-backup-recovery-123", "dashboard-production-informational"),
+            ("dashboard-analytics-production", "KubeJobFailed", "warning", "unknown-123", "dashboard-production-email"),
+            ("dashboard-analytics-production", "KubeJobFailed", "warning", "dashboard-budget-renewal-123", "dashboard-production-email"),
+            (NS, "DashboardAnalyticsBackupFailed", "critical", "", "unmatched"),
+            ("production", "KubeJobFailed", "critical", "analytics-backup-123", "unmatched"),
+        ]
+        for namespace, alert, severity, job, expected in production_cases:
+            subprocess.run([str(args.amtool.resolve()), "config", "routes", "test", "--config.file="+str(path), "--verify.receivers="+expected,
+                "namespace="+namespace, "alertname="+alert, "severity="+severity, "job_name="+job], check=True)
     print(f"{len(tests)} staging alert timing, ownership, retry-identity and recovery cases passed")
-    print("21 actual Alertmanager severity/destination/isolation cases passed")
+    print("21 staging + 9 prepared production Alertmanager severity/destination/isolation cases passed")
 
 
 if __name__ == "__main__":
