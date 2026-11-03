@@ -14,7 +14,7 @@ spec:
     groupInterval: 5m
     repeatInterval: 3h
     routes:
-      # These scheduled jobs have ownership-aware, latest-success failure rules.
+      # These scheduled jobs have dedicated failure or freshness alerts.
       # The generic rule otherwise pages forever for retained failed Job objects.
       - receiver: dashboard-staging-informational
         matchers:
@@ -22,7 +22,7 @@ spec:
             value: '^KubeJobFailed$'
             matchType: '=~'
           - name: job_name
-            value: '^(analytics-backup(-recovery)?|dashboard-archive-retention|dashboard-report-refresh|dashboard-budget-renewal)-[0-9]+$'
+            value: '^(analytics-backup(-recovery)?|dashboard-archive-retention|dashboard-report-refresh|dashboard-budget-renewal|relay-rds-egress)-[0-9]+$'
             matchType: '=~'
         continue: false
       - receiver: dashboard-staging-informational
