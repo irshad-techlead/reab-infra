@@ -1,0 +1,10 @@
+{
+  "apiVersion": "v1",
+  "kind": "ConfigMap",
+  "metadata": {
+    "name": "staging-rehearsal-smtp"
+  },
+  "data": {
+    "smtp.cjs": "// SMTP capture only. No delivery or forwarding implementation exists.\nconst net=require('net'),fs=require('fs');let received=0;\nnet.createServer(s=>{let buffer='',data=false,body=[];s.setEncoding('utf8');s.write('220 rehearsal.invalid SMTP capture\\r\\n');s.on('data',chunk=>{buffer+=chunk;if(buffer.length>1048576){s.destroy();return}let i;while((i=buffer.indexOf('\\n'))>=0){const line=buffer.slice(0,i).replace(/\\r$/,'');buffer=buffer.slice(i+1);if(data){if(line==='.'){if(received++<100)fs.appendFileSync('/tmp/rehearsal-mail.jsonl',JSON.stringify({at:new Date().toISOString(),message:body.join('\\n')})+'\\n',{mode:0o600});body=[];data=false;s.write('250 captured locally\\r\\n')}else body.push(line);continue}const cmd=line.split(' ')[0].toUpperCase();if(cmd==='EHLO'||cmd==='HELO')s.write('250-rehearsal.invalid\\r\\n250 SIZE 1048576\\r\\n');else if(cmd==='DATA'){data=true;s.write('354 End with dot\\r\\n')}else if(cmd==='QUIT'){s.end('221 bye\\r\\n')}else s.write('250 OK\\r\\n')}})}).listen(2525,'0.0.0.0');\n"
+  }
+}

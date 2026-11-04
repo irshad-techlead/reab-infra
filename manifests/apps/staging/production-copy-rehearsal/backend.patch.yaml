@@ -1,0 +1,224 @@
+{
+  "apiVersion": "apps/v1",
+  "kind": "Deployment",
+  "metadata": {
+    "name": "backend"
+  },
+  "spec": {
+    "template": {
+      "metadata": {
+        "annotations": {
+          "reab.com/database-rehearsal": "production-copy-20261104"
+        }
+      },
+      "spec": {
+        "containers": [
+          {
+            "name": "backend",
+            "envFrom": [
+              {
+                "secretRef": {
+                  "name": "backend-secrets"
+                }
+              },
+              {
+                "secretRef": {
+                  "name": "dashboard-runtime"
+                }
+              },
+              {
+                "secretRef": {
+                  "name": "staging-rehearsal-runtime"
+                }
+              },
+              {
+                "configMapRef": {
+                  "name": "staging-rehearsal-policy"
+                }
+              }
+            ],
+            "env": [
+              {
+                "name": "MEDIA_PLAYBACK_UPLOAD_ENROLLMENT_ENABLED",
+                "$patch": "delete"
+              },
+              {
+                "name": "MEDIA_PLAYBACK_UPLOAD_ACTIVATION_ENABLED",
+                "$patch": "delete"
+              },
+              {
+                "name": "MEDIA_PLAYBACK_CATALOG_ACTIVATION_ENABLED",
+                "$patch": "delete"
+              },
+              {
+                "name": "BYTEPLUS_TAGGING_INTEGRATION_ENABLED",
+                "$patch": "delete"
+              },
+              {
+                "name": "BYTEPLUS_ANALYSIS_ADMISSION_ENABLED",
+                "$patch": "delete"
+              },
+              {
+                "name": "BYTEPLUS_ANALYSIS_EXECUTION_ENABLED",
+                "$patch": "delete"
+              },
+              {
+                "name": "BYTE_PROGRESS_PIPELINE_ENABLED",
+                "$patch": "delete"
+              },
+              {
+                "name": "ANALYTICS_COLLECTION_ENABLED",
+                "$patch": "delete"
+              },
+              {
+                "name": "DASHBOARD_SERVER_EVENTS_ENABLED",
+                "$patch": "delete"
+              },
+              {
+                "name": "DASHBOARD_STAGING_ALL_ACCOUNTS_ENABLED",
+                "$patch": "delete"
+              },
+              {
+                "name": "DASHBOARD_GUEST_COLLECTION_ENABLED",
+                "$patch": "delete"
+              },
+              {
+                "name": "DASHBOARD_LEARNING_INTERACTIONS_ENABLED",
+                "$patch": "delete"
+              },
+              {
+                "name": "DASHBOARD_AUTOMATIC_REFRESH_ENABLED",
+                "$patch": "delete"
+              },
+              {
+                "name": "RECOMMENDATION_INDEX_RECONCILIATION_ENABLED",
+                "$patch": "delete"
+              },
+              {
+                "name": "COMMUNICATIONS_SENDING_ENABLED",
+                "$patch": "delete"
+              },
+              {
+                "name": "COMMUNICATIONS_TRACKING_ENABLED",
+                "$patch": "delete"
+              },
+              {
+                "name": "WHATSAPP_OTP_ENABLED",
+                "$patch": "delete"
+              },
+              {
+                "name": "TWILIO_WHATSAPP_OTP_ENABLED",
+                "$patch": "delete"
+              },
+              {
+                "name": "MAIL_HOST",
+                "$patch": "delete"
+              },
+              {
+                "name": "MAIL_PORT",
+                "$patch": "delete"
+              },
+              {
+                "name": "MAIL_USER",
+                "$patch": "delete"
+              },
+              {
+                "name": "MAIL_PASSWORD",
+                "$patch": "delete"
+              },
+              {
+                "name": "MAIL_FROM",
+                "$patch": "delete"
+              },
+              {
+                "name": "FIREBASE_PRIVATE_KEY",
+                "$patch": "delete"
+              },
+              {
+                "name": "FIREBASE_SERVICE_ACCOUNT_JSON",
+                "$patch": "delete"
+              },
+              {
+                "name": "FIREBASE_PROJECT_ID",
+                "$patch": "delete"
+              },
+              {
+                "name": "FIREBASE_CLIENT_EMAIL",
+                "$patch": "delete"
+              },
+              {
+                "name": "BYTE_MEDIA_HEALTH_CHECK_ENABLED",
+                "$patch": "delete"
+              },
+              {
+                "name": "BATCH_VIDEO_PUBLISHING_WORKER_ENABLED",
+                "$patch": "delete"
+              },
+              {
+                "name": "QDRANT_BYTES_COLLECTION",
+                "$patch": "delete"
+              },
+              {
+                "name": "MEILISEARCH_CONTENT_INDEX",
+                "$patch": "delete"
+              },
+              {
+                "name": "MEILISEARCH_QUERY_INDEX",
+                "$patch": "delete"
+              },
+              {
+                "name": "MEDIA_PLAYBACK_UPLOAD_ENROLLMENT_PLAN",
+                "$patch": "delete"
+              },
+              {
+                "name": "MEDIA_PLAYBACK_UPLOAD_PROVIDER_COVERAGE",
+                "$patch": "delete"
+              },
+              {
+                "name": "BYTEPLUS_ANALYSIS_TRIAL_JSON",
+                "$patch": "delete"
+              },
+              {
+                "name": "BYTEPLUS_ANALYSIS_EXECUTION_POLICY_JSON",
+                "$patch": "delete"
+              },
+              {
+                "name": "JWT_SECRET",
+                "valueFrom": {
+                  "secretKeyRef": {
+                    "name": "staging-rehearsal-sessions",
+                    "key": "JWT_SECRET"
+                  }
+                }
+              },
+              {
+                "name": "REFRESH_TOKEN_SECRET_KEY",
+                "valueFrom": {
+                  "secretKeyRef": {
+                    "name": "staging-rehearsal-sessions",
+                    "key": "REFRESH_TOKEN_SECRET_KEY"
+                  }
+                }
+              }
+            ],
+            "volumeMounts": [
+              {
+                "name": "rehearsal-fixtures",
+                "mountPath": "/usr/src/app/public/rehearsal",
+                "readOnly": true
+              }
+            ]
+          }
+        ],
+        "volumes": [
+          {
+            "name": "rehearsal-fixtures",
+            "configMap": {
+              "name": "staging-rehearsal-fixtures"
+            }
+          }
+        ]
+      }
+    }
+  }
+}
