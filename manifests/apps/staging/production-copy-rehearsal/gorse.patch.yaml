@@ -27,7 +27,7 @@
               },
               {
                 "name": "GORSE_CACHE_STORE",
-                "value": "redis://rehearsal-cache.staging.svc.cluster.local:6379/1"
+                "value": "redis://rehearsal-cache.staging.svc.cluster.local:6379/0"
               }
             ]
           }
