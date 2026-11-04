@@ -23,7 +23,7 @@ images:
     newTag: codex-recommendation-signals-api-staging-20261104-58aadda45e2ceb0efeabe6fd6fee88cac4f4b978
   - name: frontend
     newName: 851725225123.dkr.ecr.eu-west-1.amazonaws.com/reab-frontend
-    digest: sha256:1d69c4916bf04512527e1f8ddf16e9e9ac45c5f1862e151933466ab4386f021d
+    digest: sha256:873e6be36032661b0d0859a92ccf36839c4a47537e4be7afdc90ccbaf357d3ee
   - name: recommendation-ai
     newName: 851725225123.dkr.ecr.eu-west-1.amazonaws.com/reab-recommendation
     newTag: codex-p1-recommendation-index-inventory-20261101-af092bae9087d761b57c9649c4b1d0029c38f976
