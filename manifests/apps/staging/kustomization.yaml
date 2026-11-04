@@ -21,8 +21,8 @@ images:
     digest: sha256:223c52473bae8e8742f6589e2cff79d0fbced34023686146a99cf0c56ba6a002
   - name: backend
     newName: 851725225123.dkr.ecr.eu-west-1.amazonaws.com/reab-backend
-    digest: sha256:dbfb2a7600ca6b477434ac4edf20dd26859c9dd702c334e05ad24d9ced289f2f
-    newTag: staging-573bf81edf0a0e10a4054082be1561769d0870c4
+    digest: sha256:64690cf1841674bdddd89a2fda2a0121e8e4b18ad9c454a7f5209b3990777881
+    newTag: staging-e4f1c2d34206af69e53c6bacc02762e38ad14d3e
   - name: frontend
     newName: 851725225123.dkr.ecr.eu-west-1.amazonaws.com/reab-frontend
     digest: sha256:0c53a7100052db24c949e96eb5676e9e1c8b140b0d66d82254bea8c0f3cb6b78
@@ -38,7 +38,6 @@ images:
     newName: 851725225123.dkr.ecr.eu-west-1.amazonaws.com/reab-admin
     digest: sha256:d6a5bec9cfaa3f2478fdf8873a89d8f4e939c47e6e9fdeeabd230b54d1c555a2
     newTag: staging-029c470c6d8ac2db6a13131b08a4fc216be3e55c
-
 patches:
   - path: production-copy-rehearsal/backend.patch.yaml
     target:
