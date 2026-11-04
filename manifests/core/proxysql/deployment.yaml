@@ -35,29 +35,21 @@ spec:
               secretKeyRef:
                 name: proxysql-db-secret
                 key: DB_PASSWORD
-        envFrom:
-          - secretRef:
-              name: staging-rehearsal-proxy-route
-              optional: true
         volumeMounts:
-          - name: rehearsal-ca
-            mountPath: /etc/rehearsal-ca
+          - name: staging-rds-ca
+            mountPath: /etc/staging-rds-ca
             readOnly: true
         command: [ "/bin/sh", "-c" ]
         args:
           - |
-            # Staging-only rehearsal override; existing RDS credentials remain
-            # available for rollback. Never alter the production document.
-            TARGET_HOST="${REHEARSAL_DB_HOST:-$DB_HOST}"
-            TARGET_USER="${REHEARSAL_DB_USER:-$DB_USER}"
-            TARGET_PASSWORD="${REHEARSAL_DB_PASSWORD:-$DB_PASSWORD}"
-            TARGET_TLS=0
-            TARGET_CA=""
-            if [ -n "$REHEARSAL_DB_HOST" ]; then
-              TARGET_TLS=1
-              TARGET_CA="/etc/rehearsal-ca/ca.pem"
-              test -s "$TARGET_CA" || exit 1
-            fi
+            # Restore the original shared staging database and SQL login.
+            # Keep upstream TLS and the admin listener restricted to loopback.
+            TARGET_HOST="$DB_HOST"
+            TARGET_USER="$DB_USER"
+            TARGET_PASSWORD="$DB_PASSWORD"
+            TARGET_TLS=1
+            TARGET_CA="/etc/staging-rds-ca/ca.pem"
+            test -s "$TARGET_CA" || exit 1
             # generate proxysql.cnf dynamically using env vars
             cat <<EOF > /etc/proxysql.cnf
             datadir="/var/lib/proxysql"
@@ -102,10 +94,9 @@ spec:
           requests: {cpu: 100m, memory: 128Mi}
           limits: {memory: 512Mi}
       volumes:
-        - name: rehearsal-ca
+        - name: staging-rds-ca
           configMap:
-            name: staging-rehearsal-rds-ca
-            optional: true
+            name: staging-rds-ca
 
 ---
 apiVersion: apps/v1

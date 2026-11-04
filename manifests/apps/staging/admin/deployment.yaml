@@ -21,6 +21,13 @@ spec:
       containers:
         - name: admin
           image: admin
+          env:
+            # Require a fresh admin sign-in after the scoped-session release.
+            - name: NEXTAUTH_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: staging-admin-session-20261104
+                  key: NEXTAUTH_SECRET
           envFrom:
             - secretRef:
                 name: admin-secrets
