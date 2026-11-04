@@ -194,6 +194,9 @@
             "labels": {
               "app": "rehearsal-mail-sink",
               "reab.com/purpose": "production-copy-testing"
+            },
+            "annotations": {
+              "reab.com/smtp-script-sha256": "4609d84245b3e50a0602f2c5632c48277e1f51550300f064618944a4e33daeb1"
             }
           },
           "spec": {
