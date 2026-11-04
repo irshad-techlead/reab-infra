@@ -1,7 +1,6 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
-  - production-copy-rehearsal
   - content-moderation
   - backend
   - frontend
@@ -38,28 +37,3 @@ images:
     newName: 851725225123.dkr.ecr.eu-west-1.amazonaws.com/reab-admin
     digest: sha256:ac0784cb7ffd19cb04c7f001f7d66e82cbc3fd29caaad0783332fa258f3e3605
     newTag: staging-a4a483b7bba129fe17cd02ca438cd0300c6e5177
-patches:
-  - path: production-copy-rehearsal/backend.patch.yaml
-    target:
-      kind: Deployment
-      name: backend
-  - path: production-copy-rehearsal/content-moderation.patch.yaml
-    target:
-      kind: Deployment
-      name: content-moderation
-  - path: production-copy-rehearsal/recommendation-ai.patch.yaml
-    target:
-      kind: Deployment
-      name: recommendation-ai
-  - path: production-copy-rehearsal/gorse.patch.yaml
-    target:
-      kind: Deployment
-      name: gorse
-  - path: production-copy-rehearsal/frontend.patch.yaml
-    target:
-      kind: Deployment
-      name: frontend
-  - path: production-copy-rehearsal/admin.patch.yaml
-    target:
-      kind: Deployment
-      name: admin
