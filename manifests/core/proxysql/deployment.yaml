@@ -5,6 +5,9 @@ metadata:
   namespace: proxysql-staging
 spec:
   replicas: 1
+  # Avoid routing staging connections to two databases during cutover.
+  strategy:
+    type: Recreate
   selector:
     matchLabels:
       app: proxysql
