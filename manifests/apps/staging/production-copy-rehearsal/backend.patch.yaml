@@ -217,6 +217,23 @@
               "name": "staging-rehearsal-fixtures"
             }
           }
+        ],
+        "initContainers": [
+          {
+            "name": "backend-migrations",
+            "envFrom": [
+              {
+                "secretRef": {
+                  "name": "backend-secrets"
+                }
+              },
+              {
+                "secretRef": {
+                  "name": "staging-rehearsal-runtime"
+                }
+              }
+            ]
+          }
         ]
       }
     }
