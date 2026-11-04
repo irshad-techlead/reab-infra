@@ -1,0 +1,40 @@
+{
+  "apiVersion": "apps/v1",
+  "kind": "Deployment",
+  "metadata": {
+    "name": "recommendation-ai"
+  },
+  "spec": {
+    "template": {
+      "metadata": {
+        "annotations": {
+          "reab.com/database-rehearsal": "production-copy-20261104"
+        }
+      },
+      "spec": {
+        "containers": [
+          {
+            "name": "recommendation-ai",
+            "envFrom": [
+              {
+                "configMapRef": {
+                  "name": "recommendation-ai-config"
+                }
+              },
+              {
+                "secretRef": {
+                  "name": "recommendation-ai-secrets"
+                }
+              },
+              {
+                "secretRef": {
+                  "name": "staging-rehearsal-runtime"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    }
+  }
+}
