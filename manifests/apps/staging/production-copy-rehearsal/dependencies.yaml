@@ -39,9 +39,13 @@
             "containers": [
               {
                 "name": "cache",
-                "image": "valkey/valkey@sha256:3b55fbaa0cd93cf0d9d961f405e4dfcc70efe325e2d84da207a0a8e6d8fde4f9",
+                "image": "redis/redis-stack-server@sha256:3751e8743b31f28190bc93044350cde3ccf9363fda26966529cb00fc42ea54c1",
                 "command": [
-                  "valkey-server",
+                  "redis-stack-server",
+                  "--bind",
+                  "0.0.0.0",
+                  "--protected-mode",
+                  "no",
                   "--save",
                   "",
                   "--appendonly",
@@ -49,11 +53,19 @@
                   "--maxmemory",
                   "1gb",
                   "--maxmemory-policy",
-                  "noeviction"
+                  "noeviction",
+                  "--dir",
+                  "/tmp"
                 ],
                 "ports": [
                   {
                     "containerPort": 6379
+                  }
+                ],
+                "volumeMounts": [
+                  {
+                    "name": "cache-tmp",
+                    "mountPath": "/tmp"
                   }
                 ],
                 "resources": {
@@ -83,7 +95,14 @@
                 }
               }
             ],
-            "volumes": []
+            "volumes": [
+              {
+                "name": "cache-tmp",
+                "emptyDir": {
+                  "sizeLimit": "128Mi"
+                }
+              }
+            ]
           }
         }
       }
