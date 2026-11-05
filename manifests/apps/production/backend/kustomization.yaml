@@ -8,6 +8,12 @@ resources:
   - external-secrets.yaml
 
 namespace: production
+
+configMapGenerator:
+  - name: backend-migration-runner
+    files:
+      - run-with-lock.cjs
+
 patches:
   - path: deployment.yaml
     target:
