@@ -33,3 +33,7 @@ spec:
               value: "15"
             - name: TOPUP_MAINTENANCE_CRON
               value: "* * * * *"
+            # Staging only: wallet pauses and waits last at most 5 minutes so
+            # the apps can retest (ignored unless Stripe keys are test keys).
+            - name: WALLET_TEST_WAIT_CAP_MINUTES
+              value: "5"
