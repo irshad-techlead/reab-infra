@@ -14,7 +14,8 @@ async function runMigrations() {
     synchronize: false,
     migrationsRun: false,
     dropSchema: false,
-    logging: false,
+    // TypeORM only rebuilds an existing logger for a truthy logging option.
+    logging: [],
   });
   await dataSource.initialize();
   const runner = dataSource.createQueryRunner();
@@ -46,7 +47,7 @@ async function runMigrations() {
 }
 
 runMigrations().catch(error => {
-  // Avoid logging SQL or connection options on migration failure.
+  // Emit a stable failure event without dumping the error object.
   console.error(JSON.stringify({ event: 'backend_migrations_failed', code: error.code ?? error.name }));
   process.exitCode = 1;
 });
