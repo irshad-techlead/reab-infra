@@ -21,10 +21,11 @@ spec:
           command:
             - node
           args:
-            - ./node_modules/typeorm/cli.js
-            - migration:run
-            - -d
-            - ./dist/config/db.data-source.js
+            - /opt/reab-migrations/run-with-lock.cjs
+          volumeMounts:
+            - name: backend-migration-runner
+              mountPath: /opt/reab-migrations
+              readOnly: true
           resources:
             requests:
               cpu: "50m"
@@ -32,6 +33,10 @@ spec:
             limits:
               cpu: "500m"
               memory: "1Gi"
+      volumes:
+        - name: backend-migration-runner
+          configMap:
+            name: backend-migration-runner
       containers:
         - name: backend
           env:
