@@ -16,7 +16,8 @@ namespace: production
 images:
   - name: backend
     newName: 851725225123.dkr.ecr.eu-west-1.amazonaws.com/reab-backend
-    newTag: main-bf510f781fd5ab7a18d9f408380140277d75bde2
+    newTag: main-9b0807b9210f4cbd9da4fd881c93a5fd08dcfbed
+    digest: sha256:02924405b9da9e096c27b205e7d5d27465a7b3161d55f391b8c3e613a4a82d0f
   - name: frontend
     newName: 851725225123.dkr.ecr.eu-west-1.amazonaws.com/reab-frontend
     newTag: recovery-prod-frontend-0eaa-20261104-914b69b18c6320330a860eb8f0f6a52db89e80da
