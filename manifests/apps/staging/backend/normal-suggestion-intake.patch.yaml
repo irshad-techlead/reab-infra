@@ -30,15 +30,19 @@
               },
               {
                 "name": "BYTEPLUS_TAGGING_INTEGRATION_ENABLED",
-                "value": "false"
+                "value": "true"
               },
               {
                 "name": "BYTEPLUS_ANALYSIS_ADMISSION_ENABLED",
-                "value": "false"
+                "value": "true"
               },
               {
                 "name": "BYTEPLUS_ANALYSIS_EXECUTION_ENABLED",
-                "value": "false"
+                "value": "true"
+              },
+              {
+                "name": "BYTEPLUS_ANALYSIS_VIDEO_TOPICS_ENABLED",
+                "value": "true"
               },
               {
                 "name": "BYTEPLUS_ANALYSIS_PROFILE",
@@ -54,11 +58,11 @@
               },
               {
                 "name": "BYTEPLUS_ANALYSIS_TRIAL_JSON",
-                "value": "{\"id\":\"staging-new-uploads-20261103\",\"approval_reference\":\"user-full-staging-new-only-20261103\",\"byte_ids\":[],\"profile_hash\":\"456b12a81a9e00e4c07a0119d869debb88711b952ee7cf7686422967a313a981\",\"max_requests\":100,\"max_media_millis\":120000000,\"max_cost_microusd\":100000000,\"request_cost_microusd\":1000000,\"expires_at\":1796319871761,\"upload_scope\":{\"space_name\":\"reab-staging-space\",\"owner_ids\":[],\"min_byte_id\":26548,\"max_duration_seconds\":1200,\"not_before\":1793727871761}}"
+                "value": "{\"id\":\"staging-video-topics-new-uploads-20261105\",\"approval_reference\":\"user-staging-new-video-topics-20261105\",\"byte_ids\":[],\"profile_hash\":\"9c5ecd781344a5c71680239cdc76e992995598440866a922b6672b306ac640f5\",\"max_requests\":97,\"max_media_millis\":119976000,\"max_cost_microusd\":97000000,\"request_cost_microusd\":1000000,\"expires_at\":1796319871761,\"upload_scope\":{\"space_name\":\"reab-staging-space\",\"owner_ids\":[],\"min_byte_id\":26553,\"max_duration_seconds\":1200,\"not_before\":1793875213113}}"
               },
               {
                 "name": "BYTEPLUS_ANALYSIS_EXECUTION_POLICY_JSON",
-                "value": "{\"trial_id\":\"staging-new-uploads-20261103\",\"model_version\":\"Dola-Seed-2.0-mini-260428\",\"asset_sources\":[],\"max_provider_reads\":1000,\"max_polls_per_video\":60,\"max_snapshots_per_video\":100,\"max_tokens_per_video\":100000,\"read_expires_at\":1796406271761,\"vlm_input_per_million_microusd\":3000000,\"vlm_output_per_million_microusd\":800000,\"asr_per_hour_microusd\":150000,\"asr_billing_unit_millis\":60000,\"snapshot_per_thousand_microusd\":14000}"
+                "value": "{\"trial_id\":\"staging-video-topics-new-uploads-20261105\",\"model_version\":\"Dola-Seed-2.0-mini-260428\",\"asset_sources\":[],\"max_provider_reads\":991,\"max_polls_per_video\":60,\"max_snapshots_per_video\":100,\"max_tokens_per_video\":100000,\"read_expires_at\":1796406271761,\"vlm_input_per_million_microusd\":3000000,\"vlm_output_per_million_microusd\":800000,\"asr_per_hour_microusd\":150000,\"asr_billing_unit_millis\":60000,\"snapshot_per_thousand_microusd\":14000}"
               }
             ]
           }
