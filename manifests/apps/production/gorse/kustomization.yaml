@@ -6,6 +6,30 @@ resources:
 
 namespace: production
 
+images:
+  - name: zhenghaoz/gorse-in-one
+    digest: sha256:f98f5e29f0cecc35770387f2355312529fd219d55476d5147edb739886cd5f20
+
+patches:
+  - patch: |
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: gorse
+      spec:
+        template:
+          spec:
+            containers:
+              - name: gorse
+                env:
+                  - name: GOMEMLIMIT
+                    value: "3500MiB"
+                resources:
+                  requests:
+                    memory: 2Gi
+                  limits:
+                    memory: 4Gi
+
 secretGenerator:
   - name: gorse-cache-secrets
     literals:
