@@ -32,11 +32,34 @@ spec:
   namespaceSelector:
     matchNames:
       - staging
-      - production
   endpoints:
     - port: http
       path: /metrics
       interval: 15s
+---
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: backend-production-recommendation-monitor
+  namespace: monitoring
+  labels:
+    release: kube-prometheus-stack
+spec:
+  selector:
+    matchLabels:
+      app: backend
+  namespaceSelector:
+    matchNames:
+      - production
+  endpoints:
+    - port: http
+      path: /metrics/scrape
+      interval: 15s
+      authorization:
+        type: Bearer
+        credentials:
+          name: production-metrics-scrape
+          key: token
 ---
 apiVersion: monitoring.coreos.com/v1
 kind: ServiceMonitor
