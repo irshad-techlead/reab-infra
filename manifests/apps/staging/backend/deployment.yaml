@@ -23,6 +23,12 @@ spec:
       containers:
         - name: backend
           env:
+            - name: METRICS_SCRAPE_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: staging-metrics-scrape
+                  key: token
+                  optional: true
             # Use complete v2 receipts for article safety approval; failed or incomplete reviews stay held.
             - name: ARTICLE_AUTO_APPROVE_AFTER_MODERATION
               value: "true"
