@@ -40,6 +40,11 @@ spec:
       containers:
         - name: backend
           env:
+            - name: METRICS_SCRAPE_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: production-metrics-scrape
+                  key: token
             # A view is displayed as 3, rising to 5 once ten seconds are watched
             # and 7 at thirty. Release timings are deliberately left unset so the
             # bonus appears gradually over ~40 minutes (600s delay, 300s tick).
