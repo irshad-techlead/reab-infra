@@ -37,3 +37,7 @@ spec:
             # the apps can retest (ignored unless Stripe keys are test keys).
             - name: WALLET_TEST_WAIT_CAP_MINUTES
               value: "5"
+            # Staging only: raise the wallet deposit ceilings 100x so testers
+            # aren't blocked by the first-week cap (ignored unless test keys).
+            - name: WALLET_TEST_DEPOSIT_LIMIT_MULTIPLIER
+              value: "100"
