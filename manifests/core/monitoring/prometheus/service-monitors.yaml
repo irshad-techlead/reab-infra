@@ -34,8 +34,13 @@ spec:
       - staging
   endpoints:
     - port: http
-      path: /metrics
+      path: /metrics/scrape
       interval: 15s
+      authorization:
+        type: Bearer
+        credentials:
+          name: staging-metrics-scrape
+          key: token
 ---
 apiVersion: monitoring.coreos.com/v1
 kind: ServiceMonitor
