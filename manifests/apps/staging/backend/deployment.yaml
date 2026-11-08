@@ -190,7 +190,18 @@ spec:
             - name: dashboard-ca
               mountPath: /etc/analytics-tls
               readOnly: true
+            - name: pod-namespace
+              mountPath: /var/run/secrets/kubernetes.io/serviceaccount/namespace
+              subPath: namespace
+              readOnly: true
       volumes:
         - name: dashboard-ca
           configMap:
             name: dashboard-analytics-ca
+        - name: pod-namespace
+          downwardAPI:
+            items:
+              - path: namespace
+                fieldRef:
+                  apiVersion: v1
+                  fieldPath: metadata.namespace
