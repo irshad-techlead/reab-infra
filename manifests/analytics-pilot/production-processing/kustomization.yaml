@@ -11,7 +11,7 @@ patches:
       path: /spec/replicas
 - target:
     kind: CronJob
-    name: relay-rds-egress|dashboard-budget-renewal
+    name: relay-rds-egress|dashboard-budget-renewal|analytics-backup-recovery
   patch: |
     - op: replace
       path: /spec/suspend
