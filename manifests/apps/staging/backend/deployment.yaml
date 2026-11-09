@@ -146,6 +146,8 @@ spec:
               value: "true"
             # Analytics paused for the approved single-node production transfer.
             # Keep retained-subject/privacy history and progress authority intact.
+            - name: DASHBOARD_STAGING_ANALYTICS_PAUSED
+              value: "true"
             # Staging-only admission; listed IDs remain control-plane bootstrap IDs.
             - name: ANALYTICS_ENVIRONMENT
               value: "staging"
