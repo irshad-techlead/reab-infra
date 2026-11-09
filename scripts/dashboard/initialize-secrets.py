@@ -1,4 +1,4 @@
-"""Initialize only the new staging dashboard secrets; never rotate existing keys.
+"""Initialize only the selected environment's dashboard secrets; never rotate existing keys.
 
 No core database connection or application flag is changed. The outbox relay's
 restricted core SQL identity is a separate migration/deployment gate.
@@ -9,6 +9,7 @@ import argparse
 import logging
 import secrets
 import subprocess
+import uuid
 
 import boto3
 from botocore.exceptions import ClientError
@@ -16,11 +17,28 @@ from botocore.exceptions import ClientError
 logging.disable(logging.CRITICAL)
 
 
+def publish_version(store, key, payload, previous):
+    """Promote only if AWSCURRENT still identifies the version we inspected."""
+    token = str(uuid.uuid4())
+    label = "dashboard-prepared-" + token
+    created = store.put_secret_value(SecretId=key, ClientRequestToken=token,
+        VersionStages=[label], SecretString=json.dumps(payload))
+    params = dict(SecretId=key, VersionStage="AWSCURRENT", MoveToVersionId=created["VersionId"])
+    if previous is not None:
+        params["RemoveFromVersionId"] = previous
+    # AWS rejects a mismatched previous version, or moving an existing stage
+    # without naming its owner. A concurrent update is never overwritten.
+    store.update_secret_version_stage(**params)
+    store.update_secret_version_stage(SecretId=key, VersionStage=label, RemoveFromVersionId=created["VersionId"])
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--execute", action="store_true")
+    parser.add_argument("--environment", choices=["staging", "production"], default="staging")
     parser.add_argument("--only-budget", action="store_true", help="Write only the new budget secret; preserve all existing workload secret versions")
     args = parser.parse_args()
+    environment = args.environment
     credentials = json.loads(
         subprocess.check_output(
             ["aws", "configure", "export-credentials", "--format", "process"]
@@ -36,6 +54,7 @@ def main():
         raise RuntimeError("Unexpected AWS account")
     store = session.client("secretsmanager")
     values = {}
+    versions = {}
     for name in [
         "clickhouse",
         "report-db",
@@ -47,17 +66,21 @@ def main():
         "relay",
         "privacy",
         "budget",
-    ]:
-        key = f"staging/dashboard/{name}"
+    ] + (["history"] if environment == "production" else []):
+        key = f"{environment}/dashboard/{name}"
         try:
-            values[name] = json.loads(
-                store.get_secret_value(SecretId=key)["SecretString"]
-            )
+            current = store.get_secret_value(SecretId=key)
+            values[name] = json.loads(current["SecretString"])
+            versions[name] = current["VersionId"]
+            if values[name].get("ANALYTICS_ENVIRONMENT", environment) != environment or (
+                    environment == "production" and "dashboard-analytics-staging" in json.dumps(values[name])):
+                raise RuntimeError("Dashboard secret environment mismatch")
         except ClientError as error:
             if error.response["Error"]["Code"] != "ResourceNotFoundException":
-                raise RuntimeError("Cannot inspect staging secret") from None
+                raise RuntimeError("Cannot inspect dashboard secret") from None
             store.describe_secret(SecretId=key)
             values[name] = {}
+            versions[name] = None
 
     def password(name, field):
         return values[name].setdefault(field, secrets.token_urlsafe(36))
@@ -77,14 +100,14 @@ def main():
     values["report-db"]["MARIADB_DATABASE"] = "dashboard"
     for role in ["OPERATOR", "API", "COLLECTOR", "RELAY", "PROCESSOR", "PRIVACY"]:
         password("analytics-state", f"VALKEY_{role}_PASSWORD")
-    namespace = "dashboard-analytics-staging"
+    namespace = f"dashboard-analytics-{environment}"
     sql = f"mysql://dashboard_runtime:{runtime}@report-db.{namespace}.svc.cluster.local:3306/dashboard"
     ch_url = f"https://clickhouse.{namespace}.svc.cluster.local:8443"
     common = {
-        "ANALYTICS_ENVIRONMENT": "staging",
+        "ANALYTICS_ENVIRONMENT": environment,
         "ANALYTICS_TOS_REGION": "ap-southeast-1",
         "ANALYTICS_TOS_ENDPOINT": "tos-ap-southeast-1.bytepluses.com",
-        "ANALYTICS_TOS_BUCKET": "reab-dashboard-staging-events",
+        "ANALYTICS_TOS_BUCKET": f"reab-dashboard-{environment}-events",
     }
     for role in ["collector", "relay", "processor", "privacy", "budget"]:
         values[role].update(common)
@@ -102,24 +125,36 @@ def main():
         for lane in ["client", "core"]:
             values[role][
                 f"ANALYTICS_SQS_{lane.upper()}_URL"
-            ] = f"https://sqs.eu-west-1.amazonaws.com/851725225123/dashboard-staging-{lane}"
+            ] = f"https://sqs.eu-west-1.amazonaws.com/851725225123/dashboard-{environment}-{lane}"
     values["api"].update(
         {
             "DASHBOARD_STORE_DB_URL": sql,
-            "ARTICLE_DRAFT_COVER_BUCKET": "reab-dashboard-staging-covers",
-            "ANALYTICS_ENVIRONMENT": "staging",
+            "ARTICLE_DRAFT_COVER_BUCKET": f"reab-dashboard-{environment}-covers",
+            "ANALYTICS_ENVIRONMENT": environment,
         }
     )
+    if environment == "production":
+        password("relay", "ANALYTICS_OUTBOX_DB_PASSWORD")
+        password("history", "DB_PASSWORD")
+        values["history"].update({
+            "ANALYTICS_ENVIRONMENT": environment,
+            "DB_HOST": "production.c78qaw6caikt.eu-west-1.rds.amazonaws.com",
+            "DB_PORT": "3306", "DB_DATABASE": "flightcontrol",
+            "DB_USERNAME": "dashboard_production_history",
+            "DASHBOARD_HISTORY_SOURCE_HOST": "production.c78qaw6caikt.eu-west-1.rds.amazonaws.com",
+            "DASHBOARD_STORE_DB_URL": sql,
+        })
     password("api", "DASHBOARD_CURSOR_SECRET")
     if not values["api"].get("ANALYTICS_SIGNING_PRIVATE_KEY"):
         code = "const c=require('crypto');const p=c.generateKeyPairSync('rsa',{modulusLength:2048});process.stdout.write(JSON.stringify({private:p.privateKey.export({type:'pkcs8',format:'pem'}),public:p.publicKey.export({type:'spki',format:'pem'})}));"
         pair = json.loads(subprocess.check_output(["node", "-e", code]))
+        key_id = f"{environment}-dashboard-v1"
         values["api"].update(
             {
-                "ANALYTICS_SIGNING_KEY_ID": "staging-20261021",
+                "ANALYTICS_SIGNING_KEY_ID": key_id,
                 "ANALYTICS_SIGNING_PRIVATE_KEY": pair["private"],
                 "ANALYTICS_PUBLIC_KEYS_JSON": json.dumps(
-                    {"staging-20261021": pair["public"]}
+                    {key_id: pair["public"]}
                 ),
             }
         )
@@ -164,11 +199,9 @@ def main():
         if args.only_budget and name != "budget":
             continue
         if args.execute:
-            store.put_secret_value(
-                SecretId=f"staging/dashboard/{name}", SecretString=json.dumps(payload)
-            )
+            publish_version(store, f"{environment}/dashboard/{name}", payload, versions[name])
         print(
-            f"staging/dashboard/{name}: {'initialized' if args.execute else 'checked; no writes'}; private values withheld"
+            f"{environment}/dashboard/{name}: {'initialized' if args.execute else 'checked; no writes'}; private values withheld"
         )
 
 

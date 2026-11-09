@@ -1,4 +1,4 @@
-"""Scope dashboard staging identities inside the existing BytePlus account.
+"""Scope dashboard identities inside the existing BytePlus account.
 
 Operator only. Requires the pinned operator requirements and AWS CLI. Provisioning
 keys are supplied in the process environment; created keys go directly to AWS
@@ -245,6 +245,7 @@ def current_secret(secret):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--environment", choices=["staging", "production"], default="staging")
     parser.add_argument("--apply", action="store_true")
     parser.add_argument("--only-role", choices=list(policies()), help="Limit provisioning to this exact dashboard identity")
     parser.add_argument(
@@ -263,6 +264,10 @@ def main():
         help="Upgrade only the exact prior privacy/processor policies for bounded archive erasure; preserve existing keys",
     )
     args = parser.parse_args()
+    global PREFIX, EVENTS, COVERS
+    PREFIX = f"dashboard-{args.environment}"
+    EVENTS = f"reab-dashboard-{args.environment}-events"
+    COVERS = f"reab-dashboard-{args.environment}-covers"
     if args.upgrade_cover_cleanup and not args.apply:
         raise RuntimeError("Cover policy upgrade requires explicit apply")
     if args.upgrade_privacy_erasure and not args.apply:
@@ -273,7 +278,7 @@ def main():
         if args.only_role and args.only_role != role:
             continue
         user = f"{PREFIX}-{role}"
-        secret = f"staging/dashboard/{role if role in ['collector','relay','processor','budget'] else 'api' if role == 'covers' else 'privacy'}"
+        secret = f"{args.environment}/dashboard/{role if role in ['collector','relay','processor','budget'] else 'api' if role == 'covers' else 'privacy'}"
         if not args.apply:
             print(json.dumps({"user": user, "policy": document, "secret": secret}))
             continue
@@ -299,7 +304,7 @@ def main():
             iam(
                 "CreateUser",
                 UserName=user,
-                Description="Private staging dashboard workload; existing BytePlus account",
+                Description=f"Private {args.environment} dashboard workload; existing BytePlus account",
             )
         policy_name = f"{user}-tos"
         if attached:

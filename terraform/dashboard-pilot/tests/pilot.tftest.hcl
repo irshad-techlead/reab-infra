@@ -59,6 +59,37 @@ run "staging_does_not_add_compute" {
     error_message = "Create the requested new channel without inventing a recipient."
   }
 }
+
+run "production_observer_is_opted_in_and_environment_scoped" {
+  command = plan
+  variables {
+    enabled                           = true
+    environment                       = "production"
+    private_subnet_id                 = "subnet-0a5352eaa4a5afc57"
+    production_budget_renewal_enabled = true
+  }
+  assert {
+    condition = (length(aws_iam_role.budget) == 1 && aws_iam_role.budget[0].name == "dashboard-production-budget" &&
+      contains(keys(aws_secretsmanager_secret.workload), "budget") &&
+      strcontains(aws_iam_role.budget[0].assume_role_policy, "system:serviceaccount:dashboard-analytics-production:budget") &&
+      toset(flatten([for s in jsondecode(aws_iam_role_policy.budget[0].policy).Statement : s.Action])) ==
+    toset(["ce:GetCostAndUsage", "ec2:DescribeInstances", "ec2:DescribeVolumes", "ec2:DescribeSnapshots"]))
+    error_message = "Production budget observation must be explicitly opted in, namespace scoped and read-only."
+  }
+}
+
+run "production_observer_remains_off_by_default" {
+  command = plan
+  variables {
+    enabled           = true
+    environment       = "production"
+    private_subnet_id = "subnet-0a5352eaa4a5afc57"
+  }
+  assert {
+    condition     = length(aws_iam_role.budget) == 0 && !contains(keys(aws_secretsmanager_secret.workload), "budget")
+    error_message = "Generic production resources cannot silently enable cost renewal."
+  }
+}
 run "production_has_one_bounded_node" {
   command = plan
   variables {

@@ -79,6 +79,18 @@ class Policies(unittest.TestCase):
         self.assertIn("control/budgets/*", str(self.policies["privacy"]))
         self.assertNotIn("retention", scope["policies"](False))
 
+    def test_production_policies_cannot_access_staging_or_media_resources(self):
+        previous = (scope["EVENTS"], scope["COVERS"])
+        try:
+            scope["EVENTS"], scope["COVERS"] = "reab-dashboard-production-events", "reab-dashboard-production-covers"
+            policies = scope["policies"]()
+            self.assertNotIn("staging", str(policies))
+            for role in ["collector", "processor", "relay", "privacy", "retention", "covers"]:
+                for row in policies[role]["Statement"]:
+                    self.assertTrue(all("reab-dashboard-production-" in value for value in row["Resource"]))
+        finally:
+            scope["EVENTS"], scope["COVERS"] = previous
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -61,6 +61,16 @@ variable "configure_alertmanager" {
   description = "Create a staging-only SNS publishing role for the existing monitoring Alertmanager."
 }
 
+variable "additional_alertmanager_topic_arns" {
+  type        = list(string)
+  default     = []
+  description = "Add only the production dashboard topic to the existing shared monitoring identity; preserve staging publication."
+  validation {
+    condition     = length(var.additional_alertmanager_topic_arns) <= 1 && alltrue([for arn in var.additional_alertmanager_topic_arns : arn == "arn:aws:sns:eu-west-1:851725225123:dashboard-production-alerts"])
+    error_message = "Only the exact production dashboard SNS topic is an allowed extension."
+  }
+}
+
 resource "aws_iam_role" "alertmanager" {
   count = var.enabled && var.configure_alertmanager ? 1 : 0
   name  = "${local.prefix}-alertmanager"
@@ -80,5 +90,5 @@ resource "aws_iam_role" "alertmanager" {
 resource "aws_iam_role_policy" "alertmanager" {
   count  = length(aws_iam_role.alertmanager)
   role   = aws_iam_role.alertmanager[0].id
-  policy = jsonencode({ Version = "2012-10-17", Statement = [{ Effect = "Allow", Action = "sns:Publish", Resource = local.alarm_destination }] })
+  policy = jsonencode({ Version = "2012-10-17", Statement = [{ Effect = "Allow", Action = "sns:Publish", Resource = concat([local.alarm_destination], var.additional_alertmanager_topic_arns) }] })
 }

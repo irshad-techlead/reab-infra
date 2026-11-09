@@ -48,6 +48,8 @@ jobs:
           python scripts/dashboard/check-staging-runtime.py
           python scripts/dashboard/test_backup.py
           python scripts/dashboard/test_byteplus_policies.py
+          python scripts/dashboard/test_initialize_secrets.py
+          node --test scripts/dashboard/test_production_source_policy.cjs
           DASHBOARD_PROMTOOL=/tmp/dashboard-alert-tools/promtool python scripts/dashboard/test_budget_renewal.py
           python scripts/dashboard/test_staging_outbox.py
           python scripts/dashboard/test_relay_egress.py

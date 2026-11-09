@@ -8,6 +8,8 @@ alarm_topic_arn   = "" # Empty creates a separate production alert topic.
 alert_email       = "mhamzariaz07@gmail.com" # Existing approved recipient; production SNS confirmation still required.
 # Keep enabled=false. Retire the staging analytics node before create_node can
 # succeed under the single-node/$200 combined budget. Do not destroy the shared
-# endpoint while changing environment ownership. No automatic production budget
-# renewal exists yet; prepare manual dated reconciliation before admission.
+# endpoint while changing environment ownership. Enable the production observer
+# only with the matching reviewed runtime and 34-GiB data/storage profile.
 configure_alertmanager = false # Extend the existing monitoring role; never replace its IRSA identity.
+production_budget_renewal_enabled = true
+application_node_security_group_id = "sg-07a8d751c5429e517"

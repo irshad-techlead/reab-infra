@@ -1,8 +1,14 @@
+variable "production_budget_renewal_enabled" {
+  type        = bool
+  default     = false
+  description = "Explicitly provision the production observer for the reviewed one-node/34-GiB-data footprint."
+}
+
 # Fresh observations only. No EC2, queue, database, secret or account mutations.
 # CE requires Resource="*"; the queried cost tag and footprint are validated by
 # the job. This identity cannot use or change the backup role.
 resource "aws_iam_role" "budget" {
-  count = var.enabled && var.environment == "staging" ? 1 : 0
+  count = var.enabled && (var.environment == "staging" || var.production_budget_renewal_enabled) ? 1 : 0
   name  = "${local.prefix}-budget"
   assume_role_policy = jsonencode({ Version = "2012-10-17", Statement = [{
     Effect    = "Allow", Action = "sts:AssumeRoleWithWebIdentity",
