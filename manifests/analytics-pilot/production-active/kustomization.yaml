@@ -5,6 +5,19 @@ resources:
 - collector-route.yaml
 patches:
 - target:
+    kind: StatefulSet
+    name: report-db
+  patch: |
+    # Ten API replicas plus one rollout replica use at most 44 connections.
+    # Four workers/maintenance pools reserve 16, leaving four operator slots.
+    # This is the isolated analytics DB; primary RDS is unchanged.
+    - op: test
+      path: /spec/template/spec/containers/0/args/6
+      value: --max-connections=20
+    - op: replace
+      path: /spec/template/spec/containers/0/args/6
+      value: --max-connections=64
+- target:
     kind: CronJob
     name: analytics-backup|analytics-backup-recovery|dashboard-report-refresh|dashboard-archive-retention
   patch: |
