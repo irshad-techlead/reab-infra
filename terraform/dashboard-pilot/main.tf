@@ -145,9 +145,9 @@ resource "aws_cloudwatch_metric_alarm" "lag" {
   namespace           = "AWS/SQS"
   metric_name         = "ApproximateAgeOfOldestMessage"
   statistic           = "Maximum"
-  period              = 300
+  period              = var.environment == "production" ? 60 : 300
   evaluation_periods  = 2
-  threshold           = 3600
+  threshold           = var.environment == "production" ? 300 : 3600
   comparison_operator = "GreaterThanThreshold"
   dimensions          = { QueueName = aws_sqs_queue.events[each.key].name }
   alarm_actions       = [local.alarm_destination]

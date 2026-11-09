@@ -89,7 +89,13 @@ policy = next(d for d in cohort if d["kind"] == "NetworkPolicy" and d["metadata"
 assert policy["metadata"]["annotations"]["kustomize.toolkit.fluxcd.io/ssa"] == "IfNotPresent"
 assert policy["spec"]["egress"] == []  # created closed; only the DNS reconciler fills this
 flux = yaml.safe_load((root / "manifests/clusters/main/dashboard-staging.yaml").read_text())
-assert flux["spec"]["path"] == "./manifests/analytics-pilot/staging-cohort"
+assert flux["spec"]["path"] in ["./manifests/analytics-pilot/staging-cohort", "./manifests/analytics-pilot/staging-paused"]
+if flux["spec"]["path"].endswith("staging-paused"):
+    assert producers_paused, "Stop API producers before pausing stores"
+    paused = list(yaml.safe_load_all(subprocess.check_output(["kubectl", "kustomize", str(root / "manifests/analytics-pilot/staging-paused")], text=True)))
+    assert all(d["spec"].get("replicas") == 0 for d in paused if d["kind"] in ["Deployment", "StatefulSet"])
+    assert all(d["spec"].get("suspend") is True for d in paused if d["kind"] == "CronJob")
+    assert not any(d["kind"] == "HTTPRoute" for d in paused)
 assert flux["spec"]["prune"] is False
 # Match the installed/repository Flux CRD instead of assuming newer fields exist.
 crds = yaml.safe_load_all((root / "manifests/clusters/main/flux-system/gotk-components.yaml").read_text())

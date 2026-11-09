@@ -6,25 +6,54 @@ patches:
 - target:
     kind: Deployment|StatefulSet
     name: .*
-  patch: "- op: add\n  path: /spec/replicas\n  value: 0\n"
+  patch: |
+    - op: add
+      path: /spec/replicas
+      value: 0
 - target:
     kind: CronJob
     name: .*
-  patch: "- op: add\n  path: /spec/suspend\n  value: true\n"
+  patch: |
+    - op: add
+      path: /spec/suspend
+      value: true
 - target:
     kind: HTTPRoute
     name: dashboard-collector
-  patch: "$patch: delete\napiVersion: gateway.networking.k8s.io/v1\nkind: HTTPRoute\n\
-    metadata:\n  name: dashboard-collector\n"
+  patch: |
+    $patch: delete
+    apiVersion: gateway.networking.k8s.io/v1
+    kind: HTTPRoute
+    metadata:
+      name: dashboard-collector
 - target:
     kind: ConfigMap
     name: analytics-runtime
-  patch: "- op: replace\n  path: /data/ANALYTICS_COLLECTION_ENABLED\n  value: 'false'\n\
-    - op: replace\n  path: /data/ANALYTICS_PROCESSOR_ENABLED\n  value: 'false'\n-\
-    \ op: replace\n  path: /data/ANALYTICS_MEASUREMENT_REDUCER_ENABLED\n  value: 'false'\n\
-    - op: replace\n  path: /data/ANALYTICS_RECONCILER_ENABLED\n  value: 'false'\n\
-    - op: replace\n  path: /data/DASHBOARD_OUTBOX_RELAY_ENABLED\n  value: 'false'\n\
-    - op: replace\n  path: /data/DASHBOARD_REPORT_WORKER_ENABLED\n  value: 'false'\n\
-    - op: replace\n  path: /data/CREATOR_DASHBOARD_REPORTS_ENABLED\n  value: 'false'\n\
-    - op: replace\n  path: /data/DASHBOARD_GUEST_COLLECTION_ENABLED\n  value: 'false'\n\
-    - op: replace\n  path: /data/DASHBOARD_AUTOMATIC_REFRESH_ENABLED\n  value: 'false'\n"
+  patch: |
+    - op: replace
+      path: /data/ANALYTICS_COLLECTION_ENABLED
+      value: 'false'
+    - op: replace
+      path: /data/ANALYTICS_PROCESSOR_ENABLED
+      value: 'false'
+    - op: replace
+      path: /data/ANALYTICS_MEASUREMENT_REDUCER_ENABLED
+      value: 'false'
+    - op: replace
+      path: /data/ANALYTICS_RECONCILER_ENABLED
+      value: 'false'
+    - op: replace
+      path: /data/DASHBOARD_OUTBOX_RELAY_ENABLED
+      value: 'false'
+    - op: replace
+      path: /data/DASHBOARD_REPORT_WORKER_ENABLED
+      value: 'false'
+    - op: replace
+      path: /data/CREATOR_DASHBOARD_REPORTS_ENABLED
+      value: 'false'
+    - op: replace
+      path: /data/DASHBOARD_GUEST_COLLECTION_ENABLED
+      value: 'false'
+    - op: replace
+      path: /data/DASHBOARD_AUTOMATIC_REFRESH_ENABLED
+      value: 'false'
