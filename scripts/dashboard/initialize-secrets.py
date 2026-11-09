@@ -28,7 +28,16 @@ def publish_version(store, key, payload, previous):
         params["RemoveFromVersionId"] = previous
     # AWS rejects a mismatched previous version, or moving an existing stage
     # without naming its owner. A concurrent update is never overwritten.
-    store.update_secret_version_stage(**params)
+    # AWS assigns AWSCURRENT to the very first version even with a custom
+    # VersionStages label. Moving it to itself without RemoveFromVersionId
+    # fails. Inspect only version metadata; never adopt another writer's value.
+    if previous is None:
+        stages = store.describe_secret(SecretId=key).get("VersionIdsToStages", {})
+        current = [version for version, labels in stages.items() if "AWSCURRENT" in labels]
+        if current != [created["VersionId"]]:
+            raise RuntimeError("Concurrent first secret initialization; no promotion applied")
+    else:
+        store.update_secret_version_stage(**params)
     store.update_secret_version_stage(SecretId=key, VersionStage=label, RemoveFromVersionId=created["VersionId"])
 
 

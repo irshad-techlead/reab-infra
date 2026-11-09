@@ -21,6 +21,9 @@ function expectedSourcePolicy(role) {
       UPDATE: ['tracked_actor', 'tracked_creator'],
     },
     analytics_retained_scope: { SELECT: ['owner_id'], INSERT: ['owner_id'] },
+    // A committed import acknowledges only its correction journal entries.
+    // It cannot change the retained source record or correction payload.
+    analytics_retained_changes: { UPDATE: ['applied'] },
   } };
 }
 

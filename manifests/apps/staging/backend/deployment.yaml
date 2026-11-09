@@ -133,16 +133,20 @@ spec:
             - name: ANALYTICS_CA_FILE
               value: "/etc/analytics-tls/ca.crt"
             - name: CREATOR_DASHBOARD_REPORTS_ENABLED
-              value: "true"
+              value: "false"
             - name: ANALYTICS_COLLECTION_ENABLED
-              value: "true"
+              value: "false"
             - name: DASHBOARD_SERVER_EVENTS_ENABLED
-              value: "true"
+              value: "false"
             - name: DASHBOARD_REPORT_WORKER_ENABLED
               value: "false"
             - name: ARTICLE_DRAFTS_ENABLED
               value: "false"
             - name: DASHBOARD_MEASUREMENT_PROJECTIONS_ENABLED
+              value: "true"
+            # Analytics paused for the approved single-node production transfer.
+            # Keep retained-subject/privacy history and progress authority intact.
+            - name: DASHBOARD_STAGING_ANALYTICS_PAUSED
               value: "true"
             # Staging-only admission; listed IDs remain control-plane bootstrap IDs.
             - name: ANALYTICS_ENVIRONMENT
@@ -152,11 +156,11 @@ spec:
             - name: ANALYTICS_BUDGET_PROFILE
               value: "pilot200"
             - name: DASHBOARD_AUTOMATIC_REFRESH_ENABLED
-              value: "true"
+              value: "false"
             - name: DASHBOARD_COLLECTION_HISTORY_ENABLED
               value: "true"
             - name: DASHBOARD_GUEST_COLLECTION_ENABLED
-              value: "true"
+              value: "false"
             - name: DASHBOARD_LEARNING_INTERACTIONS_ENABLED
               value: "true"
             - name: DASHBOARD_REFRESH_ALLOWED_OWNERS

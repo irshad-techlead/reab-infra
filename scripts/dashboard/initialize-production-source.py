@@ -37,7 +37,10 @@ process.stdin.on('data',c=>data+=c);process.stdin.on('end',async()=>{
   if(!users.length)await admin.query("CREATE USER ?@'%' IDENTIFIED BY ? REQUIRE SSL",[username,p.password]);
   else if(!users[0].ssl_type)throw Error('SOURCE_IDENTITY_TLS_REQUIRED');
   // Authentication comes before grants, including an interrupted first setup.
-  runtime=await mysql.createConnection({...target,user:username,password:p.password});
+  // Authenticate before granting access; a new USAGE-only user cannot select
+  // flightcontrol as its default database until those scoped grants exist.
+  const {database: sourceDatabase,...authenticationTarget}=target;
+  runtime=await mysql.createConnection({...authenticationTarget,user:username,password:p.password});
   const [[tls]]=await runtime.query("SHOW STATUS LIKE 'Ssl_cipher'");if(!tls.Value)throw Error('SOURCE_TLS_REQUIRED');
   const grantee=`'${username}'@'%'`;
   async function inspect(){
@@ -54,6 +57,7 @@ process.stdin.on('data',c=>data+=c);process.stdin.on('end',async()=>{
   for(const [table,actions]of Object.entries(policy.columns))for(const [action,columns]of Object.entries(actions))
    await admin.query(`GRANT ${action} (${columns.map(c=>'`'+c+'`').join(',')}) ON ??.?? TO ?@'%'`,['flightcontrol',table,username]);
   validateSourcePrivileges(policy,await inspect(),true);
+  await runtime.changeUser({database:sourceDatabase});
   await runtime.query(p.role==='relay'?'SELECT COUNT(*) AS n FROM analytics_domain_outbox WHERE 1=0':'SELECT user_id FROM users LIMIT 0');
   console.log(JSON.stringify({environment:'production',role:p.role,sql_identity_ready:true,verified_tls:true}));
  }catch(e){console.error(JSON.stringify({error_code:['ER_ACCESS_DENIED_ERROR','ENOTFOUND','EAI_AGAIN','ETIMEDOUT','ER_TABLEACCESS_DENIED_ERROR','ER_COLUMNACCESS_DENIED_ERROR'].includes(e.code)?e.code:'PRODUCTION_SOURCE_SETUP_FAILED'}));process.exitCode=1;}

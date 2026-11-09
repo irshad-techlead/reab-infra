@@ -157,7 +157,7 @@ def main():
             ("dashboard-analytics-production", "KubeJobFailed", "warning", "dashboard-archive-retention-123", "dashboard-production-informational"),
             ("dashboard-analytics-production", "KubeJobFailed", "warning", "analytics-backup-recovery-123", "dashboard-production-informational"),
             ("dashboard-analytics-production", "KubeJobFailed", "warning", "unknown-123", "dashboard-production-email"),
-            ("dashboard-analytics-production", "KubeJobFailed", "warning", "dashboard-budget-renewal-123", "dashboard-production-email"),
+            ("dashboard-analytics-production", "KubeJobFailed", "warning", "dashboard-budget-renewal-123", "dashboard-production-informational"),
             (NS, "DashboardAnalyticsBackupFailed", "critical", "", "unmatched"),
             ("production", "KubeJobFailed", "critical", "analytics-backup-123", "unmatched"),
         ]

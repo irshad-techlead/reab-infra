@@ -1,0 +1,128 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: backend
+  namespace: production
+spec:
+  template:
+    spec:
+      containers:
+      - name: backend
+        env:
+        - name: DASHBOARD_STORE_DB_URL
+          valueFrom:
+            secretKeyRef:
+              name: dashboard-runtime
+              key: DASHBOARD_STORE_DB_URL
+        - name: ANALYTICS_REDIS_URL
+          valueFrom:
+            secretKeyRef:
+              name: dashboard-runtime
+              key: ANALYTICS_REDIS_URL
+        - name: DASHBOARD_CURSOR_SECRET
+          valueFrom:
+            secretKeyRef:
+              name: dashboard-runtime
+              key: DASHBOARD_CURSOR_SECRET
+        - name: ANALYTICS_SIGNING_PRIVATE_KEY
+          valueFrom:
+            secretKeyRef:
+              name: dashboard-runtime
+              key: ANALYTICS_SIGNING_PRIVATE_KEY
+        - name: ANALYTICS_SIGNING_KEY_ID
+          valueFrom:
+            secretKeyRef:
+              name: dashboard-runtime
+              key: ANALYTICS_SIGNING_KEY_ID
+        - name: ANALYTICS_PUBLIC_KEYS_JSON
+          valueFrom:
+            secretKeyRef:
+              name: dashboard-runtime
+              key: ANALYTICS_PUBLIC_KEYS_JSON
+        - name: ANALYTICS_CLICKHOUSE_READER_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: dashboard-runtime
+              key: ANALYTICS_CLICKHOUSE_READER_PASSWORD
+        - name: ANALYTICS_COLLECTION_ENABLED
+          value: 'false'
+        - name: DASHBOARD_SERVER_EVENTS_ENABLED
+          value: 'false'
+        - name: CREATOR_DASHBOARD_REPORTS_ENABLED
+          value: 'false'
+        - name: DASHBOARD_DIRECT_READS_ENABLED
+          value: 'false'
+        - name: DASHBOARD_BACKGROUND_SECTIONS_ENABLED
+          value: 'false'
+        - name: DASHBOARD_MEASUREMENT_PROJECTIONS_ENABLED
+          value: 'false'
+        - name: DASHBOARD_RETAINED_HISTORY_ENABLED
+          value: 'false'
+        - name: DASHBOARD_RETAINED_FACTS_ENABLED
+          value: 'false'
+        - name: DASHBOARD_RETAINED_READ_MODELS_ENABLED
+          value: 'false'
+        - name: DASHBOARD_AUTOMATIC_REFRESH_ENABLED
+          value: 'false'
+        - name: DASHBOARD_COLLECTION_HISTORY_ENABLED
+          value: 'false'
+        - name: DASHBOARD_GUEST_COLLECTION_ENABLED
+          value: 'false'
+        - name: DASHBOARD_LEARNING_INTERACTIONS_ENABLED
+          value: 'false'
+        - name: DASHBOARD_BONUS_VIEWS_ENABLED
+          value: 'false'
+        - name: DASHBOARD_PRODUCTION_ALL_ACCOUNTS_ENABLED
+          value: 'false'
+        - name: DASHBOARD_FRESHNESS_LOGS_ENABLED
+          value: 'false'
+        - name: ANALYTICS_ENVIRONMENT
+          value: production
+        - name: DASHBOARD_STAGING_ALL_ACCOUNTS_ENABLED
+          value: 'false'
+        - name: BYTE_PROGRESS_PIPELINE_ENABLED
+          value: 'false'
+        - name: DASHBOARD_PROCESS_ROLE
+          value: api
+        - name: DASHBOARD_REPORT_WORKER_ENABLED
+          value: 'false'
+        - name: DASHBOARD_REPORT_PROVIDER
+          value: clickhouse
+        - name: ANALYTICS_TRANSPORT
+          value: tos_sqs
+        - name: ANALYTICS_CLICKHOUSE_URL
+          value: https://clickhouse.dashboard-analytics-production.svc.cluster.local:8443
+        - name: ANALYTICS_CLICKHOUSE_READER
+          value: report_reader
+        - name: ANALYTICS_CA_FILE
+          value: /etc/dashboard-ca/ca.crt
+        - name: NODE_EXTRA_CA_CERTS
+          value: /etc/dashboard-ca/ca.crt
+        - name: DASHBOARD_RETAINED_STORE_BYTES
+          value: '4294967296'
+        - name: DASHBOARD_REFRESH_ALLOWED_OWNERS
+          value: '83267'
+        - name: ANALYTICS_COLLECTION_ALLOWED_ACTORS
+          value: '83267'
+        - name: ANALYTICS_BUDGET_PROFILE
+          value: pilot200
+        - name: ANALYTICS_VARIABLE_BUDGET_NANOUSD
+          value: '1000000000'
+        - name: ANALYTICS_CLIENT_BATCHES_DAY
+          value: '2000'
+        - name: ANALYTICS_CORE_BATCHES_DAY
+          value: '3000'
+        - name: ANALYTICS_BATCHES_MONTH
+          value: '60000'
+        - name: DASHBOARD_HISTORICAL_VIEW_MULTIPLIER_TIERS
+          value: 0:4,10:7,30:10
+        - name: VIEW_BONUS_REVEAL_SECONDS
+          value: '1800'
+        volumeMounts:
+        - name: dashboard-ca
+          mountPath: /etc/dashboard-ca
+          readOnly: true
+      volumes:
+      - name: dashboard-ca
+        configMap:
+          name: dashboard-analytics-ca

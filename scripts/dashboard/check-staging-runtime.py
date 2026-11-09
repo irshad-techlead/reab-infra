@@ -29,13 +29,17 @@ backend = next(
 pod = backend["spec"]["template"]["spec"]
 app = next(c for c in pod["containers"] if c["name"] == "backend")
 values = {e["name"]: e.get("value") for e in app["env"]}
+producers_paused = values.get("DASHBOARD_STAGING_ANALYTICS_PAUSED") == "true"
+paused_flags = {"CREATOR_DASHBOARD_REPORTS_ENABLED", "ANALYTICS_COLLECTION_ENABLED",
+                "DASHBOARD_SERVER_EVENTS_ENABLED", "DASHBOARD_AUTOMATIC_REFRESH_ENABLED"}
 assert values["DASHBOARD_RETAINED_STORE_BYTES"] == "4294967296"
 assert values["BYTE_PROGRESS_PIPELINE_ENABLED"] == "true"
 for name in ["CREATOR_DASHBOARD_REPORTS_ENABLED", "ANALYTICS_COLLECTION_ENABLED",
              "DASHBOARD_SERVER_EVENTS_ENABLED", "DASHBOARD_MEASUREMENT_PROJECTIONS_ENABLED",
              "DASHBOARD_COLLECTION_HISTORY_ENABLED", "DASHBOARD_AUTOMATIC_REFRESH_ENABLED",
              "DASHBOARD_DIRECT_READS_ENABLED", "DASHBOARD_BACKGROUND_SECTIONS_ENABLED", "DASHBOARD_RETAINED_FACTS_ENABLED", "DASHBOARD_RETAINED_HISTORY_ENABLED"]:
-    assert values[name] == "true", name + " must be enabled for staging"
+    expected = "false" if producers_paused and name in paused_flags else "true"
+    assert values[name] == expected, name + " must match the explicit staging producer state"
 for name in ["DASHBOARD_REPORT_WORKER_ENABLED", "ARTICLE_DRAFTS_ENABLED"]:
     assert values[name] == "false", name + " stays disabled on core"
 cohort = list(yaml.safe_load_all(subprocess.check_output(
@@ -45,7 +49,8 @@ assert history_disk["spec"]["resources"]["requests"]["storage"] == "8Gi"
 runtime_values = next(d["data"] for d in cohort if d["kind"] == "ConfigMap" and d["metadata"]["name"] == "analytics-runtime")
 assert values["BYTE_PROGRESS_PIPELINE_ENABLED"] == runtime_values["BYTE_PROGRESS_PIPELINE_ENABLED"]
 for name in ["DASHBOARD_GUEST_COLLECTION_ENABLED", "DASHBOARD_LEARNING_INTERACTIONS_ENABLED"]:
-    assert values[name] == runtime_values[name] == "true", name + " must agree across staging roles"
+    expected = "false" if producers_paused and name == "DASHBOARD_GUEST_COLLECTION_ENABLED" else "true"
+    assert values[name] == expected and runtime_values[name] == "true", name + " must preserve the drain-before-pause boundary"
 event_roles = [d for d in cohort if d["kind"] == "Deployment" and d["metadata"]["name"] in ["collector", "processor", "relay", "worker"]]
 assert len(event_roles) == 4
 assert len({d["spec"]["template"]["spec"]["containers"][0]["image"] for d in event_roles}) == 1

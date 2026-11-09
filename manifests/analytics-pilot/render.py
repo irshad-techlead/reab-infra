@@ -1075,7 +1075,7 @@ for env in ["staging", "production"]:
             },
         ),
     ]
-    if env == "staging":
+    if env in ("staging", "production"):
         def cron_failure(name):
             # Ownership excludes recovery/manual jobs from the daily backup.
             # Aggregate away job IDs so each five-minute retry cannot create

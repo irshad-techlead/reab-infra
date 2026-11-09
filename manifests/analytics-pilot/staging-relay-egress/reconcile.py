@@ -1,20 +1,24 @@
-"""Refresh one staging relay egress rule from the fixed RDS hostname.
+"""Refresh one environment-scoped relay egress rule from the fixed RDS hostname.
 
 No database/AWS credentials. DNS failure retains the last successful rule;
 outbox retries wait for the next successful one-minute reconciliation.
 """
 import ipaddress
 import json
+import os
 from pathlib import Path
 import socket
 import ssl
 import urllib.error
 import urllib.request
 
-NAMESPACE = "dashboard-analytics-staging"
-HOSTNAME = "staging.c78qaw6caikt.eu-west-1.rds.amazonaws.com"
-POLICY = "relay-staging-rds"
-OWNER = "dashboard-staging-rds-dns"
+ENVIRONMENT = os.environ.get("DASHBOARD_RDS_ENVIRONMENT", "staging")
+TARGETS = {
+    "staging": ("dashboard-analytics-staging", "staging.c78qaw6caikt.eu-west-1.rds.amazonaws.com", "relay-staging-rds", "dashboard-staging-rds-dns"),
+    "production": ("dashboard-analytics-production", "production.c78qaw6caikt.eu-west-1.rds.amazonaws.com", "relay-production-rds", "dashboard-production-rds-dns"),
+}
+NAMESPACE, HOSTNAME, POLICY, OWNER = TARGETS.get(ENVIRONMENT, TARGETS["staging"])
+RESULT_FIELD = f"{ENVIRONMENT}_rds_egress_refreshed" if ENVIRONMENT in TARGETS else "rds_egress_refreshed"
 
 
 class DiagnosticFailure(Exception):
@@ -47,7 +51,7 @@ def error_details(error):
     if isinstance(error, ConnectionError):
         return {"error_code": "CONNECTION_FAILED", "retryable": True}
     if isinstance(error, ValueError) and str(error) in (
-            "RDS_DNS_INVALID", "RDS_POLICY_OWNERSHIP_INVALID", "STAGING_NAMESPACE_REQUIRED"):
+            "RDS_DNS_INVALID", "RDS_POLICY_OWNERSHIP_INVALID", "STAGING_NAMESPACE_REQUIRED", "PRODUCTION_NAMESPACE_REQUIRED", "RDS_ENVIRONMENT_INVALID"):
         return {"error_code": str(error), "retryable": False}
     return {"error_code": "UNCLASSIFIED_FAILURE", "retryable": False}
 
@@ -66,7 +70,7 @@ def resolve():
         HOSTNAME, 3306, socket.AF_INET, socket.SOCK_STREAM)})
     if not 1 <= len(values) <= 4:
         raise ValueError("RDS_DNS_INVALID")
-    # This overlay supports the existing public staging endpoint only. Never
+    # This overlay supports the selected existing public RDS endpoint only. Never
     # turn an unexpected DNS answer into access to private services/metadata.
     if any(not ipaddress.ip_address(v).is_global for v in values):
         raise ValueError("RDS_DNS_INVALID")
@@ -95,10 +99,12 @@ def reconcile(request, addresses):
 
 
 def main():
+    if ENVIRONMENT not in TARGETS:
+        raise ValueError("RDS_ENVIRONMENT_INVALID")
     base = Path("/var/run/secrets/kubernetes.io/serviceaccount")
     def check_namespace():
         if (base / "namespace").read_text().strip() != NAMESPACE:
-            raise ValueError("STAGING_NAMESPACE_REQUIRED")
+            raise ValueError("PRODUCTION_NAMESPACE_REQUIRED" if ENVIRONMENT == "production" else "STAGING_NAMESPACE_REQUIRED")
     stage("namespace_check", check_namespace)
     context = stage("tls_setup", lambda: ssl.create_default_context(cafile=str(base / "ca.crt")))
     opener = urllib.request.build_opener(
@@ -121,7 +127,7 @@ def main():
 
     addresses = stage("dns_resolve", resolve)
     changed = stage("policy_reconcile", lambda: reconcile(request, addresses))
-    print(json.dumps({"staging_rds_egress_refreshed": True,
+    print(json.dumps({RESULT_FIELD: True,
                       "address_count": len(addresses), "changed": changed}))
 
 
@@ -133,7 +139,7 @@ def entrypoint():
         # Never log projected tokens, HTTP headers or provider response bodies.
         details = error.details if isinstance(error, DiagnosticFailure) else {
             "stage": "initialization", **error_details(error)}
-        print(json.dumps({"staging_rds_egress_refreshed": False, **details}))
+        print(json.dumps({RESULT_FIELD: False, **details}))
         return 1
 
 

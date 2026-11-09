@@ -30,11 +30,15 @@ class Store:
         return {"SecretString": json.dumps(self.values[SecretId]), "VersionId": self.current[SecretId]}
 
     def describe_secret(self, SecretId):
-        return {"Name": SecretId}
+        current = self.current.get(SecretId)
+        return {"Name": SecretId, "VersionIdsToStages": {current: ["AWSCURRENT"]} if current else {}}
 
     def put_secret_value(self, **args):
         self.writes.append(args)
         self.pending[(args["SecretId"], args["ClientRequestToken"])] = json.loads(args["SecretString"])
+        if args["SecretId"] not in self.current:
+            self.current[args["SecretId"]] = args["ClientRequestToken"]
+            self.values[args["SecretId"]] = self.pending[(args["SecretId"], args["ClientRequestToken"])]
         return {"VersionId": args["ClientRequestToken"]}
 
     def update_secret_version_stage(self, **args):
@@ -98,6 +102,14 @@ class SecretInitialization(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, "concurrent secret update"):
             module.publish_version(store, key, {"credential": "stale-replacement"}, "previous-version")
         self.assertEqual(store.values[key], {"credential": "newer-live-value"})
+
+    def test_first_version_is_already_current_and_concurrent_first_writer_is_rejected(self):
+        store = Store()
+        module.publish_version(store, "new", {"credential": "owned"}, None)
+        self.assertFalse(any(m["VersionStage"] == "AWSCURRENT" for m in store.moves))
+        with patch.object(store, "describe_secret", return_value={"VersionIdsToStages": {"other": ["AWSCURRENT"]}}):
+            with self.assertRaisesRegex(RuntimeError, "Concurrent first"):
+                module.publish_version(store, "concurrent", {"credential": "owned"}, None)
 
 
 if __name__ == "__main__":
