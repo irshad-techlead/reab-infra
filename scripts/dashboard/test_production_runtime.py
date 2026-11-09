@@ -63,6 +63,17 @@ class ProductionRuntime(unittest.TestCase):
   docs=render('production-bootstrap');role=resource(docs,'Role','relay-rds-egress')
   self.assertEqual(role['rules'][0]['resourceNames'],['relay-production-rds'])
   self.assertEqual(script.read_bytes(),(BASE/'staging-relay-egress/reconcile.py').read_bytes())
+ def test_selected_rollout_is_private_with_independent_backup_recovery(self):
+  docs=render('production-rollout')
+  self.assertFalse(any(d['kind']=='HTTPRoute' for d in docs))
+  self.assertFalse(resource(docs,'CronJob','analytics-backup-recovery')['spec']['suspend'])
+  self.assertTrue(resource(docs,'CronJob','analytics-backup')['spec']['suspend'])
+  self.assertTrue(resource(docs,'CronJob','dashboard-report-refresh')['spec']['suspend'])
+  for d in docs:
+   if d['kind'] in ('Deployment','StatefulSet'):self.assertNotIn('replicas',d['spec'])
+  api=Path(ROOT/'manifests/apps/production/backend/deployment.yaml').read_text()
+  self.assertNotIn('DASHBOARD_PRODUCTION_ALL_ACCOUNTS_ENABLED',api)
+  self.assertNotIn('dashboard-runtime',api)
  def test_recovery_alerts_use_cron_ownership_in_both_environments(self):
   for env in ['staging','production']:
    docs=render(env);rules=resource(docs,'PrometheusRule','dashboard-pilot')['spec']['groups'][0]['rules']
