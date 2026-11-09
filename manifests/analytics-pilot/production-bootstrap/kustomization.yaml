@@ -51,7 +51,7 @@ patches:
   patch: |
     - op: replace
       path: /spec/template/spec/containers/0/image
-      value: 851725225123.dkr.ecr.eu-west-1.amazonaws.com/reab-backend@sha256:d9a67f9a5794f38625dad8d252d97ed64889ab88819963345af2282c313640f7
+      value: 851725225123.dkr.ecr.eu-west-1.amazonaws.com/reab-backend@sha256:04fed75a6d19f690c8536daac74a9207920b22f759da39a0a5720d91418fead2
 - target:
     kind: CronJob
     name: .*
@@ -74,14 +74,14 @@ patches:
   patch: |
     - op: replace
       path: /spec/jobTemplate/spec/template/spec/containers/0/image
-      value: 851725225123.dkr.ecr.eu-west-1.amazonaws.com/reab-backend@sha256:252949d1f88fbe4ba7c6e3ed1c14c1b9d93b455d4fab82e07959d8b710825e75
+      value: 851725225123.dkr.ecr.eu-west-1.amazonaws.com/reab-backend@sha256:de99f8b343122a20f3ddf35d70ad802cf0909668599edb4b7247efc9574fb263
 - target:
     kind: CronJob
     name: dashboard-report-refresh|dashboard-archive-retention|dashboard-budget-renewal
   patch: |
     - op: replace
       path: /spec/jobTemplate/spec/template/spec/containers/0/image
-      value: 851725225123.dkr.ecr.eu-west-1.amazonaws.com/reab-backend@sha256:d9a67f9a5794f38625dad8d252d97ed64889ab88819963345af2282c313640f7
+      value: 851725225123.dkr.ecr.eu-west-1.amazonaws.com/reab-backend@sha256:04fed75a6d19f690c8536daac74a9207920b22f759da39a0a5720d91418fead2
 - target:
     kind: NetworkPolicy
     name: relay-to-outbox

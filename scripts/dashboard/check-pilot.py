@@ -341,6 +341,23 @@ assert (root / "scripts/dashboard/snapshot-backup.py").read_bytes() == (
     root / "manifests/analytics-pilot/base/config/snapshot-backup.py"
 ).read_bytes()
 if args.live:
+    if args.activation:
+        # A cached staging image can hide a digest removed by ECR's untagged
+        # lifecycle policy. Validate pull availability before using a fresh node.
+        account = subprocess.check_output(["aws", "sts", "get-caller-identity", "--query", "Account", "--output", "text"], text=True).strip()
+        assert account == "851725225123", "Verify the deployment AWS account"
+        images = {c["image"] for pod in pods for c in pod["containers"]}
+        for pinned in sorted(images):
+            match = re.fullmatch(r"851725225123\.dkr\.ecr\.eu-west-1\.amazonaws\.com/([a-z0-9._/-]+)@(sha256:[a-f0-9]{64})", pinned)
+            if not match:
+                continue  # The three database images use pinned vendor registries.
+            result = subprocess.run(["aws", "ecr", "describe-images", "--region", "eu-west-1", "--registry-id", account,
+                "--repository-name", match[1], "--image-ids", "imageDigest=" + match[2], "--output", "json"], capture_output=True, text=True, timeout=30)
+            assert result.returncode == 0, "A pinned runtime image is no longer available in ECR"
+            details = json.loads(result.stdout)["imageDetails"]
+            assert len(details) == 1 and details[0]["imageDigest"] == match[2]
+            if args.environment == "production":
+                assert any(tag.startswith(("main-", "production-")) for tag in details[0].get("imageTags", [])), "Production images need a tag retained by the reviewed ECR lifecycle policy"
     cni = json.loads(
         subprocess.check_output(
             [
