@@ -60,6 +60,13 @@ class PrepareProgress(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, "base64url"):
             module.credential({}, "uri", "dashboard_progress", "unsafe'password")
 
+    def test_production_credentials_cannot_point_to_staging(self):
+        values = {}
+        module.credential(values, 'uri', 'dashboard_progress', PASSWORD, 'production')
+        self.assertIn('dashboard-analytics-production.svc.cluster.local', values['uri'])
+        with self.assertRaisesRegex(RuntimeError, 'refusing rotation'):
+            module.credential(values, 'uri', 'dashboard_progress', PASSWORD, 'staging')
+
     def test_active_pipeline_relay_preparation_does_not_apply_schema_or_rotate_existing_roles(self):
         calls, live = self.run_mode(execute=True, relay_only=True)
         writes = [c for c in calls if c[0][1] == "put-secret-value"]

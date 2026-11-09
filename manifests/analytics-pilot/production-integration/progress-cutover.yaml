@@ -1,0 +1,54 @@
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: progress-cutover-credentials
+  namespace: production
+spec:
+  refreshInterval: 5m
+  secretStoreRef: {name: aws-secrets-manager, kind: ClusterSecretStore}
+  target: {name: progress-cutover-credentials, creationPolicy: Owner}
+  data:
+    - secretKey: DASHBOARD_PROGRESS_OPERATOR_DB_URL
+      remoteRef: {key: production/dashboard/report-db, property: DASHBOARD_PROGRESS_OPERATOR_DB_URL}
+    - secretKey: DASHBOARD_PROGRESS_CORE_PASSWORD
+      remoteRef: {key: production/dashboard/api, property: DASHBOARD_PROGRESS_CORE_PASSWORD}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: progress-cutover-report-db
+  namespace: dashboard-analytics-production
+spec:
+  podSelector: {matchLabels: {app: report-db}}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: production}}
+          podSelector: {matchLabels: {app: dashboard-progress-cutover}}
+      ports: [{protocol: TCP, port: 3306}]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: progress-cutover-isolation
+  namespace: production
+  annotations:
+    # The operator adds only the current verified RDS endpoint /32 addresses.
+    kustomize.toolkit.fluxcd.io/ssa: IfNotPresent
+    analytics.reab.com/source-host: production.c78qaw6caikt.eu-west-1.rds.amazonaws.com
+spec:
+  podSelector: {matchLabels: {app: dashboard-progress-cutover}}
+  policyTypes: [Ingress, Egress]
+  ingress: []
+  egress:
+    - to:
+        - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: kube-system}}
+      ports: [{protocol: UDP, port: 53}, {protocol: TCP, port: 53}]
+    - to:
+        - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: dashboard-analytics-production}}
+          podSelector: {matchLabels: {app: report-db}}
+      ports: [{protocol: TCP, port: 3306}]
+    - to:
+        - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: redis-production}}
+          podSelector: {matchLabels: {app.kubernetes.io/instance: redis, app.kubernetes.io/name: redis}}
+      ports: [{protocol: TCP, port: 6379}]

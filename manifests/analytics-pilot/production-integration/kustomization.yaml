@@ -2,8 +2,15 @@ apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
 - resources.yaml
+- progress-cutover.yaml
 configMapGenerator:
 - name: dashboard-history-source-ca
   namespace: production
+  files:
+  - rds-ca.pem
+- name: dashboard-progress-source-ca
+  namespace: production
+  options:
+    disableNameSuffixHash: true
   files:
   - rds-ca.pem

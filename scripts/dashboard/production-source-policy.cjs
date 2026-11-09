@@ -1,6 +1,13 @@
 // Operator-only source identities. They cannot change application records,
 // read authentication/financial identity fields or grant privileges onward.
 function expectedSourcePolicy(role) {
+  if (role === 'progress-cutover') return {
+    tables: { byte_progress_authority: ['SELECT', 'UPDATE'], byte_view_flush_receipts: ['SELECT', 'INSERT', 'UPDATE'], byte_view_bonus: ['SELECT', 'INSERT', 'UPDATE'] },
+    columns: {
+      byte_videos: { SELECT: ['id','user_id','type','duration','real_views','total_views','bonus_released'], UPDATE: ['real_views','total_views'] },
+      byte_watched: { SELECT: ['byte_watched_id','user_id','ip','byte_id','watched_till_time','created_at','session_id','bonus_booked'] },
+    },
+  };
   if (role === 'relay') return { tables: { analytics_domain_outbox: ['SELECT', 'UPDATE', 'DELETE'] }, columns: {} };
   if (role !== 'history') throw Error('SOURCE_ROLE_INVALID');
   const tables = Object.fromEntries([

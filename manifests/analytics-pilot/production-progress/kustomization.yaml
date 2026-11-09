@@ -1,0 +1,49 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../production-rollout
+patches:
+  - target:
+      kind: ConfigMap
+      name: analytics-runtime
+    patch: |
+      apiVersion: v1
+      kind: ConfigMap
+      metadata:
+        name: analytics-runtime
+      data:
+        BYTE_PROGRESS_PIPELINE_ENABLED: 'true'
+  - target:
+      kind: Deployment
+      name: processor
+    patch: |
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: processor
+      spec:
+        template:
+          spec:
+            containers:
+              - name: processor
+                env:
+                  - name: DASHBOARD_STORE_DB_URL
+                    valueFrom:
+                      secretKeyRef: {name: processor-credentials, key: DASHBOARD_PROGRESS_DB_URL}
+  - target:
+      kind: Deployment
+      name: relay
+    patch: |
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: relay
+      spec:
+        template:
+          spec:
+            containers:
+              - name: relay
+                env:
+                  - name: DASHBOARD_STORE_DB_URL
+                    valueFrom:
+                      secretKeyRef: {name: relay-credentials, key: DASHBOARD_PROGRESS_RELAY_DB_URL}

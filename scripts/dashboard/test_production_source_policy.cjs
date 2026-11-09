@@ -2,6 +2,20 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { expectedSourcePolicy, validateSourcePrivileges } = require('./production-source-policy.cjs');
 const empty = () => ({ global: [], schemas: [], tables: [], columns: [], grants: [] });
+test('progress cutover can reconcile counters but cannot modify legacy rows or read account fields', () => {
+  const policy = expectedSourcePolicy('progress-cutover');
+  assert.equal(policy.tables.byte_watched, undefined);
+  assert.equal(policy.tables.byte_videos, undefined);
+  assert.deepEqual(policy.columns.byte_videos.UPDATE, ['real_views','total_views']);
+  assert.equal(policy.columns.byte_watched.UPDATE, undefined);
+  assert.equal(policy.tables.users, undefined);
+  assert.equal(policy.columns.users, undefined);
+  for (const [table, permission] of [['byte_watched','UPDATE'],['byte_watched','SELECT'],['users','SELECT'],['byte_videos','UPDATE']]) {
+    const actual = empty();
+    actual.tables.push({schema_name:'flightcontrol',table_name:table,permission,grantable:'NO'});
+    assert.throws(() => validateSourcePrivileges(policy,actual));
+  }
+});
 test('the relay has only its outbox table, with no application or schema rights', () => {
   assert.deepEqual(expectedSourcePolicy('relay'), { tables: { analytics_domain_outbox: ['SELECT', 'UPDATE', 'DELETE'] }, columns: {} });
   assert.throws(() => expectedSourcePolicy('admin'));

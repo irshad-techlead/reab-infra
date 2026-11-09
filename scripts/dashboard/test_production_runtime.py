@@ -34,6 +34,18 @@ class ProductionRuntime(unittest.TestCase):
   self.assertEqual(route['spec']['hostnames'],['api.reab.com'])
   self.assertEqual(route['spec']['rules'][0]['matches'],[{'path':{'type':'Exact','value':'/analytics/events/batch'}}])
   self.assertEqual(route['spec']['rules'][0]['backendRefs'][0]['namespace'],'dashboard-analytics-production')
+ def test_progress_bridge_has_scoped_roles_and_keeps_operator_off_api_services(self):
+  docs=render('production-progress')
+  self.assertEqual(resource(docs,'ConfigMap','analytics-runtime')['data']['BYTE_PROGRESS_PIPELINE_ENABLED'],'true')
+  for role,key in [('processor','DASHBOARD_PROGRESS_DB_URL'),('relay','DASHBOARD_PROGRESS_RELAY_DB_URL')]:
+   env=resource(docs,'Deployment',role)['spec']['template']['spec']['containers'][0]['env']
+   self.assertEqual(next(e for e in env if e['name']=='DASHBOARD_STORE_DB_URL')['valueFrom']['secretKeyRef']['key'],key)
+  isolation=resource(docs,'NetworkPolicy','progress-cutover-isolation')
+  self.assertEqual(isolation['spec']['ingress'],[])
+  self.assertFalse(any('ipBlock' in str(rule) for rule in isolation['spec']['egress']))
+  secret=resource(docs,'ExternalSecret','progress-cutover-credentials')
+  self.assertEqual({v['secretKey'] for v in secret['spec']['data']},{'DASHBOARD_PROGRESS_OPERATOR_DB_URL','DASHBOARD_PROGRESS_CORE_PASSWORD'})
+  self.assertFalse(any(d['kind'] in ['Service','HTTPRoute'] and 'cutover' in d['metadata']['name'] for d in docs))
  def test_cost_profile_and_no_staging_credentials(self):
   docs=render('production-active');states=[d for d in docs if d['kind']=='StatefulSet']
   sizes={d['metadata']['name']:d['spec']['volumeClaimTemplates'][0]['spec']['resources']['requests']['storage'] for d in states}
