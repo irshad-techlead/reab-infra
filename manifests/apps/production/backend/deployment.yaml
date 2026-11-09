@@ -82,6 +82,8 @@ spec:
             # The old backend ignores this flag. Deploy the recovery backend
             # only after the guarded moderator has fully replaced its predecessor.
             - { name: BATCH_VIDEO_MODERATION_RECOVERY_ENABLED, value: "true" }
+            # Worker image, capture schema/API and admin viewer must be deployed first.
+            - { name: MODERATION_FRAME_CAPTURE_ENABLED, value: "true" }
             - { name: BATCH_VIDEO_MODERATION_BASE_URL, value: "http://content-moderation-batch.production.svc.cluster.local:8000/api/" }
             # Complete longer video downloads and full speech/frame analysis.
             # Backend claims remain valid for thirteen minutes.
