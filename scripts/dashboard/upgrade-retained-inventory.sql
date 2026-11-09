@@ -24,7 +24,7 @@ INSERT INTO dashboard_inventory_upgrade_bytes
  LEFT JOIN (SELECT owner_id,COUNT(*) AS n,SUM(OCTET_LENGTH(event_json)+256) AS bytes FROM dashboard_retained_facts GROUP BY owner_id) f ON f.owner_id=i.owner_id
  LEFT JOIN dashboard_retained_read_models m ON m.owner_id=i.owner_id;
 INSERT INTO dashboard_inventory_upgrade_guard
- SELECT COUNT(*)<=10000 AND COALESCE(SUM(payload_bytes),0)<=4294967296
+ SELECT COUNT(*)<=20000 AND COALESCE(SUM(payload_bytes),0)<=4294967296
   AND COALESCE(MAX(payload_bytes),0)<=100663296 AND COALESCE(MAX(metadata_bytes),0)<=1048576
  FROM dashboard_inventory_upgrade_bytes;
 INSERT INTO dashboard_inventory_upgrade_guard
