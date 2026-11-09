@@ -4,6 +4,7 @@ import argparse, json, subprocess
 import re
 from pathlib import Path
 import yaml
+from secret_readiness import verify_external_secrets
 
 parser = argparse.ArgumentParser()
 parser.add_argument("environment", choices=["staging", "production"])
@@ -417,22 +418,11 @@ if args.live:
         assert endpoints.get(
             "items"
         ), "PolicyEndpoint rules must exist before activation; run actual allow/deny probes as well"
-        secrets = json.loads(
-            subprocess.check_output(
-                ["kubectl", "-n", namespace, "get", "externalsecrets", "-o", "json"]
-            )
-        )["items"]
-        by_target = {
-            s["spec"].get("target", {}).get("name", s["metadata"]["name"]): s
-            for s in secrets
-        }
-        assert declared_secret_names <= by_target.keys() and all(
-            any(
-                c["type"] == "Ready" and c["status"] == "True"
-                for c in by_target[name].get("status", {}).get("conditions", [])
-            )
-            for name in declared_secret_names
-        ), "Populate and verify every scoped workload secret declared by this overlay"
+        verify_external_secrets(docs, lambda selected_namespace: json.loads(
+            subprocess.check_output([
+                "kubectl", "-n", selected_namespace, "get", "externalsecrets", "-o", "json"
+            ])
+        )["items"])
         for name in sorted({ref["name"] for ref in refresh_secret_refs}):
             # Ask Kubernetes to return key names only; credential values never
             # enter this process, diagnostic output or saved preflight artifacts.

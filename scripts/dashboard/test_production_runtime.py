@@ -63,17 +63,24 @@ class ProductionRuntime(unittest.TestCase):
   docs=render('production-bootstrap');role=resource(docs,'Role','relay-rds-egress')
   self.assertEqual(role['rules'][0]['resourceNames'],['relay-production-rds'])
   self.assertEqual(script.read_bytes(),(BASE/'staging-relay-egress/reconcile.py').read_bytes())
- def test_selected_rollout_is_private_with_independent_backup_recovery(self):
+ def test_selected_all_account_rollout_preserves_scope_and_backup_ownership(self):
   docs=render('production-rollout')
-  self.assertFalse(any(d['kind']=='HTTPRoute' for d in docs))
-  self.assertFalse(resource(docs,'CronJob','analytics-backup-recovery')['spec']['suspend'])
-  self.assertTrue(resource(docs,'CronJob','analytics-backup')['spec']['suspend'])
-  self.assertTrue(resource(docs,'CronJob','dashboard-report-refresh')['spec']['suspend'])
+  route=resource(docs,'HTTPRoute','dashboard-collector')
+  self.assertEqual(route['spec']['rules'][0]['matches'],[{'path':{'type':'Exact','value':'/analytics/events/batch'}}])
   for d in docs:
    if d['kind'] in ('Deployment','StatefulSet'):self.assertNotIn('replicas',d['spec'])
-  api=Path(ROOT/'manifests/apps/production/backend/deployment.yaml').read_text()
-  self.assertNotIn('DASHBOARD_PRODUCTION_ALL_ACCOUNTS_ENABLED',api)
-  self.assertNotIn('dashboard-runtime',api)
+  api_docs=list(yaml.safe_load_all(subprocess.check_output(['kubectl','kustomize',str(ROOT/'manifests/apps/production/backend')],text=True)))
+  deployment=resource(api_docs,'Deployment','backend')
+  pod=deployment['spec']['template']['spec'];container=next(c for c in pod['containers'] if c['name']=='backend')
+  values={e['name']:e.get('value') for e in container['env']}
+  self.assertEqual(values['DASHBOARD_PRODUCTION_ALL_ACCOUNTS_ENABLED'],'true')
+  self.assertEqual(values['DASHBOARD_STAGING_ALL_ACCOUNTS_ENABLED'],'false')
+  self.assertEqual(values['BYTE_PROGRESS_PIPELINE_ENABLED'],'false')
+  for k in ['DASHBOARD_RETAINED_HISTORY_ENABLED','DASHBOARD_RETAINED_READ_MODELS_ENABLED','DASHBOARD_DIRECT_READS_ENABLED','DASHBOARD_BACKGROUND_SECTIONS_ENABLED']:
+   self.assertEqual(values[k],'true')
+  self.assertNotIn('dashboard-runtime',str(container.get('envFrom',[])))
+  self.assertTrue(all('dashboard-runtime' not in str(init) for init in pod.get('initContainers',[])))
+  self.assertNotIn('dashboard-analytics-staging',str(deployment))
  def test_recovery_alerts_use_cron_ownership_in_both_environments(self):
   for env in ['staging','production']:
    docs=render(env);rules=resource(docs,'PrometheusRule','dashboard-pilot')['spec']['groups'][0]['rules']

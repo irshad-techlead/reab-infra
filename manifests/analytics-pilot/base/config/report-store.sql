@@ -171,7 +171,7 @@ CREATE TABLE IF NOT EXISTS dashboard_retained_imports (
  captured_ms BIGINT UNSIGNED NOT NULL, privacy_token VARCHAR(64) CHARACTER SET ascii NOT NULL,
  source_revision VARCHAR(32) CHARACTER SET ascii NOT NULL, row_count INT UNSIGNED NOT NULL,
  payload_bytes INT UNSIGNED NOT NULL, digest CHAR(64) CHARACTER SET ascii NOT NULL,
- support_json TEXT NOT NULL CHECK(JSON_VALID(support_json)),
+ support_json MEDIUMTEXT NOT NULL CHECK(JSON_VALID(support_json)),
  source_sequence BIGINT UNSIGNED NOT NULL DEFAULT 0
 ) ENGINE=InnoDB;
 CREATE TABLE IF NOT EXISTS dashboard_retained_viewers (
