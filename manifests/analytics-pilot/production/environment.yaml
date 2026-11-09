@@ -200,18 +200,24 @@ spec:
   - name: dashboard-pilot
     rules:
     - alert: DashboardReportRefreshFailed
-      expr: (max by(namespace) (kube_job_status_start_time{namespace="dashboard-analytics-production",job_name=~"dashboard-report-refresh.*"}
-        and on(namespace,job_name) (kube_job_status_failed{namespace="dashboard-analytics-production",job_name=~"dashboard-report-refresh.*"}
-        > 0)) > on(namespace) max by(namespace) (kube_cronjob_status_last_successful_time{namespace="dashboard-analytics-production",cronjob="dashboard-report-refresh"}))
-        or (max by(namespace) (kube_job_status_start_time{namespace="dashboard-analytics-production",job_name=~"dashboard-report-refresh.*"}
-        and on(namespace,job_name) (kube_job_status_failed{namespace="dashboard-analytics-production",job_name=~"dashboard-report-refresh.*"}
-        > 0)) unless on(namespace) max by(namespace) (kube_cronjob_status_last_successful_time{namespace="dashboard-analytics-production",cronjob="dashboard-report-refresh"}))
+      expr: (max by(namespace) (kube_job_status_start_time{namespace="dashboard-analytics-production"}
+        and on(namespace,job_name) (kube_job_status_failed{namespace="dashboard-analytics-production"}
+        > 0) and on(namespace,job_name) kube_job_owner{namespace="dashboard-analytics-production",owner_kind="CronJob",owner_name="dashboard-report-refresh"})
+        > on(namespace) max by(namespace) (kube_cronjob_status_last_successful_time{namespace="dashboard-analytics-production",cronjob="dashboard-report-refresh"}))
+        or (max by(namespace) (kube_job_status_start_time{namespace="dashboard-analytics-production"}
+        and on(namespace,job_name) (kube_job_status_failed{namespace="dashboard-analytics-production"}
+        > 0) and on(namespace,job_name) kube_job_owner{namespace="dashboard-analytics-production",owner_kind="CronJob",owner_name="dashboard-report-refresh"})
+        unless on(namespace) max by(namespace) (kube_cronjob_status_last_successful_time{namespace="dashboard-analytics-production",cronjob="dashboard-report-refresh"}))
       for: 5m
       labels:
         severity: critical
+        cronjob: dashboard-report-refresh
         namespace: dashboard-analytics-production
       annotations:
-        summary: Measured report refresh failed without a newer successful run
+        summary: dashboard-report-refresh failed without a newer successful run
+        description: Inspect the latest failed Job owned by dashboard-report-refresh
+          in dashboard-analytics-production. Older failures clear after a verified
+          newer success.
     - alert: DashboardAnalyticsDiskLow
       expr: kubelet_volume_stats_available_bytes{namespace="dashboard-analytics-production"}
         / kubelet_volume_stats_capacity_bytes{namespace="dashboard-analytics-production"}
@@ -244,14 +250,23 @@ spec:
       annotations:
         summary: A requested analytics worker replica is unavailable
     - alert: DashboardAnalyticsBackupFailed
-      expr: kube_job_status_failed{namespace="dashboard-analytics-production",job_name=~"analytics-backup.*"}
-        > 0
+      expr: (max by(namespace) (kube_job_status_start_time{namespace="dashboard-analytics-production"}
+        and on(namespace,job_name) (kube_job_status_failed{namespace="dashboard-analytics-production"}
+        > 0) and on(namespace,job_name) kube_job_owner{namespace="dashboard-analytics-production",owner_kind="CronJob",owner_name="analytics-backup"})
+        > on(namespace) max by(namespace) (kube_cronjob_status_last_successful_time{namespace="dashboard-analytics-production",cronjob="analytics-backup"}))
+        or (max by(namespace) (kube_job_status_start_time{namespace="dashboard-analytics-production"}
+        and on(namespace,job_name) (kube_job_status_failed{namespace="dashboard-analytics-production"}
+        > 0) and on(namespace,job_name) kube_job_owner{namespace="dashboard-analytics-production",owner_kind="CronJob",owner_name="analytics-backup"})
+        unless on(namespace) max by(namespace) (kube_cronjob_status_last_successful_time{namespace="dashboard-analytics-production",cronjob="analytics-backup"}))
       for: 5m
       labels:
         severity: critical
+        cronjob: analytics-backup
         namespace: dashboard-analytics-production
       annotations:
-        summary: Analytics backup failed; inspect replicas and partial snapshots
+        summary: analytics-backup failed without a newer successful run
+        description: Inspect the latest failed Job owned by analytics-backup in dashboard-analytics-production.
+          Older failures clear after a verified newer success.
     - alert: DashboardAnalyticsBackupStale
       expr: ((time() - kube_cronjob_status_last_successful_time{namespace="dashboard-analytics-production",cronjob="analytics-backup"}
         > 90000) or ((time() - kube_cronjob_created{namespace="dashboard-analytics-production",cronjob="analytics-backup"}
@@ -265,14 +280,24 @@ spec:
       annotations:
         summary: No successful analytics backup within 25 hours
     - alert: DashboardArchiveRetentionFailed
-      expr: kube_job_status_failed{namespace="dashboard-analytics-production",job_name=~"dashboard-archive-retention.*"}
-        > 0
+      expr: (max by(namespace) (kube_job_status_start_time{namespace="dashboard-analytics-production"}
+        and on(namespace,job_name) (kube_job_status_failed{namespace="dashboard-analytics-production"}
+        > 0) and on(namespace,job_name) kube_job_owner{namespace="dashboard-analytics-production",owner_kind="CronJob",owner_name="dashboard-archive-retention"})
+        > on(namespace) max by(namespace) (kube_cronjob_status_last_successful_time{namespace="dashboard-analytics-production",cronjob="dashboard-archive-retention"}))
+        or (max by(namespace) (kube_job_status_start_time{namespace="dashboard-analytics-production"}
+        and on(namespace,job_name) (kube_job_status_failed{namespace="dashboard-analytics-production"}
+        > 0) and on(namespace,job_name) kube_job_owner{namespace="dashboard-analytics-production",owner_kind="CronJob",owner_name="dashboard-archive-retention"})
+        unless on(namespace) max by(namespace) (kube_cronjob_status_last_successful_time{namespace="dashboard-analytics-production",cronjob="dashboard-archive-retention"}))
       for: 5m
       labels:
         severity: critical
+        cronjob: dashboard-archive-retention
         namespace: dashboard-analytics-production
       annotations:
-        summary: Accepted-date raw archive retention job failed; inspect its checkpoint
+        summary: dashboard-archive-retention failed without a newer successful run
+        description: Inspect the latest failed Job owned by dashboard-archive-retention
+          in dashboard-analytics-production. Older failures clear after a verified
+          newer success.
     - alert: DashboardArchiveRetentionStale
       expr: ((time() - kube_cronjob_status_last_successful_time{namespace="dashboard-analytics-production",cronjob="dashboard-archive-retention"}
         > 3600) or ((time() - kube_cronjob_created{namespace="dashboard-analytics-production",cronjob="dashboard-archive-retention"}
@@ -286,3 +311,22 @@ spec:
       annotations:
         summary: Enabled raw archive retention scheduler has not succeeded for one
           hour
+    - alert: DashboardAnalyticsBackupRecoveryFailed
+      expr: (max by(namespace) (kube_job_status_start_time{namespace="dashboard-analytics-production"}
+        and on(namespace,job_name) (kube_job_status_failed{namespace="dashboard-analytics-production"}
+        > 0) and on(namespace,job_name) kube_job_owner{namespace="dashboard-analytics-production",owner_kind="CronJob",owner_name="analytics-backup-recovery"})
+        > on(namespace) max by(namespace) (kube_cronjob_status_last_successful_time{namespace="dashboard-analytics-production",cronjob="analytics-backup-recovery"}))
+        or (max by(namespace) (kube_job_status_start_time{namespace="dashboard-analytics-production"}
+        and on(namespace,job_name) (kube_job_status_failed{namespace="dashboard-analytics-production"}
+        > 0) and on(namespace,job_name) kube_job_owner{namespace="dashboard-analytics-production",owner_kind="CronJob",owner_name="analytics-backup-recovery"})
+        unless on(namespace) max by(namespace) (kube_cronjob_status_last_successful_time{namespace="dashboard-analytics-production",cronjob="analytics-backup-recovery"}))
+      for: 5m
+      labels:
+        severity: critical
+        cronjob: analytics-backup-recovery
+        namespace: dashboard-analytics-production
+      annotations:
+        summary: Analytics backup recovery failed without a newer successful run
+        description: Inspect analytics-backup-recovery and the durable analytics-backup-state
+          journal in dashboard-analytics-production; verify the original workload
+          replicas are restored.

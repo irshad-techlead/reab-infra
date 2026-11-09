@@ -1,0 +1,154 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: budget
+  namespace: dashboard-analytics-production
+  annotations:
+    eks.amazonaws.com/role-arn: arn:aws:iam::851725225123:role/dashboard-production-budget
+automountServiceAccountToken: false
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: budget-credentials
+  namespace: dashboard-analytics-production
+spec:
+  refreshInterval: 5m0s
+  secretStoreRef:
+    name: aws-secrets-manager
+    kind: ClusterSecretStore
+  target:
+    name: budget-credentials
+    creationPolicy: Owner
+  dataFrom:
+  - extract:
+      key: production/dashboard/budget
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: dashboard-budget-renewal
+  namespace: dashboard-analytics-production
+spec:
+  schedule: 17 */6 * * *
+  suspend: true
+  timeZone: Etc/UTC
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 900
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 1
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      activeDeadlineSeconds: 180
+      ttlSecondsAfterFinished: 86400
+      template:
+        metadata:
+          labels:
+            app: budget
+            component: budget-renewal
+        spec:
+          serviceAccountName: budget
+          restartPolicy: Never
+          nodeSelector:
+            workload: dashboard-analytics
+            analytics-environment: production
+          tolerations:
+          - key: workload
+            operator: Equal
+            value: dashboard-analytics
+            effect: NoSchedule
+          securityContext:
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+          - name: budget
+            image: 851725225123.dkr.ecr.eu-west-1.amazonaws.com/reab-backend@sha256:d9a67f9a5794f38625dad8d252d97ed64889ab88819963345af2282c313640f7
+            command:
+            - node
+            - dist/creator-dashboard/analytics-budget.main.js
+            envFrom:
+            - configMapRef:
+                name: analytics-runtime
+            - secretRef:
+                name: budget-credentials
+            env:
+            - name: DASHBOARD_PROCESS_ROLE
+              value: maintenance
+            - name: ANALYTICS_BUDGET_MAINTENANCE_ENABLED
+              value: 'true'
+            - name: NODE_EXTRA_CA_CERTS
+              value: /etc/analytics-tls/ca.crt
+            resources:
+              requests:
+                cpu: 25m
+                memory: 192Mi
+                ephemeral-storage: 32Mi
+              limits:
+                cpu: 100m
+                memory: 384Mi
+                ephemeral-storage: 64Mi
+            securityContext:
+              runAsNonRoot: true
+              runAsUser: 1000
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities:
+                drop:
+                - ALL
+            volumeMounts:
+            - name: tls
+              mountPath: /etc/analytics-tls
+              readOnly: true
+          volumes:
+          - name: tls
+            secret:
+              secretName: analytics-server-tls
+              items:
+              - key: ca.crt
+                path: ca.crt
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: dashboard-budget-renewal
+  namespace: dashboard-analytics-production
+  labels:
+    release: kube-prometheus-stack
+spec:
+  groups:
+  - name: dashboard-budget-renewal
+    rules:
+    - alert: DashboardBudgetRenewalStale
+      expr: ((time() - kube_cronjob_status_last_successful_time{namespace="dashboard-analytics-production",cronjob="dashboard-budget-renewal"}
+        > 28800) or ((time() - kube_cronjob_created{namespace="dashboard-analytics-production",cronjob="dashboard-budget-renewal"}
+        > 28800) unless on(namespace,cronjob) kube_cronjob_status_last_successful_time{namespace="dashboard-analytics-production",cronjob="dashboard-budget-renewal"}))
+        and on(namespace,cronjob) (kube_cronjob_spec_suspend{namespace="dashboard-analytics-production",cronjob="dashboard-budget-renewal"}
+        == 0)
+      for: 10m
+      labels:
+        severity: critical
+        namespace: dashboard-analytics-production
+        cronjob: dashboard-budget-renewal
+      annotations:
+        summary: Production budget renewal has not succeeded for eight hours
+        description: Inspect the latest budget job before its 24-hour proof expires.
+          Do not clear privacy pauses or extend stale evidence.
+    - alert: DashboardBudgetRenewalFailed
+      expr: (max by(namespace) (kube_job_status_start_time{namespace="dashboard-analytics-production"}
+        and on(namespace,job_name) (kube_job_status_failed{namespace="dashboard-analytics-production"}
+        > 0) and on(namespace,job_name) kube_job_owner{namespace="dashboard-analytics-production",owner_kind="CronJob",owner_name="dashboard-budget-renewal"})
+        > on(namespace) max by(namespace) (kube_cronjob_status_last_successful_time{namespace="dashboard-analytics-production",cronjob="dashboard-budget-renewal"}))
+        or (max by(namespace) (kube_job_status_start_time{namespace="dashboard-analytics-production"}
+        and on(namespace,job_name) (kube_job_status_failed{namespace="dashboard-analytics-production"}
+        > 0) and on(namespace,job_name) kube_job_owner{namespace="dashboard-analytics-production",owner_kind="CronJob",owner_name="dashboard-budget-renewal"})
+        unless on(namespace) max by(namespace) (kube_cronjob_status_last_successful_time{namespace="dashboard-analytics-production",cronjob="dashboard-budget-renewal"}))
+      for: 5m
+      labels:
+        severity: critical
+        namespace: dashboard-analytics-production
+        cronjob: dashboard-budget-renewal
+      annotations:
+        summary: Production budget renewal failed without a newer successful run
+        description: Inspect the safe error code; keep admission closed when its cost
+          proof expires.

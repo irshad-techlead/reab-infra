@@ -7,6 +7,7 @@ import yaml
 
 parser = argparse.ArgumentParser()
 parser.add_argument("environment", choices=["staging", "production"])
+parser.add_argument("--storage-profile", choices=["default", "production34"], default="default")
 parser.add_argument(
     "--activation",
     action="store_true",
@@ -26,6 +27,8 @@ parser.add_argument(
     help="Explicit reviewed activation overlay; defaults still validate the disabled environment",
 )
 args = parser.parse_args()
+if args.storage_profile == "production34":
+    assert args.environment == "production" and args.activation and args.overlay, "Bounded production profile requires an explicit activation overlay"
 root = Path(__file__).resolve().parents[2]
 text = subprocess.check_output(
     [
@@ -106,7 +109,7 @@ sizes = [
     if w["kind"] == "StatefulSet"
 ]
 assert sum(sizes) + (6 if expanded else 0) == (
-    120 if args.environment == "production" else 13 if expanded else 7
+    34 if args.storage_profile == "production34" else 120 if args.environment == "production" else 13 if expanded else 7
 ), "Unexpected data-storage cost"
 classes = [d for d in docs if d["kind"] == "StorageClass"]
 assert (
@@ -163,6 +166,9 @@ if not refresh["spec"].get("suspend", False):
         for x in owners
     )
 runtime_scope = next(d["data"] for d in docs if d["kind"] == "ConfigMap" and d["metadata"]["name"] == "analytics-runtime")
+if runtime_scope.get("DASHBOARD_PRODUCTION_ALL_ACCOUNTS_ENABLED") == "true":
+    assert args.environment == "production" and runtime_scope["ANALYTICS_ENVIRONMENT"] == "production"
+    assert runtime_scope.get("DASHBOARD_STAGING_ALL_ACCOUNTS_ENABLED") == "false"
 if runtime_scope.get("DASHBOARD_STAGING_ALL_ACCOUNTS_ENABLED") == "true":
     assert args.environment == "staging" and runtime_scope["ANALYTICS_ENVIRONMENT"] == "staging", "All-account admission is staging-only"
 assert refresh["spec"]["concurrencyPolicy"] == "Forbid"
