@@ -2,8 +2,10 @@
 """Fetch checksum-verified official tools matching the deployed monitoring stack."""
 import argparse
 import hashlib
+import json
 from pathlib import Path
 import platform
+import re
 import shutil
 import tarfile
 import tempfile
@@ -12,6 +14,21 @@ import urllib.error
 import urllib.request
 
 TOOLS = [('prometheus', '3.7.2', 'promtool'), ('alertmanager', '0.28.1', 'amtool')]
+
+def open_release_asset_api(url):
+    match = re.fullmatch(r'https://github.com/prometheus/(prometheus|alertmanager)/releases/download/(v[0-9.]+)/([^/?]+)', url)
+    if not match:
+        raise ValueError('Unexpected official release URL')
+    repo, tag, name = match.groups()
+    api = f'https://api.github.com/repos/prometheus/{repo}/releases'
+    headers = {'User-Agent': 'reab-checksum-verified-monitoring-tools'}
+    with urllib.request.urlopen(urllib.request.Request(f'{api}/tags/{tag}', headers=headers), timeout=60) as response:
+        release = json.load(response)
+    assets = [asset for asset in release.get('assets', []) if asset.get('name') == name]
+    if len(assets) != 1 or type(assets[0].get('id')) is not int or assets[0]['id'] <= 0:
+        raise ValueError(f'No unique official release asset for {name}')
+    request = urllib.request.Request(f"{api}/assets/{assets[0]['id']}", headers={**headers, 'Accept': 'application/octet-stream'})
+    return urllib.request.urlopen(request, timeout=60)
 
 def open_official_download(url):
     """Retry transient release-host failures; retain the same source and checksums."""
@@ -22,7 +39,10 @@ def open_official_download(url):
             if isinstance(error, urllib.error.HTTPError) and error.code not in {408, 429, 500, 502, 503, 504}:
                 raise
             if attempt == 2:
-                raise
+                # The same official asset can remain reachable through the API
+                # when the browser download route returns gateway errors. The
+                # caller still verifies its published SHA-256 before extraction.
+                return open_release_asset_api(url)
             time.sleep(2 ** attempt)
 
 def main():
