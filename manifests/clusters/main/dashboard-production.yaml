@@ -1,0 +1,11 @@
+# Private bootstrap only. API collection, reports and the public batch route stay off.
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: dashboard-analytics-production
+  namespace: flux-system
+spec:
+  interval: 5m
+  path: ./manifests/analytics-pilot/production-rollout
+  prune: false
+  sourceRef: {kind: GitRepository, name: flux-system}

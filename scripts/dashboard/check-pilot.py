@@ -51,6 +51,7 @@ for route in alert_routes:
         assert 'namespace!="dashboard-analytics-staging"' in route.get(
             "matchers", []
         ), "Staging SNS alerts must not fall through to Slack"
+        assert 'namespace!="dashboard-analytics-production"' in route.get("matchers", []), "Production SNS alerts must not fall through to Slack"
 workloads = [d for d in docs if d["kind"] in ["Deployment", "StatefulSet"]]
 assert len(workloads) == 7, "Expected three databases and four bounded processes"
 sql_container = next(w for w in workloads if w["metadata"]["name"] == "report-db")[

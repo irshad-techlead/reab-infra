@@ -9,6 +9,7 @@ on:
       - 'manifests/core/monitoring/prometheus/helm-release.yaml'
       - 'scripts/dashboard/**'
       - 'manifests/clusters/main/dashboard-staging.yaml'
+      - 'manifests/clusters/main/dashboard-production.yaml'
       - '.github/workflows/dashboard-pilot-validate.yml'
 permissions:
   contents: read

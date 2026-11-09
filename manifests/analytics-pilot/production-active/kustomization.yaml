@@ -7,4 +7,6 @@ patches:
 - target:
     kind: CronJob
     name: analytics-backup|analytics-backup-recovery|dashboard-report-refresh|dashboard-archive-retention
-  patch: "- op: remove\n  path: /spec/suspend\n"
+  patch: |
+    - op: remove
+      path: /spec/suspend

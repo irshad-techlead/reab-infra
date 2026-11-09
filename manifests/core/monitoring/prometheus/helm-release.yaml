@@ -79,10 +79,12 @@ spec:
             - matchers:
                 - severity="critical"
                 - namespace!="dashboard-analytics-staging"
+                - namespace!="dashboard-analytics-production"
               receiver: "slack-notifications"
             - matchers:
                 - severity="warning"
                 - namespace!="dashboard-analytics-staging"
+                - namespace!="dashboard-analytics-production"
               receiver: "slack-notifications"
         receivers:
           - name: "phase3-staging-unconfigured"
