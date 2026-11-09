@@ -6,11 +6,12 @@ test('the relay has only its outbox table, with no application or schema rights'
   assert.deepEqual(expectedSourcePolicy('relay'), { tables: { analytics_domain_outbox: ['SELECT', 'UPDATE', 'DELETE'] }, columns: {} });
   assert.throws(() => expectedSourcePolicy('admin'));
 });
-test('history excludes auth and bank fields, and writes only its two minimal registries', () => {
+test('history excludes auth/bank fields and writes only tracking registries and correction acknowledgements', () => {
   const policy = expectedSourcePolicy('history');
   assert.equal(policy.tables.users, undefined);
   for (const key of ['password', 'email', 'new_email', 'fullname', 'session_invalidated_at']) assert.ok(!policy.columns.users.SELECT.includes(key));
-  assert.deepEqual(Object.keys(policy.columns).filter(table => Object.keys(policy.columns[table]).some(action => action !== 'SELECT')).sort(), ['analytics_collection_scope', 'analytics_retained_scope']);
+  assert.deepEqual(Object.keys(policy.columns).filter(table => Object.keys(policy.columns[table]).some(action => action !== 'SELECT')).sort(), ['analytics_collection_scope', 'analytics_retained_changes', 'analytics_retained_scope']);
+  assert.deepEqual(policy.columns.analytics_retained_changes, { UPDATE: ['applied'] });
   assert.ok(Object.values(policy.tables).every(actions => actions.join(',') === 'SELECT'));
 });
 test('existing global, schema, foreign-table, inherited-role and grant-option access stops provisioning', () => {
