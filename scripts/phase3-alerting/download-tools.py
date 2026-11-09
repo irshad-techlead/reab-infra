@@ -7,9 +7,23 @@ import platform
 import shutil
 import tarfile
 import tempfile
+import time
+import urllib.error
 import urllib.request
 
 TOOLS = [('prometheus', '3.7.2', 'promtool'), ('alertmanager', '0.28.1', 'amtool')]
+
+def open_official_download(url):
+    """Retry transient release-host failures; retain the same source and checksums."""
+    for attempt in range(3):
+        try:
+            return urllib.request.urlopen(url, timeout=60)
+        except (urllib.error.URLError, TimeoutError) as error:
+            if isinstance(error, urllib.error.HTTPError) and error.code not in {408, 429, 500, 502, 503, 504}:
+                raise
+            if attempt == 2:
+                raise
+            time.sleep(2 ** attempt)
 
 def main():
     parser = argparse.ArgumentParser()
@@ -24,14 +38,14 @@ def main():
         name = f'{repo}-{version}.{system}-{arch}'
         archive = f'{name}.tar.gz'
         base = f'https://github.com/prometheus/{repo}/releases/download/v{version}'
-        with urllib.request.urlopen(f'{base}/sha256sums.txt', timeout=60) as response:
+        with open_official_download(f'{base}/sha256sums.txt') as response:
             sums = response.read().decode().splitlines()
         expected = [line.split()[0] for line in sums if line.split()[-1].lstrip('*') == archive]
         if len(expected) != 1:
             raise SystemExit(f'No unique published checksum for {archive}')
         with tempfile.TemporaryDirectory() as tmp:
             downloaded = Path(tmp)/archive
-            with urllib.request.urlopen(f'{base}/{archive}', timeout=60) as response, downloaded.open('wb') as output:
+            with open_official_download(f'{base}/{archive}') as response, downloaded.open('wb') as output:
                 shutil.copyfileobj(response, output)
             with downloaded.open('rb') as archive_file:
                 actual = hashlib.file_digest(archive_file, 'sha256').hexdigest()
