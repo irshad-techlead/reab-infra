@@ -1,25 +1,29 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
-  - ../../base/backend
-  - httproute.yaml
-  - hpa.yaml
-  - pdb.yaml
-  - external-secrets.yaml
-
+- ../../base/backend
+- httproute.yaml
+- hpa.yaml
+- pdb.yaml
+- external-secrets.yaml
 namespace: production
-
 configMapGenerator:
-  - name: backend-migration-runner
-    files:
-      - run-with-lock.cjs
-
+- name: backend-migration-runner
+  files:
+  - run-with-lock.cjs
+- name: dashboard-analytics-ca
+  files:
+  - ca.crt=dashboard-ca.crt
 patches:
-  - path: deployment.yaml
-    target:
-      kind: Deployment
-      name: backend
-  - path: service.yaml
-    target:
-      kind: Service
-      name: backend
+- path: deployment.yaml
+  target:
+    kind: Deployment
+    name: backend
+- path: service.yaml
+  target:
+    kind: Service
+    name: backend
+- path: dashboard-runtime.yaml
+  target:
+    kind: Deployment
+    name: backend

@@ -1,4 +1,4 @@
-# Private processing only. API collection, reports and the public batch route stay off.
+# All-account activation. Merge only after production history, backup and acceptance gates pass.
 apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: Kustomization
 metadata:

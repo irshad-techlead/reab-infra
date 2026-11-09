@@ -149,10 +149,15 @@ subprocess.run(
     check=True,
 )
 production = render("production")
-assert all(
-    "dashboard-runtime" not in str(r) and "dashboard-analytics-ca" not in str(r)
-    for r in production
-), "Dashboard API wiring must be staging-only"
+assert all("staging/dashboard/" not in str(r) and "dashboard-analytics-staging" not in str(r)
+    for r in production), "Production must never use staging analytics credentials or services"
+prod_api = next(d for d in production if d["kind"] == "Deployment" and d["metadata"]["name"] == "backend")
+prod_container = next(c for c in prod_api["spec"]["template"]["spec"]["containers"] if c["name"] == "backend")
+assert all(e.get("secretRef", {}).get("name") != "dashboard-runtime" for e in prod_container.get("envFrom", [])), "Select analytics secret keys explicitly on production"
+prod_values = {e["name"]: e.get("value") for e in prod_container["env"]}
+assert prod_values["ANALYTICS_ENVIRONMENT"] == "production"
+assert prod_values["DASHBOARD_STAGING_ALL_ACCOUNTS_ENABLED"] == "false"
+assert prod_values["BYTE_PROGRESS_PIPELINE_ENABLED"] == "false"
 print(
-    "Staging API has scoped credentials and public CA; all-staging admission and bootstrap IDs are consistent across API/analytics; production wiring is unchanged"
+    "Staging API has scoped credentials and public CA; all-staging admission and bootstrap IDs are consistent across API/analytics; production uses isolated explicit credentials"
 )
