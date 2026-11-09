@@ -2,7 +2,9 @@
 // reach logs. A failed page is replayable; each creator commits atomically.
 const {spawnSync}=require('node:child_process');
 const {readFileSync}=require('node:fs');
-const mysql=require('mysql2/promise');
+// The operator mounts this driver outside the application tree. Resolve the
+// existing application dependency from its image working directory.
+const mysql=require(require.resolve('mysql2/promise',{paths:[process.cwd()]}));
 async function main(){
  if(process.env.ANALYTICS_ENVIRONMENT!=='production'||process.env.DASHBOARD_PRODUCTION_HISTORY_MIGRATION_ENABLED!=='true'||process.env.DB_HOST!=='production.c78qaw6caikt.eu-west-1.rds.amazonaws.com'||process.env.DB_USERNAME!=='dashboard_production_history')throw Error('HISTORY_SCOPE_INVALID');
  const db=await mysql.createConnection({host:process.env.DB_HOST,port:3306,database:'flightcontrol',user:process.env.DB_USERNAME,password:process.env.DB_PASSWORD,connectTimeout:5000,ssl:{ca:readFileSync(process.env.DASHBOARD_HISTORY_SOURCE_CA_FILE,'utf8'),rejectUnauthorized:true,verifyIdentity:true}});
