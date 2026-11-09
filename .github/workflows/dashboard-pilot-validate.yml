@@ -58,6 +58,7 @@ jobs:
           python scripts/dashboard/test_relay_egress.py
           python scripts/dashboard/test_production_preparation.py
           python scripts/dashboard/test_production_runtime.py
+          python scripts/dashboard/test_secret_readiness.py
           python scripts/dashboard/check-pilot.py production --activation --storage-profile production34 --overlay manifests/analytics-pilot/production-bootstrap
           python scripts/dashboard/check-pilot.py production --activation --storage-profile production34 --overlay manifests/analytics-pilot/production-processing
           python scripts/dashboard/check-pilot.py production --activation --storage-profile production34 --overlay manifests/analytics-pilot/production-active
