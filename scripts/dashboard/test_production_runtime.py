@@ -70,6 +70,27 @@ class ProductionRuntime(unittest.TestCase):
     pod=d['spec']['template']['spec'];self.assertEqual(pod['nodeSelector']['analytics-environment'],'production')
     self.assertIn('@sha256:',pod['containers'][0]['image'])
   self.assertEqual(resource(docs,'NetworkPolicy','relay-to-outbox')['spec']['egress'],[])
+ def test_expanded_collection_profile_matches_the_core_api_and_renewal_job(self):
+  docs=render('production-progress')
+  config=resource(docs,'ConfigMap','analytics-runtime')['data']
+  expected={'ANALYTICS_VARIABLE_BUDGET_NANOUSD':'5000000000',
+            'ANALYTICS_CLIENT_BATCHES_DAY':'20000','ANALYTICS_CORE_BATCHES_DAY':'30000',
+            'ANALYTICS_BATCHES_MONTH':'1600000'}
+  for key,value in expected.items():self.assertEqual(config[key],value)
+  core=yaml.safe_load((ROOT/'manifests/apps/production/backend/dashboard-runtime.yaml').read_text())
+  env={entry['name']:entry.get('value') for entry in core['spec']['template']['spec']['containers'][0]['env']}
+  for key,value in expected.items():self.assertEqual(env[key],value)
+  # Cover a full 31-day month at both daily limits without resetting counters.
+  self.assertGreaterEqual(int(config['ANALYTICS_BATCHES_MONTH']),31*(int(config['ANALYTICS_CLIENT_BATCHES_DAY'])+int(config['ANALYTICS_CORE_BATCHES_DAY'])))
+  job=resource(docs,'CronJob','dashboard-budget-renewal')['spec']['jobTemplate']['spec']['template']['spec']['containers'][0]
+  self.assertIn({'configMapRef':{'name':'analytics-runtime'}},job['envFrom'])
+  self.assertLessEqual(147+5+25+int(config['ANALYTICS_VARIABLE_BUDGET_NANOUSD'])/1e9,200)
+  # The observer and runtime must recognize the same exact admission profile.
+  images={resource(docs,'Deployment',role)['spec']['template']['spec']['containers'][0]['image']
+          for role in ['collector','processor','relay','worker']}
+  for name in ['dashboard-budget-renewal','dashboard-report-refresh','dashboard-archive-retention']:
+   images.add(resource(docs,'CronJob',name)['spec']['jobTemplate']['spec']['template']['spec']['containers'][0]['image'])
+  self.assertEqual(len(images),1)
  def test_staging_pause_preserves_storage_and_stops_schedules(self):
   docs=render('staging-paused')
   for d in docs:

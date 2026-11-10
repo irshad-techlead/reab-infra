@@ -51,7 +51,7 @@ patches:
   patch: |
     - op: replace
       path: /spec/template/spec/containers/0/image
-      value: 851725225123.dkr.ecr.eu-west-1.amazonaws.com/reab-backend@sha256:afd27e1873a55df4fb9bc2c72f0f44b562253fb0674cc21cb532122599743374
+      value: 851725225123.dkr.ecr.eu-west-1.amazonaws.com/reab-backend@sha256:b78a486c64cbe8cdf3b63bd8d69b3fa09f35cbddbaadfb622f407ae1903daf18
 - target:
     kind: CronJob
     name: .*
@@ -81,7 +81,7 @@ patches:
   patch: |
     - op: replace
       path: /spec/jobTemplate/spec/template/spec/containers/0/image
-      value: 851725225123.dkr.ecr.eu-west-1.amazonaws.com/reab-backend@sha256:afd27e1873a55df4fb9bc2c72f0f44b562253fb0674cc21cb532122599743374
+      value: 851725225123.dkr.ecr.eu-west-1.amazonaws.com/reab-backend@sha256:b78a486c64cbe8cdf3b63bd8d69b3fa09f35cbddbaadfb622f407ae1903daf18
 - target:
     kind: NetworkPolicy
     name: relay-to-outbox

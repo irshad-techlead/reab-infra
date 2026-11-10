@@ -107,13 +107,13 @@ spec:
         - name: ANALYTICS_BUDGET_PROFILE
           value: pilot200
         - name: ANALYTICS_VARIABLE_BUDGET_NANOUSD
-          value: '2000000000'
+          value: '5000000000'
         - name: ANALYTICS_CLIENT_BATCHES_DAY
-          value: '2000'
+          value: '20000'
         - name: ANALYTICS_CORE_BATCHES_DAY
           value: '30000'
         - name: ANALYTICS_BATCHES_MONTH
-          value: '600000'
+          value: '1600000'
         - name: DASHBOARD_HISTORICAL_VIEW_MULTIPLIER_TIERS
           value: 0:4,10:7,30:10
         - name: VIEW_BONUS_REVEAL_SECONDS
