@@ -34,6 +34,8 @@ spec:
               value: production
             - name: REAB_DEPLOYMENT_ENV
               value: staging
+            - name: BYTE_PROGRESS_PIPELINE_ENABLED
+              value: "true"
             - name: RECOMMENDATION_PROCESS_ROLE
               value: worker
             - name: RECOMMENDATION_POOL_DEDICATED_WORKER
