@@ -6,5 +6,5 @@ resources:
 images:
   - name: content-moderation-batch
     newName: 851725225123.dkr.ecr.eu-west-1.amazonaws.com/reab-moderation
-    newTag: staging-e0e8c1c0cbb8708ea19353e13f180ded2cef2161
-    digest: sha256:f510c3134ab1ed99716cc1628356ca8ebcc5ac14335493082608d398355e75c1
+    newTag: staging-7ea8c0bbca91844a64d32bc6b03ffde79605e652
+    digest: sha256:03a6e3bfcb40291b7d0dc5eeb7bdc8f1aa6b36067214865266c556b024c7be7e
