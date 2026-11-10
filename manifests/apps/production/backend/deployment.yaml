@@ -43,6 +43,10 @@ spec:
             limits:
               cpu: "2"
           env:
+            - name: RECOMMENDATION_POOL_DEDICATED_WORKER
+              value: "true"
+            - name: RECOMMENDATION_PROCESS_ROLE
+              value: api
             # Pilot prepared features after staging acceptance; provider rollout stays unchanged.
             - name: RECOMMENDATION_POOL_CACHE_PREPARE_ENABLED
               value: "true"
