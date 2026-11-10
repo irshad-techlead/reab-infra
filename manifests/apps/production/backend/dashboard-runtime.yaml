@@ -81,7 +81,7 @@ spec:
         - name: DASHBOARD_STAGING_ALL_ACCOUNTS_ENABLED
           value: 'false'
         - name: BYTE_PROGRESS_PIPELINE_ENABLED
-          value: 'false'
+          value: 'true'
         - name: DASHBOARD_PROCESS_ROLE
           value: api
         - name: DASHBOARD_REPORT_WORKER_ENABLED
