@@ -40,6 +40,13 @@ spec:
       containers:
         - name: backend
           env:
+            # Pilot prepared features after staging acceptance; provider rollout stays unchanged.
+            - name: RECOMMENDATION_POOL_CACHE_PREPARE_ENABLED
+              value: "true"
+            - name: RECOMMENDATION_POOL_CACHE_ENABLED
+              value: "true"
+            - name: RECOMMENDATION_POOL_CACHE_TRAFFIC_PERCENT
+              value: "10"
             # Enable after every backend replica supports creator-page snapshots.
             - name: FOLLOWING_CREATOR_DIVERSITY_ENABLED
               value: "true"
