@@ -23,6 +23,13 @@ spec:
       containers:
         - name: backend
           env:
+            # Prepared public candidate features; live request/delivery gates remain authoritative.
+            - name: RECOMMENDATION_POOL_CACHE_PREPARE_ENABLED
+              value: "true"
+            - name: RECOMMENDATION_POOL_CACHE_ENABLED
+              value: "true"
+            - name: RECOMMENDATION_POOL_CACHE_TRAFFIC_PERCENT
+              value: "100"
             # Enable only after all API replicas understand immutable creator-page sessions.
             - name: FOLLOWING_CREATOR_DIVERSITY_ENABLED
               value: "true"
