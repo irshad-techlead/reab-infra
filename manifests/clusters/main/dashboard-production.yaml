@@ -6,6 +6,6 @@ metadata:
   namespace: flux-system
 spec:
   interval: 5m
-  path: ./manifests/analytics-pilot/production-rollout
+  path: ./manifests/analytics-pilot/production-progress
   prune: false
   sourceRef: {kind: GitRepository, name: flux-system}

@@ -62,6 +62,7 @@ jobs:
           python scripts/dashboard/check-pilot.py production --activation --storage-profile production34 --overlay manifests/analytics-pilot/production-bootstrap
           python scripts/dashboard/check-pilot.py production --activation --storage-profile production34 --overlay manifests/analytics-pilot/production-processing
           python scripts/dashboard/check-pilot.py production --activation --storage-profile production34 --overlay manifests/analytics-pilot/production-active
+          python scripts/dashboard/check-pilot.py production --activation --storage-profile production34 --overlay manifests/analytics-pilot/production-progress
           python scripts/dashboard/production_preflight.py
           python scripts/dashboard/test_valkey_restart.py
           python scripts/dashboard/test_initialize_dashboard_reads.py

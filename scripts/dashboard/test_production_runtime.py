@@ -76,7 +76,9 @@ class ProductionRuntime(unittest.TestCase):
   self.assertEqual(role['rules'][0]['resourceNames'],['relay-production-rds'])
   self.assertEqual(script.read_bytes(),(BASE/'staging-relay-egress/reconcile.py').read_bytes())
  def test_selected_all_account_rollout_preserves_scope_and_backup_ownership(self):
-  docs=render('production-rollout')
+  selected=yaml.safe_load((ROOT/'manifests/clusters/main/dashboard-production.yaml').read_text())
+  self.assertEqual(selected['spec']['path'],'./manifests/analytics-pilot/production-progress')
+  docs=render('production-progress')
   route=resource(docs,'HTTPRoute','dashboard-collector')
   self.assertEqual(route['spec']['rules'][0]['matches'],[{'path':{'type':'Exact','value':'/analytics/events/batch'}}])
   for d in docs:
@@ -87,7 +89,9 @@ class ProductionRuntime(unittest.TestCase):
   values={e['name']:e.get('value') for e in container['env']}
   self.assertEqual(values['DASHBOARD_PRODUCTION_ALL_ACCOUNTS_ENABLED'],'true')
   self.assertEqual(values['DASHBOARD_STAGING_ALL_ACCOUNTS_ENABLED'],'false')
-  self.assertEqual(values['BYTE_PROGRESS_PIPELINE_ENABLED'],'false')
+  self.assertEqual(values['BYTE_PROGRESS_PIPELINE_ENABLED'],'true')
+  self.assertEqual({resource(docs,'Deployment',role)['spec']['template']['spec']['containers'][0]['image'].split('@')[-1]
+                    for role in ['collector','processor','relay','worker']},{'sha256:8d149ac5c19ddc21d8ed3e3c5894674f8d1aee9d0935d12a612d4d3312d7d63e'})
   for k in ['DASHBOARD_RETAINED_HISTORY_ENABLED','DASHBOARD_RETAINED_READ_MODELS_ENABLED','DASHBOARD_DIRECT_READS_ENABLED','DASHBOARD_BACKGROUND_SECTIONS_ENABLED']:
    self.assertEqual(values[k],'true')
   self.assertNotIn('dashboard-runtime',str(container.get('envFrom',[])))

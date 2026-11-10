@@ -81,7 +81,7 @@ spec:
         - name: DASHBOARD_STAGING_ALL_ACCOUNTS_ENABLED
           value: 'false'
         - name: BYTE_PROGRESS_PIPELINE_ENABLED
-          value: 'false'
+          value: 'true'
         - name: DASHBOARD_PROCESS_ROLE
           value: api
         - name: DASHBOARD_REPORT_WORKER_ENABLED
@@ -107,13 +107,13 @@ spec:
         - name: ANALYTICS_BUDGET_PROFILE
           value: pilot200
         - name: ANALYTICS_VARIABLE_BUDGET_NANOUSD
-          value: '1000000000'
+          value: '2000000000'
         - name: ANALYTICS_CLIENT_BATCHES_DAY
           value: '2000'
         - name: ANALYTICS_CORE_BATCHES_DAY
-          value: '3000'
+          value: '30000'
         - name: ANALYTICS_BATCHES_MONTH
-          value: '60000'
+          value: '600000'
         - name: DASHBOARD_HISTORICAL_VIEW_MULTIPLIER_TIERS
           value: 0:4,10:7,30:10
         - name: VIEW_BONUS_REVEAL_SECONDS

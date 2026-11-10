@@ -157,7 +157,9 @@ assert all(e.get("secretRef", {}).get("name") != "dashboard-runtime" for e in pr
 prod_values = {e["name"]: e.get("value") for e in prod_container["env"]}
 assert prod_values["ANALYTICS_ENVIRONMENT"] == "production"
 assert prod_values["DASHBOARD_STAGING_ALL_ACCOUNTS_ENABLED"] == "false"
-assert prod_values["BYTE_PROGRESS_PIPELINE_ENABLED"] == "false"
+assert prod_values["BYTE_PROGRESS_PIPELINE_ENABLED"] == "true"
+production_selection = yaml.safe_load((root / "manifests/clusters/main/dashboard-production.yaml").read_text())
+assert production_selection["spec"]["path"] == "./manifests/analytics-pilot/production-progress", "Production progress authority requires its scoped processor/relay overlay"
 print(
     "Staging API has scoped credentials and public CA; all-staging admission and bootstrap IDs are consistent across API/analytics; production uses isolated explicit credentials"
 )
