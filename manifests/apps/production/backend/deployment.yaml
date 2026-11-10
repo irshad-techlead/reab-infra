@@ -46,7 +46,7 @@ spec:
             - name: RECOMMENDATION_POOL_CACHE_ENABLED
               value: "true"
             - name: RECOMMENDATION_POOL_CACHE_TRAFFIC_PERCENT
-              value: "10"
+              value: "0"
             # Enable after every backend replica supports creator-page snapshots.
             - name: FOLLOWING_CREATOR_DIVERSITY_ENABLED
               value: "true"
