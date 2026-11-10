@@ -1,0 +1,66 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: recommendation-cache-worker
+  annotations:
+    reloader.stakater.com/auto: "true"
+spec:
+  replicas: 1
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  selector:
+    matchLabels:
+      app: recommendation-cache-worker
+  template:
+    metadata:
+      labels:
+        app: recommendation-cache-worker
+        log-scope: main
+        dozzle-main: "true"
+    spec:
+      terminationGracePeriodSeconds: 60
+      containers:
+        - name: recommendation-cache-worker
+          image: backend
+          command: [node, dist/bytes/byte_videos/recommendation-pool-worker.main.js]
+          envFrom:
+            - secretRef:
+                name: backend-secrets
+          env:
+            - name: NODE_ENV
+              value: production
+            - name: REAB_DEPLOYMENT_ENV
+              value: staging
+            - name: RECOMMENDATION_PROCESS_ROLE
+              value: worker
+            - name: RECOMMENDATION_POOL_DEDICATED_WORKER
+              value: "true"
+            - name: RECOMMENDATION_POOL_CACHE_PREPARE_ENABLED
+              value: "true"
+          resources:
+            requests:
+              cpu: 250m
+              memory: 512Mi
+            limits:
+              cpu: "2"
+              memory: 1Gi
+          startupProbe:
+            exec:
+              command: [node, -e, "if(Date.now()-require('fs').statSync('/tmp/recommendation-pool-worker-health').mtimeMs>90000)process.exit(1)"]
+            periodSeconds: 5
+            timeoutSeconds: 3
+            failureThreshold: 30
+          readinessProbe:
+            exec:
+              command: [node, -e, "if(Date.now()-require('fs').statSync('/tmp/recommendation-pool-worker-health').mtimeMs>90000)process.exit(1)"]
+            periodSeconds: 10
+            timeoutSeconds: 3
+          livenessProbe:
+            exec:
+              command: [node, -e, "if(Date.now()-require('fs').statSync('/tmp/recommendation-pool-worker-health').mtimeMs>180000)process.exit(1)"]
+            periodSeconds: 10
+            timeoutSeconds: 3
+            failureThreshold: 3
