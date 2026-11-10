@@ -46,6 +46,20 @@ class ProductionRuntime(unittest.TestCase):
   secret=resource(docs,'ExternalSecret','progress-cutover-credentials')
   self.assertEqual({v['secretKey'] for v in secret['spec']['data']},{'DASHBOARD_PROGRESS_OPERATOR_DB_URL','DASHBOARD_PROGRESS_CORE_PASSWORD'})
   self.assertFalse(any(d['kind'] in ['Service','HTTPRoute'] and 'cutover' in d['metadata']['name'] for d in docs))
+ def test_production_database_has_memory_headroom_for_bounded_connections(self):
+  docs=render('production-progress')
+  self.assertEqual(resource(docs,'ResourceQuota','analytics-budget')['spec']['hard']['limits.memory'],'14Gi')
+  db=resource(docs,'StatefulSet','report-db')['spec']['template']['spec']['containers'][0]
+  self.assertEqual(db['resources']['limits']['memory'],'2Gi')
+  self.assertEqual(db['resources']['requests']['memory'],'1Gi')
+  args=db['args']
+  for option in ['--innodb-buffer-pool-size=512M','--max-connections=64',
+                 '--key-buffer-size=16M','--aria-pagecache-buffer-size=32M',
+                 '--thread-cache-size=16','--table-open-cache=512',
+                 '--tmp-table-size=8M','--max-heap-table-size=8M']:
+   self.assertIn(option,args)
+  staging=resource(render('staging-paused'),'StatefulSet','report-db')['spec']['template']['spec']['containers'][0]
+  self.assertEqual(staging['resources']['limits']['memory'],'1Gi')
  def test_cost_profile_and_no_staging_credentials(self):
   docs=render('production-active');states=[d for d in docs if d['kind']=='StatefulSet']
   sizes={d['metadata']['name']:d['spec']['volumeClaimTemplates'][0]['spec']['resources']['requests']['storage'] for d in states}

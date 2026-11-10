@@ -5,6 +5,17 @@ resources:
 - collector-route.yaml
 patches:
 - target:
+    kind: ResourceQuota
+    name: analytics-budget
+  patch: |
+    # Includes one simultaneous run of each maintenance job on the existing node.
+    - op: test
+      path: /spec/hard/limits.memory
+      value: 13Gi
+    - op: replace
+      path: /spec/hard/limits.memory
+      value: 14Gi
+- target:
     kind: StatefulSet
     name: report-db
   patch: |
@@ -17,6 +28,33 @@ patches:
     - op: replace
       path: /spec/template/spec/containers/0/args/6
       value: --max-connections=64
+    # Bound auxiliary and per-connection caches inside the container budget.
+    # Keep the established InnoDB working set and the connection envelope above.
+    - op: add
+      path: /spec/template/spec/containers/0/args/-
+      value: --key-buffer-size=16M
+    - op: add
+      path: /spec/template/spec/containers/0/args/-
+      value: --aria-pagecache-buffer-size=32M
+    - op: add
+      path: /spec/template/spec/containers/0/args/-
+      value: --thread-cache-size=16
+    - op: add
+      path: /spec/template/spec/containers/0/args/-
+      value: --table-open-cache=512
+    - op: add
+      path: /spec/template/spec/containers/0/args/-
+      value: --tmp-table-size=8M
+    - op: add
+      path: /spec/template/spec/containers/0/args/-
+      value: --max-heap-table-size=8M
+    # Existing r6i.large capacity; no new node, disk or public exposure.
+    - op: replace
+      path: /spec/template/spec/containers/0/resources/requests/memory
+      value: 1Gi
+    - op: replace
+      path: /spec/template/spec/containers/0/resources/limits/memory
+      value: 2Gi
 - target:
     kind: CronJob
     name: analytics-backup|analytics-backup-recovery|dashboard-report-refresh|dashboard-archive-retention
