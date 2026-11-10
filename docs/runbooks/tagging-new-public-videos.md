@@ -24,7 +24,7 @@ Order:
    upload-time and max-ID cutoffs immediately before activation; leave legacy
    backfill disabled and owner scope open to all uploaders.
 6. Initial production window: seven days; no more than 1,000 requests, 1,200,000,000
-   media milliseconds, 30,000 reads, 20 polls per video and $1,000 reserved cost
+   media milliseconds, 30,000 reads, 60 polls per video and $1,000 reserved cost
    ($1 per request reservation). These are application limits, not an invoice or
    a provider spending guarantee. All new uploaders are eligible within the live
    window; once a guard stops work, pending cases remain visible for review.
