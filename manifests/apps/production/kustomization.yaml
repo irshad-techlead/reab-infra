@@ -20,8 +20,8 @@ images:
     digest: sha256:be5f816670e9d9a7b1f85e5524609f8098a82aed7f3145079ce98dc26ae5508e
   - name: frontend
     newName: 851725225123.dkr.ecr.eu-west-1.amazonaws.com/reab-frontend
-    newTag: main-f81a35b62e844b8366812b4e9768c606bfabef39
-    digest: sha256:a8e29ed887f7de12ca39c0f377c488501c01f1a245362da61757312905d5d9b1
+    newTag: main-1a7f75657f53efea5a3fd461c3eb501c5300ebb8
+    digest: sha256:c8d4e2aaaa04b5d89a4e435b464b543299497971c7be4a9efe2a02d708fab179
   - name: admin
     newName: 851725225123.dkr.ecr.eu-west-1.amazonaws.com/reab-admin
     newTag: main-70bba7b52664a2306871f0b1578bb94c204c9669
