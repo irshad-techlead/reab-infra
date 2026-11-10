@@ -50,6 +50,8 @@ spec:
           value: 'true'
         - name: CREATOR_DASHBOARD_REPORTS_ENABLED
           value: 'true'
+        - name: CREATOR_SUBSCRIPTION_INTEREST_ENABLED
+          value: 'true'
         - name: DASHBOARD_DIRECT_READS_ENABLED
           value: 'true'
         - name: DASHBOARD_BACKGROUND_SECTIONS_ENABLED
