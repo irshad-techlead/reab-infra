@@ -22,6 +22,9 @@ spec:
             - ./dist/config/db.data-source.js
       containers:
         - name: backend
+          resources:
+            limits:
+              cpu: "2"
           env:
             # Prepared public candidate features; live request/delivery gates remain authoritative.
             - name: RECOMMENDATION_POOL_CACHE_PREPARE_ENABLED
