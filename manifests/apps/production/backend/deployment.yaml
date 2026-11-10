@@ -39,6 +39,9 @@ spec:
             name: backend-migration-runner
       containers:
         - name: backend
+          resources:
+            limits:
+              cpu: "2"
           env:
             # Pilot prepared features after staging acceptance; provider rollout stays unchanged.
             - name: RECOMMENDATION_POOL_CACHE_PREPARE_ENABLED
