@@ -2,9 +2,15 @@ apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
   - ../../base/gorse
+  - ../../base/gorse-serving
   - external-secrets.yaml
 
 namespace: staging
+
+images:
+  - name: zhenghaoz/gorse-server
+    newTag: "0.5.11"
+    digest: sha256:51d7ea823d80a98dcdd11b80bd7629944057bf6666c2c591c0a02eb48761b5a6
 
 secretGenerator:
   - name: gorse-cache-secrets
