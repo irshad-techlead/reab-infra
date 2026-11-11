@@ -43,6 +43,8 @@ spec:
             limits:
               cpu: "2"
           env:
+            - name: GORSE_RECOMMENDATION_API_URL
+              value: http://gorse-serving:8087
             - name: RECOMMENDATION_POOL_DEDICATED_WORKER
               value: "true"
             - name: RECOMMENDATION_PROCESS_ROLE

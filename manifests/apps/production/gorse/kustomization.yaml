@@ -2,6 +2,7 @@ apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
   - ../../base/gorse
+  - ../../base/gorse-serving
   - external-secrets.yaml
 
 namespace: production
@@ -9,8 +10,18 @@ namespace: production
 images:
   - name: zhenghaoz/gorse-in-one
     digest: sha256:f98f5e29f0cecc35770387f2355312529fd219d55476d5147edb739886cd5f20
+  - name: zhenghaoz/gorse-server
+    newTag: "0.5.10"
+    digest: sha256:fb263f1b587a310e641e2f7dbee924a7b47a06eb5d15ce59821ce6df928c0874
 
 patches:
+  - patch: |
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: gorse-serving
+      spec:
+        replicas: 2
   - patch: |
       apiVersion: apps/v1
       kind: Deployment
