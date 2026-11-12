@@ -44,6 +44,8 @@ spec:
               value: "true"
             - name: NEARBY_FEED_SURFACE_ENABLED
               value: "true"
+            - name: FOLLOWING_FEED_SURFACE_ENABLED
+              value: "true"
             - name: METRICS_SCRAPE_TOKEN
               valueFrom:
                 secretKeyRef:
