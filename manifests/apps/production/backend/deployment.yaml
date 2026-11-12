@@ -129,7 +129,7 @@ spec:
             - name: BYTEPLUS_VIDEO_LAB_UPLOAD_REGION
               value: "ap-southeast-1"
             - name: BYTEPLUS_VIDEO_LAB_PLAYBACK_DOMAIN
-              value: "stage-video-v2.reab.com"
+              value: "vod-v2.reab.com"
             - name: BYTEPLUS_VIDEO_LAB_PLAYBACK_CACHE_SECONDS
               value: "60"
             - name: BYTEPLUS_WEB_PLAYER_LICENSE_URL
