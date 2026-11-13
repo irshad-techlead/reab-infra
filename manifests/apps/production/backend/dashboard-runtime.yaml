@@ -56,6 +56,10 @@ spec:
           value: 'true'
         - name: DASHBOARD_BACKGROUND_SECTIONS_ENABLED
           value: 'true'
+        - name: DASHBOARD_STANDARD_SECTION_PRECOMPUTE_ENABLED
+          value: 'true'
+        - name: DASHBOARD_STANDARD_SECTION_PRECOMPUTE_OWNERS
+          value: '32,83267'
         - name: DASHBOARD_MEASUREMENT_PROJECTIONS_ENABLED
           value: 'true'
         - name: DASHBOARD_RETAINED_HISTORY_ENABLED
