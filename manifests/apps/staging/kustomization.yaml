@@ -16,8 +16,8 @@ namespace: staging
 images:
   - name: content-moderation
     newName: 851725225123.dkr.ecr.eu-west-1.amazonaws.com/reab-moderation
-    newTag: staging-44523cc93c5a776d6600c9fb7ef8c844f2b6d987
-    digest: sha256:304dcdda51f477aee41dd33a6c4e17b0c8ff1f56462b0f9702d777ce819844b8
+    newTag: staging-e3db893f2d6d6b041aa901ea5b8754fe8bb7a005
+    digest: sha256:1cd88210604601c9a38ac1f8a4b6ff8e74f14f4d2fd8d08195d8dd2b67183fe5
   - name: backend
     newName: 851725225123.dkr.ecr.eu-west-1.amazonaws.com/reab-backend
     digest: sha256:0203703c75d786b22b722eee15da12dd767df707230e189b226e247026cfaf85
