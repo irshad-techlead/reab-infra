@@ -26,6 +26,10 @@ def success(cron, at=200):
     return series("kube_cronjob_status_last_successful_time", f"{at}+0x12", cronjob=cron)
 
 
+def suspension(cron, values="0+0x12"):
+    return series("kube_cronjob_spec_suspend", values, cronjob=cron)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--promtool", type=Path, required=True)
@@ -44,28 +48,35 @@ def main():
     assert len(relay_rules) == 1
     relay_rule = relay_rules[0]
 
-    def case(name, data, firing):
+    def case(name, data, firing, suspended_at=()):
         observations = []
         for minute in [4, 6, 11]:
             for alert in NAMES:
                 rule = by_name[alert]
                 observations.append({"eval_time": f"{minute}m", "alertname": alert,
                     "exp_alerts": [{"exp_labels": rule["labels"], "exp_annotations": rule["annotations"]}]
-                        if minute >= 5 and alert in firing else []})
+                        if minute >= 5 and minute not in suspended_at and alert in firing else []})
         return {"name": name, "interval": "1m", "input_series": data, "alert_rule_test": observations}
 
     backup, recovery, retention = "analytics-backup", "analytics-backup-recovery", "dashboard-archive-retention"
     refresh = "dashboard-report-refresh"
+    enabled = [suspension(cron) for cron in (backup, recovery, retention, refresh)]
     tests = [
-        case("old backup failure clears after actual newer success", failed(backup, backup+"-old", 100)+[success(backup)], []),
-        case("recovery failure has its own identity and is not a daily backup failure", failed(recovery, recovery+"-new")+[success(recovery)], [NAMES[1]]),
-        case("multiple retries remain one stable alert without job IDs", failed(backup, backup+"-one", 250)+failed(backup, backup+"-two", 300)+[success(backup)], [NAMES[0]]),
-        case("new recovery and retention success clear retained failed Jobs", failed(recovery, recovery+"-old", 100)+failed(retention, retention+"-old", 100)+[success(recovery),success(retention)], []),
-        case("a matching name without CronJob ownership cannot raise backup alerts", [series("kube_job_status_start_time", "300+0x12", job_name=backup+"-unowned"),series("kube_job_status_failed", "1+0x12", job_name=backup+"-unowned")], []),
-        case("a genuine retention failure still pages", failed(retention, retention+"-new")+[success(retention)], [NAMES[2]]),
-        case("first backup failure pages even without a success metric", failed(backup, backup+"-first"), [NAMES[0]]),
-        case("report refresh failure pages until a newer success", failed(refresh, refresh+"-new")+[success(refresh)], [NAMES[3]]),
-        case("recovered report refresh clears retained failures", failed(refresh, refresh+"-old",100)+[success(refresh)], []),
+        case("old backup failure clears after actual newer success", enabled+failed(backup, backup+"-old", 100)+[success(backup)], []),
+        case("recovery failure has its own identity and is not a daily backup failure", enabled+failed(recovery, recovery+"-new")+[success(recovery)], [NAMES[1]]),
+        case("multiple retries remain one stable alert without job IDs", enabled+failed(backup, backup+"-one", 250)+failed(backup, backup+"-two", 300)+[success(backup)], [NAMES[0]]),
+        case("new recovery and retention success clear retained failed Jobs", enabled+failed(recovery, recovery+"-old", 100)+failed(retention, retention+"-old", 100)+[success(recovery),success(retention)], []),
+        case("a matching name without CronJob ownership cannot raise backup alerts", enabled+[series("kube_job_status_start_time", "300+0x12", job_name=backup+"-unowned"),series("kube_job_status_failed", "1+0x12", job_name=backup+"-unowned")], []),
+        case("a genuine retention failure still pages", enabled+failed(retention, retention+"-new")+[success(retention)], [NAMES[2]]),
+        case("first backup failure pages even without a success metric", enabled+failed(backup, backup+"-first"), [NAMES[0]]),
+        case("missing suspension telemetry does not hide a failure", failed(backup, backup+"-first"), [NAMES[0]]),
+        case("report refresh failure pages until a newer success", enabled+failed(refresh, refresh+"-new")+[success(refresh)], [NAMES[3]]),
+        case("recovered report refresh clears retained failures", enabled+failed(refresh, refresh+"-old",100)+[success(refresh)], []),
+        case("suspended jobs do not page for retained failures",
+            [suspension(cron, "1+0x12") for cron in (backup, recovery, retention, refresh)]
+            + [metric for cron in (backup, recovery, retention, refresh) for metric in failed(cron, cron+"-old")], []),
+        case("suspending an enabled job clears its active alert",
+            [suspension(retention, "0+0x6 1+0x5")]+failed(retention, retention+"-new"), [NAMES[2]], suspended_at=[11]),
     ]
     relay = "relay-rds-egress"
     def relay_case(name, data, firing_at=()):

@@ -1082,7 +1082,8 @@ for env in ["staging", "production"]:
             # a new alert identity or bypass Alertmanager's repeat interval.
             failure = f'max by(namespace) (kube_job_status_start_time{{namespace="{ns}"}} and on(namespace,job_name) (kube_job_status_failed{{namespace="{ns}"}} > 0) and on(namespace,job_name) kube_job_owner{{namespace="{ns}",owner_kind="CronJob",owner_name="{name}"}})'
             success = f'max by(namespace) (kube_cronjob_status_last_successful_time{{namespace="{ns}",cronjob="{name}"}})'
-            return f"({failure} > on(namespace) {success}) or ({failure} unless on(namespace) {success})"
+            suspended = f'kube_cronjob_spec_suspend{{namespace="{ns}",cronjob="{name}"}} == 1'
+            return f"(({failure} > on(namespace) {success}) or ({failure} unless on(namespace) {success})) unless on(namespace) ({suspended})"
 
         for rule in rules:
             cron = {
