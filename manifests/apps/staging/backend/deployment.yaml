@@ -87,6 +87,10 @@ spec:
             # additive publication-review migration are deployed and verified.
             - name: VIDEO_PUBLICATION_REVIEW_V2
               value: "true"
+            - name: MODERATION_FRAME_CAPTURE_ENABLED
+              value: "true"
+            - name: BYTE_REJECTION_NOTIFICATIONS_ENABLED
+              value: "true"
             - name: COMMENT_IMAGE_MODERATION_V2_ENABLED
               value: "true"
             - name: COMMENT_IMAGE_POLICY_SERVICE_TIER
