@@ -16,6 +16,10 @@ configMapGenerator:
   files:
   - ca.crt=dashboard-ca.crt
 patches:
+- path: feed-workload-placement.patch.yaml
+  target:
+    kind: Deployment
+    name: backend
 - path: deployment.yaml
   target:
     kind: Deployment
