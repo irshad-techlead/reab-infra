@@ -12,6 +12,10 @@ resources:
 
 namespace: staging
 patches:
+  - path: feed-workload-placement.patch.yaml
+    target:
+      kind: Deployment
+      name: backend
   - path: playback-catalog-preparation.patch.yaml
     target:
       kind: Deployment
