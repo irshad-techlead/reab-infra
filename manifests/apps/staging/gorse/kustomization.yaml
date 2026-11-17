@@ -7,6 +7,12 @@ resources:
 
 namespace: staging
 
+patches:
+  - path: serving-placement.patch.yaml
+    target:
+      kind: Deployment
+      name: gorse-serving
+
 images:
   - name: zhenghaoz/gorse-server
     newTag: "0.5.11"
