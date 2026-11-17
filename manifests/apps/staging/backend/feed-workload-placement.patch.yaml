@@ -7,19 +7,24 @@ spec:
     spec:
       affinity:
         podAntiAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            - labelSelector:
+                matchLabels:
+                  app: gorse
+              # Avoid the congested production training host; retain two API zones.
+              namespaceSelector:
+                matchExpressions:
+                  - key: kubernetes.io/metadata.name
+                    operator: In
+                    values: [production]
+              topologyKey: kubernetes.io/hostname
           preferredDuringSchedulingIgnoredDuringExecution:
             - weight: 100
               podAffinityTerm:
                 labelSelector:
                   matchLabels:
-                    app: gorse
-                # Staging shares nodes with the production training process.
-                namespaceSelector:
-                  matchExpressions:
-                    - key: kubernetes.io/metadata.name
-                      operator: In
-                      values: [staging, production]
-                topologyKey: kubernetes.io/hostname
+                    app: backend
+                topologyKey: topology.kubernetes.io/zone
             - weight: 100
               podAffinityTerm:
                 labelSelector:
