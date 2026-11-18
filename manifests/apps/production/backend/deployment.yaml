@@ -4,7 +4,8 @@ metadata:
   name: backend
   namespace: production
 spec:
-  replicas: 2
+  # The HorizontalPodAutoscaler owns replicas. Drop the base value.
+  replicas: null
   template:
     spec:
       # Run schema migrations through the existing application network before
