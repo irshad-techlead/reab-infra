@@ -8,6 +8,7 @@ spec:
   replicas: null
   template:
     spec:
+      terminationGracePeriodSeconds: 90
       # Run schema migrations through the existing application network before
       # a replacement pod is allowed to become ready.
       # The rolling strategy in the base deployment uses maxUnavailable: 0, so
@@ -40,6 +41,11 @@ spec:
             name: backend-migration-runner
       containers:
         - name: backend
+          lifecycle:
+            preStop:
+              # Allow the gateway to observe endpoint removal before SIGTERM.
+              sleep:
+                seconds: 10
           resources:
             limits:
               cpu: "2"
