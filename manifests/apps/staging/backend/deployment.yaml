@@ -34,6 +34,13 @@ spec:
             limits:
               cpu: "2"
           env:
+            # Internal VPN checkout and native tunnel testing only.
+            - name: VPN_NATIVE_READY
+              value: "true"
+            - name: VPN_EXTERNAL_IOS_CHECKOUT_ENABLED
+              value: "true"
+            - name: VPN_TEST_ENTITLEMENTS_ENABLED
+              value: "true"
             - name: GORSE_RECOMMENDATION_API_URL
               value: http://gorse-serving:8087
             - name: RECOMMENDATION_POOL_DEDICATED_WORKER
