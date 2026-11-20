@@ -6,6 +6,7 @@ metadata:
     app: topup
   annotations:
     reloader.stakater.com/auto: "true"
+    kustomize.toolkit.fluxcd.io/reconcile: enabled
 spec:
   replicas: 1
   selector:
