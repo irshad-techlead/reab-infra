@@ -11,7 +11,7 @@ spec:
   interval: 10m
   ref:
     branch: deploy/staging-feed-source-revision
-    commit: 32f38dca2c37abe19a9a6ef4f390216cb43e8760
+    commit: b7b5702758dd8f6ba5705b5532829bab50da69ce
   secretRef:
     name: reab-staging-moderation
   timeout: 75s
