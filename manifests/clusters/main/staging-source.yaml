@@ -1,0 +1,18 @@
+# Existing pinned staging source; authentication recovery must preserve it.
+---
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: GitRepository
+metadata:
+  name: reab-staging-moderation
+  namespace: flux-system
+  labels:
+    app.kubernetes.io/part-of: reab-staging
+spec:
+  interval: 10m
+  ref:
+    branch: deploy/staging-feed-source-revision
+    commit: 1d0416ee455c607b6823628cb3e4a55356ca2ee6
+  secretRef:
+    name: reab-staging-moderation
+  timeout: 75s
+  url: https://github.com/Ulearna-Tech/reab-infra.git

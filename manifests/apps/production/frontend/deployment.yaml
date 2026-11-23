@@ -4,7 +4,8 @@ metadata:
   name: frontend
   namespace: production
 spec:
-  replicas: 1
+  # Keep the existing HPA's live scale during reconciliation.
+  replicas: null
   template:
     spec:
       containers:
