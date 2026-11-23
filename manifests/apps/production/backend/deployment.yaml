@@ -52,6 +52,48 @@ spec:
           env:
             - name: BYTEPLUS_NEW_PUBLIC_REQUEST_CAP_DISABLED
               value: "true"
+            # Approved production launch covering at most 25 videos.
+            - name: BYTEPLUS_ANALYSIS_TRIAL_JSON
+              value: |-
+                {
+                  "id": "production-catalog-20261123-25-v1",
+                  "approval_reference": "user-approved/20261123-production-catalog-25",
+                  "byte_ids": [],
+                  "profile_hash": "1511197c3fc524d3db8ccc40f22df74d3feb1395bc9e682b53ef9d001a98ec2a",
+                  "max_requests": 25,
+                  "max_media_millis": 30025000,
+                  "max_cost_microusd": 500000,
+                  "request_cost_microusd": 20000,
+                  "expires_at": 1795488232902,
+                  "upload_scope": {
+                    "catalog": true,
+                    "space_name": "reab-vod-space",
+                    "owner_ids": [],
+                    "min_byte_id": 1,
+                    "max_byte_id": 48117,
+                    "legacy_max_byte_id": 42772,
+                    "max_duration_seconds": 1200,
+                    "not_before": 1795445031902,
+                    "carry_unsubmitted_from_trial": "production-new-public-20261110133711"
+                  }
+                }
+            - name: BYTEPLUS_ANALYSIS_EXECUTION_POLICY_JSON
+              value: |-
+                {
+                  "trial_id": "production-catalog-20261123-25-v1",
+                  "model_version": "Dola-Seed-2.0-mini-260428",
+                  "asset_sources": [],
+                  "max_provider_reads": 1550,
+                  "max_polls_per_video": 60,
+                  "max_snapshots_per_video": 100,
+                  "max_tokens_per_video": 100000,
+                  "read_expires_at": 1795491832902,
+                  "vlm_input_per_million_microusd": 3000000,
+                  "vlm_output_per_million_microusd": 800000,
+                  "asr_per_hour_microusd": 150000,
+                  "asr_billing_unit_millis": 60000,
+                  "snapshot_per_thousand_microusd": 14000
+                }
             - name: GORSE_RECOMMENDATION_API_URL
               value: http://gorse-serving:8087
             - name: RECOMMENDATION_POOL_DEDICATED_WORKER
