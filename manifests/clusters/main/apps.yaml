@@ -11,10 +11,10 @@ spec:
   - name: core
   force: false
   images:
-  - digest: sha256:08dba8a561bfb2447b379b4677bb0d35bff183a18d06f5b10b35aa61f3d3dfeb
+  - digest: sha256:d8c5f23d289b877c948abe9dda457753e56f285bd7b48bface94cd551e5019d8
     name: admin
     newName: 851725225123.dkr.ecr.eu-west-1.amazonaws.com/reab-admin
-    newTag: staging-77c72011c77c0869a63707aa5c6ea05302aa7106
+    newTag: staging-448536cf1e768c3033ed4828e9a4253374f4c237
   interval: 10m0s
   patches:
   - patch: '[{"op": "test", "path": "/spec/template/spec/containers/0/name", "value":
