@@ -41,10 +41,10 @@ spec:
   - name: core
   force: false
   images:
-  - digest: sha256:0311fbcfc36301e9a97cc8c8041bb07fd2dbed8066800a967a2015b44e64d4c4
+  - digest: sha256:226542c659a5ffe89a2300af1907bbebeed3a8d9636ef600ee58726815a38bf2
     name: backend
     newName: 851725225123.dkr.ecr.eu-west-1.amazonaws.com/reab-backend
-    newTag: main-abafd91c9c0761f62d5759033af008823fb72560
+    newTag: main-98ce51f87803240f50dddea270d4d18f4a00321a
   - digest: sha256:c0a9da3ef0129f5cca00d34d13753307f641e5ce4de75bd43b42eb1c9614387a
     name: admin
     newName: 851725225123.dkr.ecr.eu-west-1.amazonaws.com/reab-admin
@@ -62,8 +62,9 @@ spec:
       version: v1
       kind: Deployment
       name: "^recommendation-cache-worker$"
-  - patch: '{"apiVersion": "apps/v1", "kind": "Deployment", "metadata": {"name": "backend",
-      "annotations": {"kustomize.toolkit.fluxcd.io/reconcile": "disabled"}}}'
+  # Preserve the live dashboard pilot setting when releasing the backend pause.
+  - patch: |
+      {"apiVersion":"apps/v1","kind":"Deployment","metadata":{"name":"backend"},"spec":{"template":{"spec":{"containers":[{"name":"backend","env":[{"name":"DASHBOARD_STANDARD_SECTION_PRECOMPUTE_OWNERS","value":"32,83267"}]}]}}}}
     target:
       group: apps
       version: v1
