@@ -41,10 +41,6 @@ spec:
   - name: core
   force: false
   images:
-  - digest: sha256:226542c659a5ffe89a2300af1907bbebeed3a8d9636ef600ee58726815a38bf2
-    name: backend
-    newName: 851725225123.dkr.ecr.eu-west-1.amazonaws.com/reab-backend
-    newTag: main-98ce51f87803240f50dddea270d4d18f4a00321a
   - digest: sha256:c0a9da3ef0129f5cca00d34d13753307f641e5ce4de75bd43b42eb1c9614387a
     name: admin
     newName: 851725225123.dkr.ecr.eu-west-1.amazonaws.com/reab-admin
