@@ -41,10 +41,10 @@ spec:
   - name: core
   force: false
   images:
-  - digest: sha256:a8b60d664511a8f8a48708fa76239836ac72f4909e34b3b3364220fd2f593977
+  - digest: sha256:7ea43f40b9d23748ae1aa5cf47d4e37ce6127f5911aace5c8d3e415b073bcd94
     name: admin
     newName: 851725225123.dkr.ecr.eu-west-1.amazonaws.com/reab-admin
-    newTag: main-a00f7f6c12736e84a3e63bcd512f0b3abc14bf3a
+    newTag: main-f6109df9129c3a07f450abf6aadfcb538053f0d2
   interval: 10m0s
   path: "./manifests/apps/production"
   prune: true
