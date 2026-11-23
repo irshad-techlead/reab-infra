@@ -32,5 +32,5 @@ images:
     digest: sha256:8c1dc69b0f15f52352ee2eb4f31d4e7b5328efe926120338ead05a176186b157
   - name: topup
     newName: 851725225123.dkr.ecr.eu-west-1.amazonaws.com/reab-topup
-    newTag: fix-active-service-confirmed-fallback-production-20261121-0a7d6a3a5d33fc435e6a95e7d315ac5cb9d59b87
-    digest: sha256:814944e7574f0bdede3d251a21dd15c6c0341810beeafd7d16aa85841fe66875
+    newTag: main-6a5613e7f6583deec398302273aded4e588d001c
+    digest: sha256:fa3b79d3ecf9d2f3625f9a9b52d77ee9398e9bb4b737b9ee6cf113e4ce74f3ea
