@@ -3,6 +3,8 @@ kind: Deployment
 metadata:
   name: frontend
   namespace: staging
+  annotations:
+    kustomize.toolkit.fluxcd.io/reconcile: enabled
 spec:
   template:
     spec:

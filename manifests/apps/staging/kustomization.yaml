@@ -24,8 +24,8 @@ images:
     newTag: fix-mobile-image-template-coverage-e5b1cd73546830b3cb722ad021bbeb879bc65f49
   - name: frontend
     newName: 851725225123.dkr.ecr.eu-west-1.amazonaws.com/reab-frontend
-    newTag: staging-23e50d27537836325cd8ff09dae1774672e01e82-r45331532136-1
-    digest: sha256:a3b6730e451d68bfdd6f63e3c37be80c8da392ded8eeac02e818921531cce41f
+    newTag: staging-fbfb08acb36c1ac1aa8e86501fcb6423e6e948bd-r45342653253-1
+    digest: sha256:36f80135f3e671f94b5aea74b931529f1790dd476eb8ca56d47583f850e164d8
   - name: recommendation-ai
     newName: 851725225123.dkr.ecr.eu-west-1.amazonaws.com/reab-recommendation
     newTag: dev-861257f958e7bce7cf404a51820f566ba7e2e75e
