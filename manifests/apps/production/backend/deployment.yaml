@@ -52,12 +52,12 @@ spec:
           env:
             - name: BYTEPLUS_NEW_PUBLIC_REQUEST_CAP_DISABLED
               value: "true"
-            # Ten-request production resume after the review pause fix.
+            # Next ten-request monitored production generation batch.
             - name: BYTEPLUS_ANALYSIS_TRIAL_JSON
               value: |-
                 {
-                  "id": "production-catalog-20261124-review-resume-v1",
-                  "approval_reference": "user-approved/20261124-generation-review-small-resume",
+                  "id": "production-catalog-20261124-review-wave2-v1",
+                  "approval_reference": "user-approved/20261124-next-monitored-generation-batch",
                   "byte_ids": [],
                   "profile_hash": "1511197c3fc524d3db8ccc40f22df74d3feb1395bc9e682b53ef9d001a98ec2a",
                   "max_requests": 10,
@@ -73,14 +73,13 @@ spec:
                     "max_byte_id": 48130,
                     "legacy_max_byte_id": 42772,
                     "max_duration_seconds": 1200,
-                    "not_before": 1795452010000,
-                    "carry_unsubmitted_from_trial": "production-catalog-20261123-backlog-wave1-v1"
+                    "not_before": 1795452010000
                   }
                 }
             - name: BYTEPLUS_ANALYSIS_EXECUTION_POLICY_JSON
               value: |-
                 {
-                  "trial_id": "production-catalog-20261124-review-resume-v1",
+                  "trial_id": "production-catalog-20261124-review-wave2-v1",
                   "model_version": "Dola-Seed-2.0-mini-260428",
                   "asset_sources": [],
                   "max_provider_reads": 300,
