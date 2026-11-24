@@ -1,0 +1,110 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: content-moderation-byteplus-canary
+  annotations:
+    reloader.stakater.com/auto: "true"
+spec:
+  # The five-video canary is activated only after its exact allowlist is installed.
+  replicas: 0
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: content-moderation-byteplus-canary
+  template:
+    metadata:
+      labels:
+        app: content-moderation-byteplus-canary
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - name: content-moderation-byteplus-canary
+          image: 851725225123.dkr.ecr.eu-west-1.amazonaws.com/reab-moderation:staging-3101a19a31e6dd122180c9cbed92bafb7d361a2c@sha256:638457296f4035974dfd26f442eaa1d017a791cb6f27c6fae876e0bc191337e4
+          ports:
+            - name: http
+              containerPort: 8000
+          env:
+            - { name: REAB_DEPLOYMENT_ENV, value: production }
+            - { name: BYTEPLUS_PUBLICATION_CANARY_WORKER, value: "true" }
+            - { name: BYTEPLUS_PUBLICATION_REVIEW_ENABLED, value: "true" }
+            - name: BYTEPLUS_PUBLICATION_ENDPOINT_ID
+              valueFrom:
+                secretKeyRef: { name: byteplus-moderation-canary, key: MODELARK_ENDPOINT_ID }
+            - name: MODELARK_API_KEY
+              valueFrom:
+                secretKeyRef: { name: byteplus-moderation-canary, key: MODELARK_API_KEY }
+            - name: BYTEPLUS_VIDEO_MODERATION_CANARY_JSON
+              valueFrom:
+                configMapKeyRef: { name: byteplus-video-moderation-canary, key: plan, optional: true }
+            # Use production database and credentials from the existing backend secret.
+            - name: DB_HOST
+              valueFrom:
+                secretKeyRef: { name: backend-secrets, key: DB_HOST }
+            - name: DB_PORT
+              valueFrom:
+                secretKeyRef: { name: backend-secrets, key: DB_PORT }
+            - name: DB_NAME
+              valueFrom:
+                secretKeyRef: { name: backend-secrets, key: DB_DATABASE }
+            - name: DB_USER
+              valueFrom:
+                secretKeyRef: { name: backend-secrets, key: DB_USERNAME }
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef: { name: backend-secrets, key: DB_PASSWORD }
+            - name: openai_api
+              valueFrom:
+                secretKeyRef: { name: backend-secrets, key: OPENAI_API_KEY }
+            - name: OPENAI_API_KEY
+              valueFrom:
+                secretKeyRef: { name: backend-secrets, key: OPENAI_API_KEY }
+            - name: MODERATION_INTERNAL_TOKEN
+              valueFrom:
+                secretKeyRef: { name: backend-secrets, key: MODERATION_INTERNAL_TOKEN }
+            - { name: backend_url, value: "http://backend.production.svc.cluster.local" }
+            - { name: MODERATION_LEGACY_AUTH_REQUIRED, value: "true" }
+            - { name: VIDEO_REVIEW_LOCK_ENABLED, value: "true" }
+            - { name: PUBLICATION_REVIEW_WORKERS, value: "1" }
+            - name: PUBLICATION_REVIEW_MEDIA_HOSTS
+              # Image posts and legacy video covers use separate REAB CDN hosts.
+              value: "media-bytes.reab.com,image.reab.com,image-b.reab.com,image-bytes.reab.com,vod.reab.com,api.reab.com"
+            - { name: deployment, value: prod }
+            - { name: PORT, value: "8000" }
+            - { name: workers, value: "1" }
+            - { name: threads, value: "1" }
+            - { name: timeout, value: "700" }
+            - { name: DB_CONNECTION_TIMEOUT, value: "5" }
+            - { name: DB_POOL_SIZE, value: "4" }
+            # Full transcription of multi-minute uploads exceeded two minutes.
+            # Bound analysis below the twelve-minute backend review budget.
+            - { name: GATHER_TIMEOUT_SECONDS, value: "480" }
+            - { name: VIDEO_DOWNLOAD_TIMEOUT_SECONDS, value: "45" }
+            - { name: VIDEO_DOWNLOAD_CONNECT_TIMEOUT_SECONDS, value: "5" }
+            - { name: FFMPEG_PROCESS_TIMEOUT_SECONDS, value: "45" }
+            - { name: OMP_NUM_THREADS, value: "2" }
+            - { name: MKL_NUM_THREADS, value: "2" }
+            # Use the production worker configuration for OpenAI fallback.
+            - { name: asr_model_name, value: tiny }
+            - { name: text_model_name, value: gpt-4o-mini }
+            - { name: multimodalname, value: gpt-4o }
+            - { name: flag_threshold, value: "0.4" }
+            - { name: reject_threshold, value: "0.5" }
+            - { name: PENDING_VIDEOS_SCHEDULER_ENABLED, value: "false" }
+          startupProbe:
+            httpGet: { path: /health/ready, port: http }
+            periodSeconds: 10
+            timeoutSeconds: 8
+            failureThreshold: 60
+          readinessProbe:
+            httpGet: { path: /health/ready, port: http }
+            periodSeconds: 15
+            timeoutSeconds: 8
+            failureThreshold: 3
+          livenessProbe:
+            tcpSocket: { port: http }
+            periodSeconds: 30
+            failureThreshold: 5
+          resources:
+            requests: { cpu: 500m, memory: 2Gi }
+            limits: { cpu: "2", memory: 4Gi }
