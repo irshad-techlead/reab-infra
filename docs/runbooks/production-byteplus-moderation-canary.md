@@ -1,4 +1,4 @@
-# Five-video BytePlus production canary
+# BytePlus production moderation canary
 
 The dedicated worker starts with zero replicas. The production Backend takes the canary route only for a private video whose post ID, owner ID, and review revision match the shared allowlist. The isolated worker checks those fields again before accepting the review. The current moderation worker continues to receive other production traffic.
 
@@ -6,8 +6,8 @@ The dedicated worker starts with zero replicas. The production Backend takes the
 
 - Confirm the scoped Backend release is running on every replica, the current moderation worker is healthy, and the dedicated worker image matches the approved build.
 - Verify the dedicated endpoint has 5 RPM, 60,000 TPM, and enough remaining tokens under its 150,000-token cap. The endpoint is `ep-20261124115435-fwks9`. The AWS secret is `production/reab-byteplus-moderation-canary`. If its temporary endpoint-scoped key is due to expire before the canary ends, rotate only that key and verify External Secrets has refreshed it. The dedicated worker receives only the ModelArk endpoint and inference key from this secret.
-- Use five new private synthetic drafts owned by the QA operator. Confirm their actual post IDs, owner IDs, intended review revisions, media checksums, and privacy before dispatch. For a text and visual control set, use two benign posts, attributed news, a direct threat, and a gambling promotion. Use the active policy revision to record the expected outcome for each case. Use silent fixtures unless there is a separate approved production speech credential. These fixtures do not measure speech recognition.
-- Set the `plan` key on the `byteplus-video-moderation-canary` ConfigMap in `production`. Its JSON must contain epoch-millisecond `not_before` and `expires_at` and exactly five `posts` with `byte_id`, `owner_id`, and `revision` for each. The window cannot exceed one hour.
+- Use two or five new private synthetic drafts owned by the QA operator, as specified for the test. Confirm their actual post IDs, owner IDs, intended review revisions, media checksums, and privacy before dispatch. For the two-video follow-up use the attributed news and benign controls. The earlier five-video set includes two benign posts, attributed news, a direct threat, and a gambling promotion. Use the active policy revision to record the expected outcome for each case. Use silent fixtures unless there is a separate approved production speech credential. These fixtures do not measure speech recognition.
+- Set the `plan` key on the `byteplus-video-moderation-canary` ConfigMap in `production`. Its JSON must contain epoch-millisecond `not_before` and `expires_at` and exactly two or five `posts` with `byte_id`, `owner_id`, and `revision` for each. The window cannot exceed one hour.
 
 ## Run and collect results
 
