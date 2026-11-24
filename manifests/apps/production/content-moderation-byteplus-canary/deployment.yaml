@@ -5,7 +5,7 @@ metadata:
   annotations:
     reloader.stakater.com/auto: "true"
 spec:
-  # The five-video canary is activated only after its exact allowlist is installed.
+  # Activate the worker only for a scheduled allowlist.
   replicas: 0
   strategy:
     type: Recreate
@@ -34,6 +34,9 @@ spec:
             - name: MODELARK_API_KEY
               valueFrom:
                 secretKeyRef: { name: byteplus-moderation-canary, key: MODELARK_API_KEY }
+            - name: SEED_SPEECH_API_KEY
+              valueFrom:
+                secretKeyRef: { name: byteplus-moderation-speech, key: SEED_SPEECH_API_KEY, optional: true }
             - name: BYTEPLUS_VIDEO_MODERATION_CANARY_JSON
               valueFrom:
                 configMapKeyRef: { name: byteplus-video-moderation-canary, key: plan, optional: true }

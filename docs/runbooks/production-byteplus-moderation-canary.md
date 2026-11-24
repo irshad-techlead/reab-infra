@@ -1,6 +1,6 @@
 # BytePlus production moderation canary
 
-The dedicated worker starts with zero replicas. The production Backend takes the canary route only for a private video whose post ID, owner ID, and review revision match the shared allowlist. The isolated worker checks those fields again before accepting the review. The current moderation worker continues to receive other production traffic.
+The dedicated worker starts with zero replicas. The production Backend takes the canary route only when the video's post ID, owner ID, and review revision match the shared allowlist. The isolated worker checks those fields again before accepting the review. The current moderation worker continues to receive other production traffic.
 
 ## Prepare the run
 
@@ -8,6 +8,12 @@ The dedicated worker starts with zero replicas. The production Backend takes the
 - Verify the dedicated endpoint has 5 RPM, 60,000 TPM, and enough remaining tokens under its 150,000-token cap. The endpoint is `ep-20261124115435-fwks9`. The AWS secret is `production/reab-byteplus-moderation-canary`. If its temporary endpoint-scoped key is due to expire before the canary ends, rotate only that key and verify External Secrets has refreshed it. The dedicated worker receives only the ModelArk endpoint and inference key from this secret.
 - Use two or five new private synthetic drafts owned by the QA operator, as specified for the test. Confirm their actual post IDs, owner IDs, intended review revisions, media checksums, and privacy before dispatch. For the two-video follow-up use the attributed news and benign controls. The earlier five-video set includes two benign posts, attributed news, a direct threat, and a gambling promotion. Use the active policy revision to record the expected outcome for each case. Use silent fixtures unless there is a separate approved production speech credential. These fixtures do not measure speech recognition.
 - Set the `plan` key on the `byteplus-video-moderation-canary` ConfigMap in `production`. Its JSON must contain epoch-millisecond `not_before` and `expires_at` and exactly two or five `posts` with `byte_id`, `owner_id`, and `revision` for each. The window cannot exceed one hour.
+
+## Public upload pilot
+
+- Verify Seed Speech Streaming 2.0 is active. Store its dedicated production key in AWS Secrets Manager in `eu-west-1` under `production/reab-byteplus-moderation-speech` in the JSON field `SEED_SPEECH_API_KEY`. Verify a spoken synthetic fixture produces a transcript and a saved audio-stage result before routing public uploads.
+- Add `"mode":"public"` to the plan for exactly two public videos. Select pending, encoded posts at most 60 seconds long with normal review attempts remaining. Check that neither post has an active review. Let the normal publication claim and recovery path process the selected revisions.
+- Record the saved receipt and all required stages for each post, including audio when present. Calculate results for the two posts before expanding. OpenAI is the fallback for an incomplete BytePlus review. If both fail, the post remains unpublished without a completed decision. Keep the pilot capped until both posts have verified outcomes.
 
 ## Run and collect results
 
