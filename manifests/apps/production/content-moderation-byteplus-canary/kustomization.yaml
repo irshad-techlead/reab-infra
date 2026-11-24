@@ -4,4 +4,5 @@ resources:
   - deployment.yaml
   - service.yaml
   - external-secret.yaml
+  - speech-external-secret.yaml
   - networkpolicy.yaml
