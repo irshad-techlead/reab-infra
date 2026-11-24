@@ -50,6 +50,10 @@ spec:
             limits:
               cpu: "2"
           env:
+            - name: WALLET_MAIL_FROM
+              value: "wallet@reab.com"
+            - name: WALLET_MAIL_FROM_NAME
+              value: "Reab Wallet"
             - name: BYTEPLUS_NEW_PUBLIC_REQUEST_CAP_DISABLED
               value: "true"
             # Twenty-request monitored production generation batch.
