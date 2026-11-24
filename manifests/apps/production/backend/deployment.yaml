@@ -56,17 +56,17 @@ spec:
               value: "Reab Wallet"
             - name: BYTEPLUS_NEW_PUBLIC_REQUEST_CAP_DISABLED
               value: "true"
-            # Twenty-request monitored production generation batch.
+            # Production catalog generation under the remaining original budget.
             - name: BYTEPLUS_ANALYSIS_TRIAL_JSON
               value: |-
                 {
-                  "id": "production-catalog-20261124-review-wave4-v1",
-                  "approval_reference": "user-approved/20261124-next-twenty-generation-batch",
+                  "id": "production-catalog-20261124-remaining-budget-v1",
+                  "approval_reference": "user-approved/20261124-resume-eligible-generation-under-existing-limit",
                   "byte_ids": [],
                   "profile_hash": "1511197c3fc524d3db8ccc40f22df74d3feb1395bc9e682b53ef9d001a98ec2a",
-                  "max_requests": 20,
-                  "max_media_millis": 24020000,
-                  "max_cost_microusd": 400000,
+                  "max_requests": 931,
+                  "max_media_millis": 1118131000,
+                  "max_cost_microusd": 18620000,
                   "request_cost_microusd": 20000,
                   "expires_at": 1795711210000,
                   "upload_scope": {
@@ -83,10 +83,10 @@ spec:
             - name: BYTEPLUS_ANALYSIS_EXECUTION_POLICY_JSON
               value: |-
                 {
-                  "trial_id": "production-catalog-20261124-review-wave4-v1",
+                  "trial_id": "production-catalog-20261124-remaining-budget-v1",
                   "model_version": "Dola-Seed-2.0-mini-260428",
                   "asset_sources": [],
-                  "max_provider_reads": 300,
+                  "max_provider_reads": 29724,
                   "max_polls_per_video": 60,
                   "max_snapshots_per_video": 100,
                   "max_tokens_per_video": 100000,
