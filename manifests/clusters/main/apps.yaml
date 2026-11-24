@@ -9,7 +9,7 @@ metadata:
 spec:
   dependsOn:
   - name: core
-  force: false
+  force: true
   interval: 10m0s
   patches:
   - patch: '[{"op": "test", "path": "/spec/template/spec/containers/0/name", "value":
@@ -35,7 +35,7 @@ metadata:
 spec:
   dependsOn:
   - name: core
-  force: false
+  force: true
   images:
   - digest: sha256:e577c38e4df04c29b9dc39e4aacae7337b7285219b29a9e3493987cdab1da3ad
     name: admin
