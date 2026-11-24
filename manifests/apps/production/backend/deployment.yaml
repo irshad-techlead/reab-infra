@@ -162,6 +162,9 @@ spec:
             - { name: MODERATION_FRAME_CAPTURE_ENABLED, value: "true" }
             # Push/email deliver now; the mobile developer owns in-app display.
             - { name: BYTE_REJECTION_NOTIFICATIONS_ENABLED, value: "true" }
+            - name: BYTEPLUS_VIDEO_MODERATION_CANARY_JSON
+              valueFrom:
+                configMapKeyRef: { name: byteplus-video-moderation-canary, key: plan, optional: true }
             - { name: BATCH_VIDEO_MODERATION_BASE_URL, value: "http://content-moderation-batch.production.svc.cluster.local:8000/api/" }
             # Complete longer video downloads and full speech/frame analysis.
             # Backend claims remain valid for thirteen minutes.

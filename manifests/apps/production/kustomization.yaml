@@ -3,6 +3,7 @@ kind: Kustomization
 resources:
   - backend
   - content-moderation-batch
+  - content-moderation-byteplus-canary
   - frontend
   - topup
   - admin
