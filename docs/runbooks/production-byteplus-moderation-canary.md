@@ -1,11 +1,11 @@
 # BytePlus production moderation canary
 
-The dedicated worker starts with zero replicas. The production Backend takes the canary route only when the video's post ID, owner ID, and review revision match the shared allowlist. The isolated worker checks those fields again before accepting the review. The current moderation worker continues to receive other production traffic.
+The dedicated worker starts with zero replicas. A canary review is bound to the video's post ID, owner ID, and review revision. The isolated worker verifies this scope before accepting the review. The regular moderation worker continues to receive other production traffic.
 
 ## Prepare the run
 
 - Confirm the scoped Backend release is running on every replica, the current moderation worker is healthy, and the dedicated worker image matches the approved build.
-- Verify the dedicated endpoint has 5 RPM, 60,000 TPM, and enough remaining tokens under its 150,000-token cap. The endpoint is `ep-20261124115435-fwks9`. The AWS secret is `production/reab-byteplus-moderation-canary`. If its temporary endpoint-scoped key is due to expire before the canary ends, rotate only that key and verify External Secrets has refreshed it. The dedicated worker receives only the ModelArk endpoint and inference key from this secret.
+- Verify the dedicated endpoint has 5 RPM, 60,000 TPM, a finite usage cap, and enough remaining tokens for the cohort. The endpoint is `ep-20261124115435-fwks9`. The AWS secret is `production/reab-byteplus-moderation-canary`. If its temporary endpoint-scoped key is due to expire before the canary ends, rotate only that key and verify External Secrets has refreshed it. The dedicated worker receives only the ModelArk endpoint and inference key from this secret.
 - Use two or five new private synthetic drafts owned by the QA operator, as specified for the test. Confirm their actual post IDs, owner IDs, intended review revisions, media checksums, and privacy before dispatch. For the two-video follow-up use the attributed news and benign controls. The earlier five-video set includes two benign posts, attributed news, a direct threat, and a gambling promotion. Use the active policy revision to record the expected outcome for each case. Use silent fixtures unless there is a separate approved production speech credential. These fixtures do not measure speech recognition.
 - Set the `plan` key on the `byteplus-video-moderation-canary` ConfigMap in `production`. Its JSON must contain epoch-millisecond `not_before` and `expires_at` and exactly two or five `posts` with `byte_id`, `owner_id`, and `revision` for each. The window cannot exceed one hour.
 
@@ -14,6 +14,12 @@ The dedicated worker starts with zero replicas. The production Backend takes the
 - Verify Seed Speech Streaming 2.0 is active. Store its dedicated production key in AWS Secrets Manager in `eu-west-1` under `production/reab-byteplus-moderation-speech` in the JSON field `SEED_SPEECH_API_KEY`. Verify a spoken synthetic fixture produces a transcript and a saved audio-stage result before routing public uploads.
 - Add `"mode":"public"` to the plan for exactly two public videos. Select pending, encoded posts at most 60 seconds long with normal review attempts remaining. Check that neither post has an active review. Let the normal publication claim and recovery path process the selected revisions.
 - Record the saved receipt and all required stages for each post, including audio when present. Calculate results for the two posts before expanding. OpenAI is the fallback for an incomplete BytePlus review. If both fail, the post remains unpublished without a completed decision. Keep the pilot capped until both posts have verified outcomes.
+
+## One-time selector for new public uploads
+
+- Verify the compatible Backend release, the `byteplus_publication_pilot_slots` migration, and the signed-grant worker image. Use a fresh 32-character lowercase hexadecimal `pilot_id` generated with `openssl rand -hex 16`. Save a plan containing only `mode` set to `public_next_two`, `pilot_id`, `not_before`, and `expires_at`. The times are epoch milliseconds, with at most one hour between them. Allow time for the runner and all Backend replicas to load the plan before `not_before`.
+- Only newly uploaded, encoded public videos up to 22 seconds long can claim seats. The database reserves at most two posts for that pilot ID. Retries for the same revision use its original seat, and a later revision of that post goes through the regular worker. Check the two reservations in `byteplus_publication_pilot_slots` and record the matching review receipts when they settle.
+- Remove the plan and return the worker to zero after the two reviews settle or the window closes. Verify the regular moderation route remains healthy. Keep the reserved seats for the historical record.
 
 ## Run and collect results
 
