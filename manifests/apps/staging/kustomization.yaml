@@ -20,12 +20,12 @@ images:
     digest: sha256:e28b1252c45ac8d922baab076def33e99e561a9051d10465e0e42f7814432a27
   - name: backend
     newName: 851725225123.dkr.ecr.eu-west-1.amazonaws.com/reab-backend
-    digest: sha256:c85048d076ddfc4f8b5bdc95e59ad9964b3868d4354ec7f073751b3c54af7346
-    newTag: staging-b9ea224635598be80a1796a4e2c67b8023a08d3b
+    digest: sha256:dcc3b911fac785f110730cd8cd1d927d58e03bfb696b74491798e7762141417c
+    newTag: fix-mobile-image-template-coverage-e5b1cd73546830b3cb722ad021bbeb879bc65f49
   - name: frontend
     newName: 851725225123.dkr.ecr.eu-west-1.amazonaws.com/reab-frontend
-    digest: sha256:b0114cedc0ef7f0d393f5870d03f1e4b2a3da44381ea9b735542ee60930b1ab3
-    newTag: staging-27783427f08b5594e2691ed5341688eff7fcdad3-r44731043068-1
+    newTag: staging-23e50d27537836325cd8ff09dae1774672e01e82-r45331532136-1
+    digest: sha256:a3b6730e451d68bfdd6f63e3c37be80c8da392ded8eeac02e818921531cce41f
   - name: recommendation-ai
     newName: 851725225123.dkr.ecr.eu-west-1.amazonaws.com/reab-recommendation
     newTag: dev-861257f958e7bce7cf404a51820f566ba7e2e75e
@@ -33,8 +33,8 @@ images:
   - name: topup
     newName: 851725225123.dkr.ecr.eu-west-1.amazonaws.com/reab-topup
     newTag: staging-e8f5cbe5f9262d6ede3ac92df5297d2f144f97a3
-    digest: sha256:f7e33ec575df7115c01d28e42c81c22c17cda9268147d82173d482f322e7a4e1
+    digest: sha256:519240e21d2dfcfe42111f6250dcd629a76fe5de1f98be717fd6a6491559bb41
   - name: admin
     newName: 851725225123.dkr.ecr.eu-west-1.amazonaws.com/reab-admin
-    digest: sha256:a4467c6e91d83a9f69a03e4004a44bff917e57b361ce2d620ced818a05f63030
     newTag: staging-287b16dc29f0fc37f913211a3c233c02de81966a
+    digest: sha256:a4467c6e91d83a9f69a03e4004a44bff917e57b361ce2d620ced818a05f63030

@@ -30,6 +30,14 @@ spec:
             - name: http
               containerPort: 8000
           env:
+            - { name: REAB_DEPLOYMENT_ENV, value: staging }
+            - { name: BYTEPLUS_PUBLICATION_REVIEW_ENABLED, value: "true" }
+            - name: MODELARK_API_KEY
+              valueFrom:
+                secretKeyRef: { name: content-moderation-byteplus, key: MODELARK_API_KEY }
+            - name: SEED_SPEECH_API_KEY
+              valueFrom:
+                secretKeyRef: { name: content-moderation-byteplus, key: SEED_SPEECH_API_KEY }
             # Bind this pipeline to the same staging data as the uploader.
             # Do not load the moderator repository's legacy .env-stage file.
             - name: DB_HOST
