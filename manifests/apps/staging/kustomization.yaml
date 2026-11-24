@@ -32,8 +32,8 @@ images:
     digest: sha256:894ad863a57a43e23b03c19d99dbe177d5800cde5ded6662ad999b9085f3d09c
   - name: topup
     newName: 851725225123.dkr.ecr.eu-west-1.amazonaws.com/reab-topup
-    newTag: staging-fb101417fde9731ff49bf611a219309bfe40d0b7
-    digest: sha256:f9ee994e4bc9d6d5049a45dc4482cc1a829519efdd64b82464788b4be76e98ec
+    newTag: staging-114d6df0c74aacf265f992b84401c9191efeb1d6
+    digest: sha256:55048ed6a6dcf8c7211cf56f4c2476c9d20fcef6aeb8a310c207372980f68658
   - name: admin
     newName: 851725225123.dkr.ecr.eu-west-1.amazonaws.com/reab-admin
     newTag: staging-287b16dc29f0fc37f913211a3c233c02de81966a
