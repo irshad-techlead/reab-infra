@@ -4,6 +4,8 @@ metadata:
   name: topup
   namespace: production
 spec:
+  # The existing HPA owns scale; releases must not reset it to the base replica count.
+  replicas: null
   # The TopUp image runs guarded Prisma migrations before starting Nest. Keep
   # every existing replica available until the replacement pod has migrated,
   # started, and passed readiness.
