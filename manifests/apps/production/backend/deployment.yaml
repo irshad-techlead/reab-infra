@@ -56,41 +56,43 @@ spec:
               value: "Reab Wallet"
             - name: BYTEPLUS_NEW_PUBLIC_REQUEST_CAP_DISABLED
               value: "true"
-            # Production catalog generation under the remaining original budget.
+            # Continue the approved production catalog trial and keep uncertain submissions in review.
             - name: BYTEPLUS_ANALYSIS_TRIAL_JSON
               value: |-
                 {
-                  "id": "production-catalog-20261124-remaining-budget-v1",
-                  "approval_reference": "user-approved/20261124-resume-eligible-generation-under-existing-limit",
+                  "id": "production-catalog-20261128-skip-held-v1",
+                  "approval_reference": "user-20261128-catalog-skip-held-plus-265-usd",
                   "byte_ids": [],
                   "profile_hash": "1511197c3fc524d3db8ccc40f22df74d3feb1395bc9e682b53ef9d001a98ec2a",
-                  "max_requests": 931,
-                  "max_media_millis": 1118131000,
-                  "max_cost_microusd": 18620000,
+                  "max_requests": 13652,
+                  "max_media_millis": 1098551000,
+                  "max_cost_microusd": 273040000,
                   "request_cost_microusd": 20000,
-                  "expires_at": 1795711210000,
+                  "expires_at": 1797707193813,
                   "upload_scope": {
                     "catalog": true,
                     "space_name": "reab-vod-space",
                     "owner_ids": [],
                     "min_byte_id": 1,
-                    "max_byte_id": 48130,
+                    "max_byte_id": 50171,
                     "legacy_max_byte_id": 42772,
                     "max_duration_seconds": 1200,
-                    "not_before": 1795452010000
+                    "not_before": 1795452010000,
+                    "carry_unsubmitted_from_trial": "production-catalog-20261124-remaining-budget-v1",
+                    "continue_on_uncertain_submission": true
                   }
                 }
             - name: BYTEPLUS_ANALYSIS_EXECUTION_POLICY_JSON
               value: |-
                 {
-                  "trial_id": "production-catalog-20261124-remaining-budget-v1",
+                  "trial_id": "production-catalog-20261128-skip-held-v1",
                   "model_version": "Dola-Seed-2.0-mini-260428",
                   "asset_sources": [],
-                  "max_provider_reads": 29724,
+                  "max_provider_reads": 120000,
                   "max_polls_per_video": 60,
                   "max_snapshots_per_video": 100,
                   "max_tokens_per_video": 100000,
-                  "read_expires_at": 1795714810000,
+                  "read_expires_at": 1797710793813,
                   "vlm_input_per_million_microusd": 3000000,
                   "vlm_output_per_million_microusd": 800000,
                   "asr_per_hour_microusd": 150000,
