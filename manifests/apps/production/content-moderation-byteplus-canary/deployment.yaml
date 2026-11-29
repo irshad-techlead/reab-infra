@@ -28,15 +28,16 @@ spec:
             - { name: REAB_DEPLOYMENT_ENV, value: production }
             - { name: BYTEPLUS_PUBLICATION_CANARY_WORKER, value: "true" }
             - { name: BYTEPLUS_PUBLICATION_REVIEW_ENABLED, value: "true" }
+            - { name: BYTEPLUS_SHORT_VIDEO_WORKER_ENABLED, value: "true" }
             - name: BYTEPLUS_PUBLICATION_ENDPOINT_ID
               valueFrom:
-                secretKeyRef: { name: byteplus-moderation-canary, key: MODELARK_ENDPOINT_ID }
+                secretKeyRef: { name: byteplus-short-video, key: MODELARK_ENDPOINT_ID }
             - name: MODELARK_API_KEY
               valueFrom:
-                secretKeyRef: { name: byteplus-moderation-canary, key: MODELARK_API_KEY }
+                secretKeyRef: { name: byteplus-short-video, key: MODELARK_API_KEY }
             - name: SEED_SPEECH_API_KEY
               valueFrom:
-                secretKeyRef: { name: byteplus-moderation-speech, key: SEED_SPEECH_API_KEY, optional: true }
+                secretKeyRef: { name: byteplus-moderation-speech, key: SEED_SPEECH_API_KEY }
             - name: BYTEPLUS_VIDEO_MODERATION_CANARY_JSON
               valueFrom:
                 configMapKeyRef: { name: byteplus-video-moderation-canary, key: plan, optional: true }
@@ -68,8 +69,7 @@ spec:
             - { name: backend_url, value: "http://backend.production.svc.cluster.local" }
             - { name: MODERATION_LEGACY_AUTH_REQUIRED, value: "true" }
             - { name: VIDEO_REVIEW_LOCK_ENABLED, value: "true" }
-            # Both signed uploads share the limiter in this single worker process.
-            - { name: PUBLICATION_REVIEW_WORKERS, value: "2" }
+            - { name: PUBLICATION_REVIEW_WORKERS, value: "1" }
             - name: PUBLICATION_REVIEW_MEDIA_HOSTS
               # Image posts and legacy video covers use separate REAB CDN hosts.
               value: "media-bytes.reab.com,image.reab.com,image-b.reab.com,image-bytes.reab.com,vod.reab.com,api.reab.com"
