@@ -1,10 +1,11 @@
 # BytePlus production moderation canary
 
-The dedicated worker starts with zero replicas. A canary review is bound to the video's post ID, owner ID, and review revision. The isolated worker verifies this scope before accepting the review. The regular moderation worker continues to receive other production traffic.
+The dedicated worker can run in short-video or signed canary mode. A signed canary review is bound to the video's post ID, owner ID, and review revision. The isolated worker verifies this scope before accepting the review. The regular moderation worker continues to receive other production traffic.
 
 ## Default review for new public short videos
 
 - Keep the signed pilot plan empty. Supply the ongoing key for the verified production ModelArk endpoint through the short-video secret and confirm the Seed Speech secret is ready.
+- Renew the endpoint-scoped key before its `EXPIRES_AT` value in AWS Secrets Manager. Confirm External Secrets has synced the replacement and the worker has loaded it.
 - Deploy the compatible Backend and pin the dedicated worker to the tested short-video image. Start one ready worker process and verify both the configured endpoint and its capacity before setting a cutover.
 - Set `short_video_not_before` in the Backend's routing ConfigMap to the planned UTC cutover time. The route selects encoded public uploads up to 45 seconds that were added after cutover.
 - Confirm a new upload saves a complete BytePlus receipt. When capacity is busy, the same review revision must return to BytePlus. An OpenAI receipt must record a confirmed BytePlus failure reason.

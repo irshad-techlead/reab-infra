@@ -6,7 +6,7 @@ metadata:
     reloader.stakater.com/auto: "true"
 spec:
   # Activate the worker only for a scheduled allowlist.
-  replicas: 0
+  replicas: 1
   strategy:
     type: Recreate
   selector:
@@ -20,7 +20,7 @@ spec:
       automountServiceAccountToken: false
       containers:
         - name: content-moderation-byteplus-canary
-          image: 851725225123.dkr.ecr.eu-west-1.amazonaws.com/reab-moderation:staging-835ad7125aba669e11f1b13a88694ef928288127@sha256:785cb9b2862fd4aab57b7f14e7a2c2ef7f5f2952a9b03ec982d4773ddc0b5f90
+          image: 851725225123.dkr.ecr.eu-west-1.amazonaws.com/reab-moderation:staging-fb3798f83838717a650fde742e3b43fe4fa29be7@sha256:5b7ad038147048f1d5b158380e3403748d76542ef7a4ffa4a966f07f170a91b4
           ports:
             - name: http
               containerPort: 8000
