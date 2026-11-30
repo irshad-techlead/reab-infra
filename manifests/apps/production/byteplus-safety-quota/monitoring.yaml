@@ -1,0 +1,44 @@
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: byteplus-safety-quota
+  labels:
+    release: kube-prometheus-stack
+spec:
+  selector:
+    matchLabels:
+      app: byteplus-safety-quota
+  endpoints:
+    - port: metrics
+      path: /metrics
+      interval: 2m
+      scrapeTimeout: 15s
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: byteplus-safety-quota
+  labels:
+    release: kube-prometheus-stack
+spec:
+  groups:
+    - name: reab.byteplus-safety-quota
+      rules:
+        - alert: BytePlusSafetyQuotaLow
+          expr: min(reab_byteplus_safety_quota_remaining_tokens{namespace="production",service="byteplus-safety-quota"}) <= 50000000
+          for: 4m
+          labels:
+            severity: warning
+            namespace: production
+          annotations:
+            summary: Production BytePlus short-video safety quota is low
+            description: '{{ printf "%.0f" $value }} tokens remain on ModelArk endpoint ep-20261124115435-fwks9. Review the allowance before automatic short-video moderation runs out.'
+        - alert: BytePlusSafetyQuotaReadingMissing
+          expr: absent(reab_byteplus_safety_quota_remaining_tokens{namespace="production",service="byteplus-safety-quota"})
+          for: 10m
+          labels:
+            severity: warning
+            namespace: production
+          annotations:
+            summary: Production BytePlus short-video safety quota reading is missing
+            description: There has been no valid quota reading for 10 minutes. Check the collector and the ModelArk GetEndpoint response.

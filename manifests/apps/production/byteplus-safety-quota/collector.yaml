@@ -1,0 +1,102 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: byteplus-safety-quota
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: byteplus-safety-quota
+  template:
+    metadata:
+      labels:
+        app: byteplus-safety-quota
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: collector
+          image: backend
+          command: ["node", "/etc/byteplus-quota/collector.cjs"]
+          env:
+            - name: BYTEPLUS_ACCESS_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: backend-secrets
+                  key: BYTEPLUS_ACCESS_KEY
+            - name: BYTEPLUS_SECRET_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: backend-secrets
+                  key: BYTEPLUS_SECRET_KEY
+            - name: BYTEPLUS_SECRET_KEY_ENCODING
+              valueFrom:
+                secretKeyRef:
+                  name: backend-secrets
+                  key: BYTEPLUS_SECRET_KEY_ENCODING
+                  optional: true
+          ports:
+            - name: metrics
+              containerPort: 8080
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: metrics
+          resources:
+            requests:
+              cpu: 10m
+              memory: 64Mi
+            limits:
+              cpu: 100m
+              memory: 192Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: collector
+              mountPath: /etc/byteplus-quota
+              readOnly: true
+      volumes:
+        - name: collector
+          configMap:
+            name: byteplus-safety-quota
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: byteplus-safety-quota
+  labels:
+    app: byteplus-safety-quota
+spec:
+  selector:
+    app: byteplus-safety-quota
+  ports:
+    - name: metrics
+      port: 8080
+      targetPort: metrics
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: byteplus-safety-quota
+spec:
+  podSelector:
+    matchLabels:
+      app: byteplus-safety-quota
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: monitoring
+      ports:
+        - protocol: TCP
+          port: 8080
