@@ -14,7 +14,7 @@ spec:
   patches:
   - patch: '[{"op": "test", "path": "/spec/template/spec/containers/0/name", "value":
       "content-moderation"}, {"op": "replace", "path": "/spec/template/spec/containers/0/image",
-      "value": "851725225123.dkr.ecr.eu-west-1.amazonaws.com/reab-moderation:staging-86318ded92a541b63bd8aec134ba3dc65a720870@sha256:9fd482bc4353e4b247412ccd816c15c8d2aabb0f107d6a62f4d06dae8cf8c27c"}]'
+      "value": "851725225123.dkr.ecr.eu-west-1.amazonaws.com/reab-moderation:staging-ca6b45f2e20219264f46fb146f0f9765e58f17a2@sha256:2a457575f2ce9e6aa9652cddca0b7b76cb7a6bcfc3d6167e647b92221a887f96"}]'
     target:
       group: apps
       kind: Deployment
