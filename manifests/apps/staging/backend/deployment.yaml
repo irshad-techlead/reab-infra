@@ -34,6 +34,17 @@ spec:
             limits:
               cpu: "2"
           env:
+            # Shared post design, private BytePlus backgrounds and durable schedules.
+            - name: PUBLISH_SETTINGS_ENABLED
+              value: "true"
+            - name: PUBLISH_SETTINGS_WORKER_ENABLED
+              value: "true"
+            - name: BYTEPLUS_TEXT_BACKGROUND_BUCKET
+              value: reab-text-backgrounds-staging
+            - name: BYTEPLUS_TEXT_BACKGROUND_REGION
+              value: ap-southeast-1
+            - name: BYTEPLUS_TEXT_BACKGROUND_ENDPOINT
+              value: tos-ap-southeast-1.bytepluses.com
             # Curated recordings use private native BytePlus storage.
             - name: MUSIC_ENABLED
               value: "true"
