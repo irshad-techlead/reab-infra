@@ -50,6 +50,17 @@ spec:
             limits:
               cpu: "2"
           env:
+            # Approved catalogue audio stays private in BytePlus TOS.
+            - name: MUSIC_ENABLED
+              value: "true"
+            - name: MUSIC_WORKER_ENABLED
+              value: "true"
+            - name: BYTEPLUS_MUSIC_BUCKET
+              value: reab-music-production
+            - name: BYTEPLUS_MUSIC_REGION
+              value: ap-southeast-1
+            - name: BYTEPLUS_MUSIC_ENDPOINT
+              value: tos-ap-southeast-1.bytepluses.com
             # Private, deletable post originals live in BytePlus TOS.
             - name: POST_DRAFTS_ENABLED
               value: "true"
