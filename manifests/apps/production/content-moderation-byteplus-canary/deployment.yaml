@@ -20,7 +20,7 @@ spec:
       automountServiceAccountToken: false
       containers:
         - name: content-moderation-byteplus-canary
-          image: 851725225123.dkr.ecr.eu-west-1.amazonaws.com/reab-moderation:staging-e44b293c9ab931e04bc3672f650f779cdcd6420f@sha256:450d87429facdf2257722201e30110ce192a4451d1ca7f063675119fa2aacd74
+          image: 851725225123.dkr.ecr.eu-west-1.amazonaws.com/reab-moderation:staging-8d9ef001e6bf226359b8125af31b19dbf1a4742d@sha256:46412b6b18d30d53367f1c3526fe9dc2763775978d54827523e1c14860097429
           ports:
             - name: http
               containerPort: 8000
@@ -30,6 +30,7 @@ spec:
             - { name: BYTEPLUS_PUBLICATION_REVIEW_ENABLED, value: "true" }
             - { name: BYTEPLUS_SHORT_VIDEO_WORKER_ENABLED, value: "true" }
             - { name: BYTEPLUS_IMAGE_WORKER_ENABLED, value: "true" }
+            - { name: BYTEPLUS_TEXT_WORKER_ENABLED, value: "true" }
             - name: BYTEPLUS_PUBLICATION_ENDPOINT_ID
               valueFrom:
                 secretKeyRef: { name: byteplus-short-video, key: MODELARK_ENDPOINT_ID }

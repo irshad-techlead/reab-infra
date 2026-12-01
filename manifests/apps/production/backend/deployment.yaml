@@ -209,6 +209,12 @@ spec:
             - name: BYTEPLUS_SHORT_VIDEO_PRIMARY_NOT_BEFORE
               valueFrom:
                 configMapKeyRef: { name: byteplus-video-moderation-canary, key: short_video_not_before, optional: true }
+            - name: BYTEPLUS_IMAGE_PRIMARY_SCOPE
+              valueFrom:
+                configMapKeyRef: { name: byteplus-video-moderation-canary, key: image_primary_scope, optional: true }
+            - name: BYTEPLUS_TEXT_PRIMARY_SCOPE
+              valueFrom:
+                configMapKeyRef: { name: byteplus-video-moderation-canary, key: text_primary_scope, optional: true }
             - { name: BATCH_VIDEO_MODERATION_BASE_URL, value: "http://content-moderation-batch.production.svc.cluster.local:8000/api/" }
             # Complete longer video downloads and full speech/frame analysis.
             # Backend claims remain valid for thirteen minutes.
