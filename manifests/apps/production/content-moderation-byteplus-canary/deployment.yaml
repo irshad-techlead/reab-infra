@@ -5,7 +5,7 @@ metadata:
   annotations:
     reloader.stakater.com/auto: "true"
 spec:
-  # Activate the worker only for a scheduled allowlist.
+  # BytePlus review modes share this worker and its production inference limit.
   replicas: 1
   strategy:
     type: Recreate
@@ -20,7 +20,7 @@ spec:
       automountServiceAccountToken: false
       containers:
         - name: content-moderation-byteplus-canary
-          image: 851725225123.dkr.ecr.eu-west-1.amazonaws.com/reab-moderation:staging-8d9ef001e6bf226359b8125af31b19dbf1a4742d@sha256:46412b6b18d30d53367f1c3526fe9dc2763775978d54827523e1c14860097429
+          image: 851725225123.dkr.ecr.eu-west-1.amazonaws.com/reab-moderation:staging-b2c802c483a473d1b9c088085dfc7b19dd910827@sha256:b9b0094e63eed3fe77d27e23ccff89dc7bf3e4c6635cf335c68aee1c839c2357
           ports:
             - name: http
               containerPort: 8000
@@ -31,6 +31,7 @@ spec:
             - { name: BYTEPLUS_SHORT_VIDEO_WORKER_ENABLED, value: "true" }
             - { name: BYTEPLUS_IMAGE_WORKER_ENABLED, value: "true" }
             - { name: BYTEPLUS_TEXT_WORKER_ENABLED, value: "true" }
+            - { name: BYTEPLUS_EXTENDED_VIDEO_WORKER_ENABLED, value: "true" }
             - name: BYTEPLUS_PUBLICATION_ENDPOINT_ID
               valueFrom:
                 secretKeyRef: { name: byteplus-short-video, key: MODELARK_ENDPOINT_ID }
