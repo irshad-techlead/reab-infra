@@ -30,6 +30,9 @@ spec:
             timeoutSeconds: 1
             failureThreshold: 3
           env:
+            # Account-aware billing and invoice event readiness are verified.
+            - name: TOPUP_RECURRING_CARD_WEB_ENABLED
+              value: "true"
             # Publish TopUp lifecycle events to the internal backend service.
             # The shared key remains in the ExternalSecret and is never stored
             # in this repository.
