@@ -24,6 +24,9 @@ spec:
             timeoutSeconds: 1
             failureThreshold: 3
           env:
+            # Backend account binding and staging payment/delivery checks passed.
+            - name: TOPUP_RECURRING_CARD_WEB_ENABLED
+              value: "true"
             # Route remains protected by the server-side admin capability gate.
             - name: VIDEO_LAB_ENABLED
               value: "true"
