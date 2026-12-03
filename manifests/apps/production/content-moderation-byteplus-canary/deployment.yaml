@@ -73,9 +73,9 @@ spec:
             - { name: backend_url, value: "http://backend.production.svc.cluster.local" }
             - { name: MODERATION_LEGACY_AUTH_REQUIRED, value: "true" }
             - { name: VIDEO_REVIEW_LOCK_ENABLED, value: "true" }
-            - { name: PUBLICATION_REVIEW_WORKERS, value: "2" }
-            # Both slots share one process-wide pacer below the endpoint's 15 RPM cap.
-            - { name: BYTEPLUS_PUBLICATION_REQUESTS_PER_MINUTE, value: "12" }
+            - { name: PUBLICATION_REVIEW_WORKERS, value: "3" }
+            # The slots share one process-wide pacer below the endpoint's 25 RPM cap.
+            - { name: BYTEPLUS_PUBLICATION_REQUESTS_PER_MINUTE, value: "18" }
             - name: PUBLICATION_REVIEW_MEDIA_HOSTS
               # Image posts and legacy video covers use separate REAB CDN hosts.
               value: "media-bytes.reab.com,image.reab.com,image-b.reab.com,image-bytes.reab.com,vod.reab.com,api.reab.com"
