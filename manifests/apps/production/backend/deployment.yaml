@@ -97,13 +97,13 @@ spec:
             - name: BYTEPLUS_ANALYSIS_TRIAL_JSON
               value: |-
                 {
-                  "id": "production-catalog-20261201-current-taxonomy",
+                  "id": "production-catalog-20261203-resume",
                   "approval_reference": "reab:20261201:production-byteplus-workflows",
                   "byte_ids": [],
                   "profile_hash": "6b9074b2b258f556cb227fb61b607044985680800ce3ed1678203dd1db1d731f",
-                  "max_requests": 13553,
-                  "max_media_millis": 1094528000,
-                  "max_cost_microusd": 271060000,
+                  "max_requests": 12770,
+                  "max_media_millis": 1058896000,
+                  "max_cost_microusd": 255400000,
                   "request_cost_microusd": 20000,
                   "expires_at": 1797707193813,
                   "upload_scope": {
@@ -115,16 +115,17 @@ spec:
                     "legacy_max_byte_id": 42772,
                     "max_duration_seconds": 1200,
                     "not_before": 1795452010000,
-                    "continue_on_uncertain_submission": true
+                    "continue_on_uncertain_submission": true,
+                    "carry_unsubmitted_from_trial": "production-catalog-20261201-current-taxonomy"
                   }
                 }
             - name: BYTEPLUS_ANALYSIS_EXECUTION_POLICY_JSON
               value: |-
                 {
-                  "trial_id": "production-catalog-20261201-current-taxonomy",
+                  "trial_id": "production-catalog-20261203-resume",
                   "model_version": "Dola-Seed-2.0-mini-260428",
                   "asset_sources": [],
-                  "max_provider_reads": 119558,
+                  "max_provider_reads": 115165,
                   "max_polls_per_video": 60,
                   "max_snapshots_per_video": 100,
                   "max_tokens_per_video": 100000,
