@@ -43,7 +43,7 @@ spec:
     kind: GitRepository
     name: flux-system
   patches:
-  - patch: '[{"op":"test","path":"/spec/template/spec/containers/0/name","value":"recommendation-cache-worker"},{"op":"replace","path":"/spec/template/spec/containers/0/image","value":"851725225123.dkr.ecr.eu-west-1.amazonaws.com/reab-backend:main-10e6b14c20a9dd658e75cff3833025ebd892e17f@sha256:96a5360eda33c1bde31ce03aa8409f71ac7ad256fe028b7e2cc6135cafd84c43"}]'
+  - patch: '[{"op":"test","path":"/spec/template/spec/containers/0/name","value":"recommendation-cache-worker"},{"op":"replace","path":"/spec/template/spec/containers/0/image","value":"851725225123.dkr.ecr.eu-west-1.amazonaws.com/reab-backend:main-5133ddc810292693fbe8a77083b74d279298095d@sha256:c2433721e1ba17e7cebaa2e3b58b21c6a0baea4e4077d13eb6da5d55f5ebb60e"}]'
     target:
       group: apps
       version: v1
