@@ -251,6 +251,12 @@ spec:
               value: "vod-v2.reab.com"
             - name: BYTEPLUS_V2_CDN_WARMUP_ENABLED
               value: "true"
+            - name: BYTEPLUS_H265_ONLY_ENABLED
+              value: "true"
+            - name: BYTEPLUS_H265_ONLY_MP4_WORKFLOW_ID
+              value: "9ce855bfe9cb4c81adb83024ab7110bd"
+            - name: BYTEPLUS_H265_ONLY_HLS_WORKFLOW_ID
+              value: "9bd12bdcfb72400c8efb29d99bec161d"
             - name: BYTEPLUS_V2_CDN_WARMUP_URL_LIMIT
               value: "800"
             - name: BYTEPLUS_VIDEO_LAB_PLAYBACK_CACHE_SECONDS
