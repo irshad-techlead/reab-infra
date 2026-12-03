@@ -20,7 +20,7 @@ spec:
       automountServiceAccountToken: false
       containers:
         - name: content-moderation-byteplus-canary
-          image: 851725225123.dkr.ecr.eu-west-1.amazonaws.com/reab-moderation:staging-e18af3f698c2175a3be3bf210f2b6215099941e4@sha256:ef6169dd7bb7f667186ba91d3274aa7391ef292737da8ca035a23d51ceac14dd
+          image: 851725225123.dkr.ecr.eu-west-1.amazonaws.com/reab-moderation:staging-572e48964ed19fcab57b82acde443ee3d5f85a47@sha256:fe6e43d3c8c2efc671dd31ce1dd35d4a416ec974b8b010a53abd84f1273db4b9
           ports:
             - name: http
               containerPort: 8000
@@ -73,7 +73,9 @@ spec:
             - { name: backend_url, value: "http://backend.production.svc.cluster.local" }
             - { name: MODERATION_LEGACY_AUTH_REQUIRED, value: "true" }
             - { name: VIDEO_REVIEW_LOCK_ENABLED, value: "true" }
-            - { name: PUBLICATION_REVIEW_WORKERS, value: "1" }
+            - { name: PUBLICATION_REVIEW_WORKERS, value: "2" }
+            # Both slots share one process-wide pacer below the endpoint's 15 RPM cap.
+            - { name: BYTEPLUS_PUBLICATION_REQUESTS_PER_MINUTE, value: "12" }
             - name: PUBLICATION_REVIEW_MEDIA_HOSTS
               # Image posts and legacy video covers use separate REAB CDN hosts.
               value: "media-bytes.reab.com,image.reab.com,image-b.reab.com,image-bytes.reab.com,vod.reab.com,api.reab.com"
