@@ -148,6 +148,11 @@ spec:
               value: "true"
             - name: RECOMMENDATION_POOL_CACHE_TRAFFIC_PERCENT
               value: "100"
+            # Dedicated canary for signed-in adaptive web Home. Zero stops new assignments.
+            - name: BOUNDED_WEB_HOME_DEPLOYMENT_ENV
+              value: production
+            - name: BOUNDED_WEB_HOME_TRAFFIC_PERCENT
+              value: "5"
             # Enable after every backend replica supports creator-page snapshots.
             - name: FOLLOWING_CREATOR_DIVERSITY_ENABLED
               value: "true"
