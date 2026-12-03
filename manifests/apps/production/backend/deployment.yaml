@@ -94,6 +94,17 @@ spec:
             # Three slots share a 15-second submission interval across replicas.
             - name: BYTEPLUS_CATALOG_MAX_IN_FLIGHT
               value: "3"
+            - name: BYTEPLUS_CATALOG_AMENDMENT_JSON
+              value: |-
+                {
+                  "trial_id": "production-catalog-20261203-resume",
+                  "approval_reference": "reab:20261204:catalog-recovery-and-allowance",
+                  "additional_requests": 1880,
+                  "expired_trials": [
+                    "production-new-public-20261110133711",
+                    "production-catalog-20261123-backlog-wave1-v1"
+                  ]
+                }
             # Use the current REAB taxonomy and the unspent catalog allowance for eligible future uploads.
             # Retain the request cap. Older paid and uncertain submissions remain in their original ledger.
             - name: BYTEPLUS_ANALYSIS_TRIAL_JSON
