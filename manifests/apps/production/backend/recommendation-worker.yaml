@@ -42,6 +42,8 @@ spec:
               value: "true"
             - name: RECOMMENDATION_POOL_CACHE_PREPARE_ENABLED
               value: "true"
+            - name: BOUNDED_WEB_HOME_PREPARE_ENABLED
+              value: "true"
           resources:
             requests:
               cpu: 250m
