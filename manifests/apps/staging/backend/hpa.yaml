@@ -6,7 +6,7 @@ metadata:
 spec:
   scaleTargetRef:
     name: backend
-  minReplicaCount: 2
+  minReplicaCount: 3
   maxReplicaCount: 4
   pollingInterval: 15
   advanced:
