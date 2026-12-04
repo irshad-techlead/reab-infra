@@ -6,17 +6,36 @@ metadata:
 spec:
   scaleTargetRef:
     name: backend
-  minReplicaCount: 1
-  maxReplicaCount: 2
+  minReplicaCount: 3
+  maxReplicaCount: 4
   pollingInterval: 15
-  cooldownPeriod: 60
+  advanced:
+    horizontalPodAutoscalerConfig:
+      behavior:
+        scaleDown:
+          stabilizationWindowSeconds: 300
+          policies:
+            - type: Pods
+              value: 1
+              periodSeconds: 60
+        scaleUp:
+          stabilizationWindowSeconds: 0
+          policies:
+            - type: Pods
+              value: 2
+              periodSeconds: 15
   triggers:
+    - type: cpu
+      metricType: Utilization
+      metadata:
+        value: "75"
     - type: prometheus
+      metricType: AverageValue
       metadata:
         serverAddress: http://kube-prometheus-stack-prometheus.monitoring.svc.cluster.local:9090
-        metricName: backend_requests_per_second
-        threshold: "10"
+        threshold: "16"
+        ignoreNullValues: "false"
+        # The duration rate estimates concurrency until the live gauge reaches Prometheus.
         query: |
-          sum(
-            rate(ulearna_http_requests_total{job="backend",namespace="staging"}[1m])
-          )
+          sum(ulearna_http_requests_in_flight{job="backend",namespace="staging",route="/bytes/landing-bytes"})
+          or sum(rate(ulearna_http_request_duration_seconds_sum{job="backend",namespace="staging",route="/bytes/landing-bytes"}[1m]))
