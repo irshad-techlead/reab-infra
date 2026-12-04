@@ -24,8 +24,8 @@ images:
     newTag: staging-eace32ddf9f3e14c3b2662d9d41327147f2f28cb
   - name: frontend
     newName: 851725225123.dkr.ecr.eu-west-1.amazonaws.com/reab-frontend
-    newTag: staging-aa2e4c59522ee0a258e7a29fa985bb78bf24c2aa-r47108029815-1
-    digest: sha256:8805fac1d1ece5cfbd4b7b6a0d510282158873ccaec33cb6fbc2e45f5a8a5cf4
+    newTag: staging-8d5787325cff6bde3c975fdb0e22b874965c6e32-r47324028783-1
+    digest: sha256:4158b68ebc67f2468e3dbe931db214b4231e781f72ffd31587b657e25a57c04d
   - name: recommendation-ai
     newName: 851725225123.dkr.ecr.eu-west-1.amazonaws.com/reab-recommendation
     newTag: dev-861257f958e7bce7cf404a51820f566ba7e2e75e
