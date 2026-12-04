@@ -169,6 +169,10 @@ spec:
               value: "10"
             - name: BOUNDED_WEB_GUEST_HOME_ENABLED
               value: "true"
+            - name: MOBILE_HOME_COMPACT_ENABLED
+              value: "true"
+            - name: MOBILE_HOME_COMPACT_TRAFFIC_PERCENT
+              value: "5"
             # Enable after every backend replica supports creator-page snapshots.
             - name: FOLLOWING_CREATOR_DIVERSITY_ENABLED
               value: "true"
