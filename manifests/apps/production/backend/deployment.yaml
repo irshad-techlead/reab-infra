@@ -166,7 +166,7 @@ spec:
             - name: BOUNDED_WEB_HOME_DEPLOYMENT_ENV
               value: production
             - name: BOUNDED_WEB_HOME_TRAFFIC_PERCENT
-              value: "5"
+              value: "10"
             - name: BOUNDED_WEB_GUEST_HOME_ENABLED
               value: "true"
             # Enable after every backend replica supports creator-page snapshots.
