@@ -1,0 +1,29 @@
+# The classic ELBs pass TCP through and hide the client address. With the
+# proxy-protocol annotation on each EnvoyProxy service, the ELB prefixes every
+# connection with a PROXY header and Envoy reads the real client IP from it,
+# so access logs, X-Forwarded-For and rate limits see the caller, not the ELB.
+# Envoy Gateway v1.3 makes the header mandatory: the annotation and this
+# policy must change together (a revert removes both).
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: ClientTrafficPolicy
+metadata:
+  name: production-real-client-ip
+  namespace: production
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: Gateway
+      name: production-gateway
+  enableProxyProtocol: true
+---
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: ClientTrafficPolicy
+metadata:
+  name: staging-real-client-ip
+  namespace: staging
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: Gateway
+      name: staging-gateway
+  enableProxyProtocol: true

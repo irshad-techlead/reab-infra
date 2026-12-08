@@ -7,3 +7,4 @@ resources:
   - gateway-production.yaml
   - gateway-staging.yaml
   - policies-production.yaml
+  - client-traffic-policies.yaml

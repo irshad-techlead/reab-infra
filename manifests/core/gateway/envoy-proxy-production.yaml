@@ -28,3 +28,6 @@ spec:
           service.beta.kubernetes.io/aws-load-balancer-cross-zone-load-balancing-enabled: "true"
           service.beta.kubernetes.io/aws-load-balancer-connection-draining-enabled: "true"
           service.beta.kubernetes.io/aws-load-balancer-connection-draining-timeout: "60"
+          # Pass the real client address to Envoy (PROXY protocol v1). Must ship
+          # together with client-traffic-policies.yaml: Envoy then requires it.
+          service.beta.kubernetes.io/aws-load-balancer-proxy-protocol: "*"

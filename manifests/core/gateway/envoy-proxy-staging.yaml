@@ -4,6 +4,14 @@ metadata:
   name: staging-proxy
   namespace: staging
 spec:
+  provider:
+    type: Kubernetes
+    kubernetes:
+      envoyService:
+        annotations:
+          # Pass the real client address to Envoy (PROXY protocol v1). Must ship
+          # together with client-traffic-policies.yaml: Envoy then requires it.
+          service.beta.kubernetes.io/aws-load-balancer-proxy-protocol: "*"
   telemetry:
     accessLog:
       settings:
@@ -11,6 +19,7 @@ spec:
             type: JSON
             json:
               timestamp: "%START_TIME%"
+              client_ip: "%DOWNSTREAM_REMOTE_ADDRESS_WITHOUT_PORT%"
               method: "%REQ(:METHOD)%"
               protocol: "%PROTOCOL%"
               response_code: "%RESPONSE_CODE%"
