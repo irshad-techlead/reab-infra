@@ -5,3 +5,15 @@ metadata:
   namespace: staging
 spec:
   replicas: 1
+  template:
+    spec:
+      containers:
+        - name: recommendation-ai
+          env:
+            - name: QDRANT_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: qdrant-auth
+                  key: api-key
+            - name: QDRANT_HTTPS
+              value: "false"
