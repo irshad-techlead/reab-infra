@@ -30,8 +30,8 @@ images:
     digest: sha256:e1a915c82fb6964d482e31e5ca4e731417f0619bac62db2a8dff9a45b7ca8fd0
   - name: recommendation-ai
     newName: 851725225123.dkr.ecr.eu-west-1.amazonaws.com/reab-recommendation
-    newTag: main-be1977f9d81a85cbb3219b596a9a1e4485d3c919
-    digest: sha256:c474b919bb2f1a1909b5489b8bd64eb0993f9f2ec6d2a91d862013238facf025
+    newTag: main-5f0b6e8a83ea1202bfd010301a35ddfe221fa510
+    digest: sha256:8c1dc69b0f15f52352ee2eb4f31d4e7b5328efe926120338ead05a176186b157
   - name: topup
     newName: 851725225123.dkr.ecr.eu-west-1.amazonaws.com/reab-topup
     newTag: main-9347a6c5ed1e307f9a317f917ce3fec6f42c0452
