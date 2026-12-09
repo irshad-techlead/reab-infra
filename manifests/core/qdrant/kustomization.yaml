@@ -4,3 +4,6 @@ resources:
   - namespace.yaml
   - helm-release.yaml
   - helm-repository.yaml
+  - auth-secrets.yaml
+  - network-policy-staging.yaml
+  - network-policy-production.yaml
