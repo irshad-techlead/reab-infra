@@ -7,6 +7,9 @@
 #   45.194.9.40     curl probe on /auth/confirm-user (code 000000 for staff accounts)
 #   185.177.72.205  scanner hunting .env / .git / .aws files on admin.reab.com
 #   31.22.93.34     VPN host; 35 forgot-password requests in 2 minutes
+#   140.82.26.47    attacker curl host; signed in to his blocked accounts on
+#                   2026-12-09, probed monitoring and listmonk
+#   100.31.6.29     attacker curl host seen on www.reab.com
 apiVersion: gateway.envoyproxy.io/v1alpha1
 kind: SecurityPolicy
 metadata:
@@ -27,3 +30,5 @@ spec:
             - 45.194.9.40/32
             - 185.177.72.205/32
             - 31.22.93.34/32
+            - 140.82.26.47/32
+            - 100.31.6.29/32
