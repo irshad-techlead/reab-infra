@@ -8,6 +8,14 @@ spec:
     spec:
       containers:
         - name: recommendation-ai
+          env:
+            - name: QDRANT_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: qdrant-auth
+                  key: api-key
+            - name: QDRANT_HTTPS
+              value: "false"
           resources:
             requests:
               cpu: 500m
