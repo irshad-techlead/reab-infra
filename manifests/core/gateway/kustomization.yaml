@@ -8,3 +8,4 @@ resources:
   - gateway-staging.yaml
   - policies-production.yaml
   - client-traffic-policies.yaml
+  - blocked-clients.yaml

@@ -1,0 +1,29 @@
+# Client IPs refused at the production gateway (403 before any service sees
+# the request). The client IP is the real caller's, read from the ELB's PROXY
+# header (client-traffic-policies.yaml), not from X-Forwarded-For, so a forged
+# header cannot dodge or trigger the block.
+#
+# 2026-12-08 incident (reab-password-change-security):
+#   45.194.9.40     curl probe on /auth/confirm-user (code 000000 for staff accounts)
+#   185.177.72.205  scanner hunting .env / .git / .aws files on admin.reab.com
+#   31.22.93.34     VPN host; 35 forgot-password requests in 2 minutes
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: SecurityPolicy
+metadata:
+  name: production-blocked-clients
+  namespace: production
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: Gateway
+      name: production-gateway
+  authorization:
+    defaultAction: Allow
+    rules:
+      - name: blocked-client-ips
+        action: Deny
+        principal:
+          clientCIDRs:
+            - 45.194.9.40/32
+            - 185.177.72.205/32
+            - 31.22.93.34/32
