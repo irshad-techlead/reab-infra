@@ -12,6 +12,7 @@ resources:
   - meilisearch
   - namespace.yaml
   - certs.yaml
+  - access
 namespace: staging
 images:
   - name: content-moderation

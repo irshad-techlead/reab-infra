@@ -1,0 +1,86 @@
+# Staging is for the Reab team only (Dec 2026 incident: the attacker used staging
+# as a practice ground — staging admin takeover, free VPN with Stripe test cards,
+# BytePlus imports). The four staging hosts answer only these client IPs; the
+# gateway sees the real caller (PROXY protocol, staging-real-client-ip).
+#
+# Webhooks from outside services stay open on their own routes below; each one
+# verifies its own signature.
+#
+# To add someone: append their IP (/32) or their ISP range to clientCIDRs.
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: SecurityPolicy
+metadata:
+  name: staging-team-ip-allowlist
+spec:
+  targetRefs:
+    - { group: gateway.networking.k8s.io, kind: HTTPRoute, name: backend-httproute }
+    - { group: gateway.networking.k8s.io, kind: HTTPRoute, name: topup-httproute }
+    - { group: gateway.networking.k8s.io, kind: HTTPRoute, name: frontend-httproute }
+    - { group: gateway.networking.k8s.io, kind: HTTPRoute, name: admin-httproute }
+  authorization:
+    defaultAction: Deny
+    rules:
+      - name: reab-team
+        action: Allow
+        principal:
+          clientCIDRs:
+            # Hamza's ISP pools (IP rotates within these; seen Dec 5-10 2026)
+            - 36.255.34.0/24
+            - 202.47.44.0/22
+            # Sobhan Asim, iOS developer ("Reab Dev" build), seen 2026-12-10
+            - 182.190.162.4/32
+            # Shahbaz Khan, Android, seen 2026-12-10
+            - 45.119.30.221/32
+      - name: reab-cluster
+        action: Allow
+        principal:
+          clientCIDRs:
+            # Our EKS NAT gateways: stg.reab.com / stg-admin server-side calls to the APIs
+            - 63.32.210.200/32
+            - 46.137.133.46/32
+            - 52.16.68.24/32
+            # In-cluster traffic
+            - 10.0.0.0/8
+---
+# Open webhook routes on stg-api (longer path prefixes win over "/").
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: backend-webhooks-httproute
+spec:
+  hostnames: ["stg-api.reab.com"]
+  parentRefs:
+    - { name: staging-gateway, namespace: staging, kind: Gateway }
+  rules:
+    - matches:
+        - { path: { type: PathPrefix, value: /stripe/webhook } }
+        - { path: { type: PathPrefix, value: /boxo/stripe/webhook } }
+        - { path: { type: PathPrefix, value: /byte-plus/webhook } }
+        - { path: { type: PathPrefix, value: /communications/webhooks } }
+        - { path: { type: PathPrefix, value: /app-purchases/notifications } }
+        - { path: { type: PathPrefix, value: /webhooks/stripe-connect } }
+        - { path: { type: PathPrefix, value: /paypal/webhook } }
+        - { path: { type: PathPrefix, value: /meta/webhook } }
+        - { path: { type: PathPrefix, value: /tiktok/webhook } }
+        - { path: { type: PathPrefix, value: /upload-bunny/webhook } }
+      timeouts: { request: 300s, backendRequest: 300s }
+      backendRefs:
+        - { name: backend, port: 80 }
+---
+# Open webhook routes on stg-topup-api.
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: topup-webhooks-httproute
+spec:
+  hostnames: ["stg-topup-api.reab.com"]
+  parentRefs:
+    - { name: staging-gateway, namespace: staging, kind: Gateway }
+  rules:
+    - matches:
+        - { path: { type: PathPrefix, value: /reloadly/webhook } }
+        - { path: { type: PathPrefix, value: /stripe/webhook-topup } }
+        - { path: { type: PathPrefix, value: /api/wallet/webhooks } }
+      timeouts: { request: 300s, backendRequest: 300s }
+      backendRefs:
+        - { name: topup, port: 80 }
