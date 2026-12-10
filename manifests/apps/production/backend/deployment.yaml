@@ -50,6 +50,10 @@ spec:
             limits:
               cpu: "2"
           env:
+            # Public API docs stay off in production. Overrides ENABLE_SWAGGER=true
+            # in backend-secrets.
+            - name: ENABLE_SWAGGER
+              value: "false"
             # Shared post design, private BytePlus backgrounds and durable schedules.
             - name: PUBLISH_SETTINGS_ENABLED
               value: "true"
