@@ -30,6 +30,10 @@ spec:
             timeoutSeconds: 1
             failureThreshold: 3
           env:
+            # One proxy of our own (the gateway) sits in front of TopUp, so rate
+            # limits see each caller's address. CloudFront is handled in code.
+            - name: TRUST_PROXY_HOPS
+              value: "1"
             # Account-aware billing and invoice event readiness are verified.
             - name: TOPUP_RECURRING_CARD_WEB_ENABLED
               value: "true"
