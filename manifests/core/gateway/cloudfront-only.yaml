@@ -29,6 +29,10 @@ spec:
     - group: gateway.networking.k8s.io
       kind: HTTPRoute
       name: dashboard-collector
+    # topup-api.reab.com: behind the same CloudFront distribution since 2026-12-10.
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: topup-httproute
   authorization:
     defaultAction: Deny
     rules:
