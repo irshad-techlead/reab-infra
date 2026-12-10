@@ -94,29 +94,20 @@ spec:
             # Three slots share a 15-second submission interval across replicas.
             - name: BYTEPLUS_CATALOG_MAX_IN_FLIGHT
               value: "3"
-            - name: BYTEPLUS_CATALOG_AMENDMENT_JSON
-              value: |-
-                {
-                  "trial_id": "production-catalog-20261203-resume",
-                  "approval_reference": "reab:20261204:catalog-recovery-and-allowance",
-                  "additional_requests": 1880,
-                  "expired_trials": [
-                    "production-new-public-20261110133711",
-                    "production-catalog-20261123-backlog-wave1-v1"
-                  ]
-                }
-            # Use the current REAB taxonomy and the unspent catalog allowance for eligible future uploads.
-            # Retain the request cap. Older paid and uncertain submissions remain in their original ledger.
+            - name: BYTEPLUS_VIDEO_TOPICS_V5_TRIAL_ID
+              value: production-catalog-v5-20261210-5000
+            # Use the current REAB taxonomy and v5 catalog prompt for eligible future uploads.
+            # Older paid and uncertain submissions remain in their original ledger.
             - name: BYTEPLUS_ANALYSIS_TRIAL_JSON
               value: |-
                 {
-                  "id": "production-catalog-20261203-resume",
-                  "approval_reference": "reab:20261201:production-byteplus-workflows",
+                  "id": "production-catalog-v5-20261210-5000",
+                  "approval_reference": "reab:20261210:catalog-v5-5000-approval",
                   "byte_ids": [],
-                  "profile_hash": "6b9074b2b258f556cb227fb61b607044985680800ce3ed1678203dd1db1d731f",
-                  "max_requests": 12770,
-                  "max_media_millis": 1058896000,
-                  "max_cost_microusd": 255400000,
+                  "profile_hash": "78b0f648a3581f4d463a1f4d353163c5a615e8f74ef935a7bac19072da587dc8",
+                  "max_requests": 5000,
+                  "max_media_millis": 600000000,
+                  "max_cost_microusd": 100000000,
                   "request_cost_microusd": 20000,
                   "expires_at": 1797707193813,
                   "upload_scope": {
@@ -127,18 +118,17 @@ spec:
                     "max_byte_id": 2147483647,
                     "legacy_max_byte_id": 42772,
                     "max_duration_seconds": 1200,
-                    "not_before": 1795452010000,
-                    "continue_on_uncertain_submission": true,
-                    "carry_unsubmitted_from_trial": "production-catalog-20261201-current-taxonomy"
+                    "not_before": 1796880000000,
+                    "continue_on_uncertain_submission": true
                   }
                 }
             - name: BYTEPLUS_ANALYSIS_EXECUTION_POLICY_JSON
               value: |-
                 {
-                  "trial_id": "production-catalog-20261203-resume",
+                  "trial_id": "production-catalog-v5-20261210-5000",
                   "model_version": "Dola-Seed-2.0-mini-260428",
                   "asset_sources": [],
-                  "max_provider_reads": 115165,
+                  "max_provider_reads": 40000,
                   "max_polls_per_video": 60,
                   "max_snapshots_per_video": 100,
                   "max_tokens_per_video": 100000,
