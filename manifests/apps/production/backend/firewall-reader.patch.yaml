@@ -1,0 +1,30 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: backend
+  namespace: production
+spec:
+  template:
+    spec:
+      serviceAccountName: backend
+      volumes:
+      - name: firewall-reader-token
+        projected:
+          sources:
+          - serviceAccountToken:
+              audience: sts.amazonaws.com
+              expirationSeconds: 3600
+              path: token
+      containers:
+      - name: backend
+        volumeMounts:
+        - name: firewall-reader-token
+          mountPath: /var/run/secrets/firewall-reader
+          readOnly: true
+        env:
+        - name: FIREWALL_WEB_ACL_ARN
+          value: arn:aws:wafv2:us-east-1:851725225123:global/webacl/reab-api-admin/7903df35-0cf0-4f04-98aa-d7767d68f21e
+        - name: FIREWALL_READER_ROLE_ARN
+          value: arn:aws:iam::851725225123:role/reab-production-firewall-reader
+        - name: FIREWALL_READER_TOKEN_FILE
+          value: /var/run/secrets/firewall-reader/token

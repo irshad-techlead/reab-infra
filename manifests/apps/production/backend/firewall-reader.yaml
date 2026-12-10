@@ -1,0 +1,18 @@
+# Lets the backend show what the CloudFront firewall (WAF reab-api-admin)
+# blocked on the admin Security page.
+#
+# The backend runs as this service account so that the short-lived token
+# mounted below can be exchanged for the IAM role
+# reab-production-firewall-reader. That role is read-only on that one web ACL
+# (wafv2:GetWebACL, GetRateBasedStatementManagedKeys, GetSampledRequests) plus
+# cloudwatch:GetMetricData, and trusts only production:backend.
+#
+# The account is deliberately NOT annotated with the role: EKS would then
+# inject AWS_ROLE_ARN into the pod and every other AWS client in the backend
+# would start using this role. The backend uses it only for the firewall,
+# through the FIREWALL_READER_* settings.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: backend
+  namespace: production

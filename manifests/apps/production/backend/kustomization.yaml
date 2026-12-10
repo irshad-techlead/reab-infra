@@ -7,6 +7,7 @@ resources:
 - hpa.yaml
 - pdb.yaml
 - external-secrets.yaml
+- firewall-reader.yaml
 namespace: production
 configMapGenerator:
 - name: backend-migration-runner
@@ -29,6 +30,10 @@ patches:
     kind: Service
     name: backend
 - path: dashboard-runtime.yaml
+  target:
+    kind: Deployment
+    name: backend
+- path: firewall-reader.patch.yaml
   target:
     kind: Deployment
     name: backend
