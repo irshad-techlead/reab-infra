@@ -9,3 +9,4 @@ resources:
   - policies-production.yaml
   - client-traffic-policies.yaml
   - blocked-clients.yaml
+  - cloudfront-only.yaml
