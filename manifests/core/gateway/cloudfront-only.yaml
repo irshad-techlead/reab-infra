@@ -22,6 +22,13 @@ spec:
     - group: gateway.networking.k8s.io
       kind: HTTPRoute
       name: admin-httproute
+    # api.reab.com: the API and the analytics collector path on the same host.
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: backend-httproute
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: dashboard-collector
   authorization:
     defaultAction: Deny
     rules:
