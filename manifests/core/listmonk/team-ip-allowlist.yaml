@@ -1,0 +1,68 @@
+# Listmonk's admin panel and API (listmonk.reab.com) answer only the Reab team
+# and our own servers (the backend sends mail through /api from the cluster's
+# NAT addresses). Everyone else gets 403 at the gateway.
+#
+# The pages that people who receive our emails may open stay public on their
+# own route below (longer path prefixes win over "/").
+#
+# Same team list as manifests/apps/staging/access/team-ip-allowlist.yaml and
+# manifests/core/monitoring/team-ip-allowlist.yaml: change all three together.
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: SecurityPolicy
+metadata:
+  name: team-ip-allowlist
+spec:
+  targetRefs:
+    - { group: gateway.networking.k8s.io, kind: HTTPRoute, name: listmonk-httproute }
+  authorization:
+    defaultAction: Deny
+    rules:
+      - name: reab-team
+        action: Allow
+        principal:
+          clientCIDRs:
+            # Hamza's ISP pools (IP rotates within these; seen Dec 5-10 2026)
+            - 36.255.34.0/24
+            - 202.47.44.0/22
+            # Sobhan Asim, iOS developer ("Reab Dev" build), seen 2026-12-10
+            - 182.190.162.4/32
+            # Shahbaz Khan, Android, seen 2026-12-10
+            - 45.119.30.221/32
+      - name: reab-cluster
+        action: Allow
+        principal:
+          clientCIDRs:
+            # Our EKS NAT gateways: pods that call these hosts by their public name
+            - 63.32.210.200/32
+            - 46.137.133.46/32
+            - 52.16.68.24/32
+---
+# Public Listmonk paths: unsubscribe and preference pages, tracked links, the
+# open pixel, uploaded images, static assets, bounce webhooks and the public
+# subscription API. No policy is attached to this route.
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: listmonk-public-httproute
+spec:
+  hostnames:
+    - "listmonk.reab.com"
+  parentRefs:
+    - name: production-gateway
+      namespace: production
+      kind: Gateway
+  rules:
+    - matches:
+        - { path: { type: PathPrefix, value: /subscription } }
+        - { path: { type: PathPrefix, value: /link } }
+        - { path: { type: PathPrefix, value: /campaign } }
+        - { path: { type: PathPrefix, value: /uploads } }
+        - { path: { type: PathPrefix, value: /public } }
+        - { path: { type: PathPrefix, value: /webhooks } }
+        - { path: { type: PathPrefix, value: /api/public } }
+      timeouts:
+        request: 300s
+        backendRequest: 300s
+      backendRefs:
+        - name: listmonk
+          port: 80

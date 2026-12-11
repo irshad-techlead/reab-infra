@@ -1,0 +1,38 @@
+# Grafana (monitoring.reab.com) and Uptime Kuma (uptime.reab.com) are staff
+# tools. They answer only the Reab team's addresses; everyone else gets 403 at
+# the gateway, before the tool's own sign-in page. The gateway sees the real
+# caller (PROXY protocol, production-real-client-ip).
+#
+# Same team list as manifests/apps/staging/access/team-ip-allowlist.yaml and
+# manifests/core/listmonk/team-ip-allowlist.yaml: change all three together.
+# To add someone: append their IP (/32) or their ISP range to clientCIDRs.
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: SecurityPolicy
+metadata:
+  name: team-ip-allowlist
+spec:
+  targetRefs:
+    - { group: gateway.networking.k8s.io, kind: HTTPRoute, name: grafana-httproute }
+    - { group: gateway.networking.k8s.io, kind: HTTPRoute, name: uptime-kuma-httproute }
+  authorization:
+    defaultAction: Deny
+    rules:
+      - name: reab-team
+        action: Allow
+        principal:
+          clientCIDRs:
+            # Hamza's ISP pools (IP rotates within these; seen Dec 5-10 2026)
+            - 36.255.34.0/24
+            - 202.47.44.0/22
+            # Sobhan Asim, iOS developer ("Reab Dev" build), seen 2026-12-10
+            - 182.190.162.4/32
+            # Shahbaz Khan, Android, seen 2026-12-10
+            - 45.119.30.221/32
+      - name: reab-cluster
+        action: Allow
+        principal:
+          clientCIDRs:
+            # Our EKS NAT gateways: pods that call these hosts by their public name
+            - 63.32.210.200/32
+            - 46.137.133.46/32
+            - 52.16.68.24/32

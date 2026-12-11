@@ -23,6 +23,10 @@ spec:
             timeoutSeconds: 1
             failureThreshold: 3
           env:
+            # One proxy of our own (the gateway) sits in front of TopUp, so rate
+            # limits see each caller's address. Same value as production.
+            - name: TRUST_PROXY_HOPS
+              value: "1"
             - name: REAB_API_BASE_URL
               value: http://backend
             - name: REAB_WEB_BASE_URL

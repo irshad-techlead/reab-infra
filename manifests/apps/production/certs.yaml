@@ -13,7 +13,6 @@ spec:
   dnsNames:
   - reab.com
   - ai.reab.com
-  - qdrant.reab.com
   - api.reab.com
   - www.reab.com
   - uptime.reab.com

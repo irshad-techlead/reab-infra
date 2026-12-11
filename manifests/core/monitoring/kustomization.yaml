@@ -5,3 +5,4 @@ resources:
   - uptime-kuma
   - prometheus
   - namespace.yaml
+  - team-ip-allowlist.yaml

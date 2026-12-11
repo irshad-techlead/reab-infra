@@ -6,5 +6,6 @@ resources:
   - deployment.yaml
 #  - database.yaml
   - httproute.yaml
+  - team-ip-allowlist.yaml
   - service.yaml
   - external-secrets.yaml

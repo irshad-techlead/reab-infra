@@ -33,6 +33,17 @@ spec:
     - group: gateway.networking.k8s.io
       kind: HTTPRoute
       name: topup-httproute
+    # ai.reab.com and the two log viewers (dozzle.reab.com,
+    # dozzle-topup.reab.com): same distribution since 2026-12-10.
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: recommendation-ai-httproute
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: dozzle-httproute
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: dozzle-topup-httproute
   authorization:
     defaultAction: Deny
     rules:
