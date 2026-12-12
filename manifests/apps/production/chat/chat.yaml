@@ -1,0 +1,111 @@
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: reab-chat-runtime
+spec:
+  refreshInterval: 5m
+  secretStoreRef:
+    name: aws-secrets-manager
+    kind: ClusterSecretStore
+  target:
+    name: reab-chat-runtime
+    creationPolicy: Owner
+  data:
+    - secretKey: url
+      remoteRef: {key: production/reab-chat, property: url}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: reab-chat
+spec:
+  type: ClusterIP
+  selector: {app: reab-chat}
+  ports:
+    - {name: http, port: 8090, targetPort: http}
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: reab-chat
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels: {app: reab-chat}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: reab-chat
+  annotations:
+    secret.reloader.stakater.com/reload: "backend-secrets,reab-chat-runtime"
+spec:
+  replicas: 2
+  revisionHistoryLimit: 5
+  strategy:
+    rollingUpdate: {maxUnavailable: 0, maxSurge: 1}
+  selector:
+    matchLabels: {app: reab-chat}
+  template:
+    metadata:
+      labels: {app: reab-chat}
+    spec:
+      automountServiceAccountToken: false
+      nodeSelector:
+        eks.amazonaws.com/nodegroup: default-20260306195256187000000003
+        kubernetes.io/arch: amd64
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: topology.kubernetes.io/zone
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels: {app: reab-chat}
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        seccompProfile: {type: RuntimeDefault}
+      terminationGracePeriodSeconds: 90
+      containers:
+        - name: chat
+          image: 851725225123.dkr.ecr.eu-west-1.amazonaws.com/reab-chat:production-a0a23c8@sha256:661e928580056f72f4d2475edcf063fa0c70cb8c1792baf37e2fd0015d39a5b2
+          imagePullPolicy: IfNotPresent
+          ports:
+            - {name: http, containerPort: 8090}
+          securityContext:
+            readOnlyRootFilesystem: true
+            allowPrivilegeEscalation: false
+            capabilities: {drop: ["ALL"]}
+          resources:
+            requests: {cpu: 100m, memory: 128Mi}
+            limits: {cpu: "1", memory: 768Mi}
+          readinessProbe:
+            httpGet: {port: http, path: /readyz}
+            periodSeconds: 10
+            timeoutSeconds: 5
+          livenessProbe:
+            httpGet: {port: http, path: /healthz}
+            periodSeconds: 15
+            timeoutSeconds: 3
+          env:
+            - {name: CHAT_MODE, value: production}
+            - {name: CHAT_WRITER_MODE, value: standby}
+            - {name: CHAT_PUSH_MODE, value: core}
+            - {name: CHAT_CORE_ORIGIN, value: "http://backend.production.svc.cluster.local"}
+            - {name: CHAT_PUBLIC_ORIGIN, value: "https://api.reab.com"}
+            - name: CHAT_DATABASE_URL
+              valueFrom: {secretKeyRef: {name: reab-chat-runtime, key: url}}
+            - name: CHAT_CORE_INTERNAL_KEY
+              valueFrom: {secretKeyRef: {name: backend-secrets, key: REAB_INTERNAL_API_KEY}}
+            - name: CHAT_TOPUP_PUBLISHER_KEY
+              valueFrom: {secretKeyRef: {name: backend-secrets, key: REAB_INTERNAL_API_KEY}}
+            - name: CHAT_BYTEPLUS_CDN_URL
+              valueFrom: {secretKeyRef: {name: backend-secrets, key: CHAT_BYTEPLUS_CDN_URL}}
+            - name: CHAT_BYTEPLUS_CDN_SIGNING_KEY
+              valueFrom: {secretKeyRef: {name: backend-secrets, key: CHAT_BYTEPLUS_CDN_SIGNING_KEY}}
+            - name: CHAT_BUNNY_CDN_URL
+              valueFrom: {secretKeyRef: {name: backend-secrets, key: BUNNY_CDN_URL}}
+          volumeMounts:
+            - {name: ca, mountPath: /etc/reab-chat-ca, readOnly: true}
+      volumes:
+        - name: ca
+          configMap: {name: chat-rds-trust}

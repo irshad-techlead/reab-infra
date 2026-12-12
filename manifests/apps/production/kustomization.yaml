@@ -2,6 +2,7 @@ apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
   - backend
+  - chat
   - byteplus-safety-quota
   - content-moderation-batch
   - content-moderation-byteplus-canary
@@ -18,8 +19,8 @@ namespace: production
 images:
   - name: backend
     newName: 851725225123.dkr.ecr.eu-west-1.amazonaws.com/reab-backend
-    newTag: manual-seo-layer-efb75ca4d3155f0b6f534c7c79e81d796d0d8a1a
-    digest: sha256:411d3e6116d5ab1bcc0649ca50255c1f8a470d16730858741ffbdaa443af81ef
+    newTag: manual-chat-e0ca9e97fe091dcc2ca4d376d8994d0806f568a8
+    digest: sha256:309dfef94d000342a4de44c3813b00c2480d3c49f743882bd99c85d4bffeecdc
   - name: frontend
     newName: 851725225123.dkr.ecr.eu-west-1.amazonaws.com/reab-frontend
     newTag: main-1070841b081c6723b3041869d43378f6b96e281b

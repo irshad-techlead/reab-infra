@@ -36,11 +36,19 @@ spec:
               cpu: "500m"
               memory: "1Gi"
       volumes:
+        # Operator-controlled. Flux must never undo a write pause.
+        - name: chat-ownership
+          configMap:
+            name: reab-chat-writer
         - name: backend-migration-runner
           configMap:
             name: backend-migration-runner
       containers:
         - name: backend
+          volumeMounts:
+            - name: chat-ownership
+              mountPath: /etc/reab-chat
+              readOnly: true
           lifecycle:
             preStop:
               # Allow the gateway to observe endpoint removal before SIGTERM.
@@ -50,6 +58,8 @@ spec:
             limits:
               cpu: "2"
           env:
+            - { name: CHAT_WRITER_FILE, value: "/etc/reab-chat/writer" }
+            - { name: CHAT_PUSH_PREVIEW_ORIGIN, value: "https://api.reab.com" }
             # Public API docs stay off in production. Overrides ENABLE_SWAGGER=true
             # in backend-secrets.
             - name: ENABLE_SWAGGER
