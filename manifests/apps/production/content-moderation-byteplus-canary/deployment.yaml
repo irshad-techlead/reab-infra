@@ -20,7 +20,7 @@ spec:
       automountServiceAccountToken: false
       containers:
         - name: content-moderation-byteplus-canary
-          image: 851725225123.dkr.ecr.eu-west-1.amazonaws.com/reab-moderation:manual-byteplus-c0fc2f3f988440ee4d19f3756fa038bdff41ffa9@sha256:07b6429851082ac12532905d81aa9d96d092acb541b55f4bb56ae28569738ff4
+          image: 851725225123.dkr.ecr.eu-west-1.amazonaws.com/reab-moderation:quota-fallback-983b7674d764797b066bb50ee02241d0f1b734b1@sha256:04ed39d30d1ce77c211b54cd2eb854629fab7e8eea2e920989241dcecf7e2c8f
           ports:
             - name: http
               containerPort: 8000
