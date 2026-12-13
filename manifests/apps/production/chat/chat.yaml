@@ -67,7 +67,7 @@ spec:
       terminationGracePeriodSeconds: 90
       containers:
         - name: chat
-          image: 851725225123.dkr.ecr.eu-west-1.amazonaws.com/reab-chat:production-8371749@sha256:accacf9db9e23cbf03dd391362bf0c4e55165cc264e2cf47e5c8bf0e1b2f3ca2
+          image: 851725225123.dkr.ecr.eu-west-1.amazonaws.com/reab-chat:production-f099d20@sha256:4438ca816e571844a353a70be2d1e48e463206a7648332cddc49d0a6236e1b42
           imagePullPolicy: IfNotPresent
           ports:
             - {name: http, containerPort: 8090}
