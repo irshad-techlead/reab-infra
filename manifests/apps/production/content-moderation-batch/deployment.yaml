@@ -30,6 +30,13 @@ spec:
             - name: http
               containerPort: 8000
           env:
+            - { name: CONTENT_LABEL_PROVIDER, value: byteplus }
+            - name: CONTENT_LABEL_MODELARK_ENDPOINT_ID
+              valueFrom:
+                secretKeyRef: { name: byteplus-content-labels, key: CONTENT_LABEL_MODELARK_ENDPOINT_ID }
+            - name: CONTENT_LABEL_MODELARK_API_KEY
+              valueFrom:
+                secretKeyRef: { name: byteplus-content-labels, key: CONTENT_LABEL_MODELARK_API_KEY }
             # Use production database and credentials from the existing backend secret.
             - name: DB_HOST
               valueFrom:
