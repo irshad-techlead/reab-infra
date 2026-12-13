@@ -58,6 +58,9 @@ spec:
             limits:
               cpu: "2"
           env:
+            - { name: UNIFIED_LABELS_ENABLED, value: "true" }
+            # Lifetime allowance across replicas, new uploads, backlog, and provider retries.
+            - { name: CONTENT_LABEL_BUDGET_MICROUSD, value: "100000000" }
             - { name: CHAT_WRITER_FILE, value: "/etc/reab-chat/writer" }
             - { name: CHAT_PUSH_PREVIEW_ORIGIN, value: "https://api.reab.com" }
             # Public API docs stay off in production. Overrides ENABLE_SWAGGER=true
