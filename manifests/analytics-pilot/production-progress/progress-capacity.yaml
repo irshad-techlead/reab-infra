@@ -1,0 +1,87 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: progress-capacity
+  namespace: dashboard-analytics-production
+spec:
+  schedule: "23 * * * *"
+  timeZone: Etc/UTC
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 2
+  startingDeadlineSeconds: 600
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      activeDeadlineSeconds: 180
+      template:
+        metadata:
+          labels: {app: progress-capacity}
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          enableServiceLinks: false
+          securityContext:
+            seccompProfile: {type: RuntimeDefault}
+          containers:
+          - name: capacity
+            image: 851725225123.dkr.ecr.eu-west-1.amazonaws.com/reab-backend@sha256:9e0e258175cce57dd1acb7e8000b3e107a6dcd777a289f1976b0f1f05d7901bf
+            command: [node, -e]
+            args:
+            - |
+              const { DashboardConnections } = require('./dist/creator-dashboard/reports/report-connections');
+              const { PROGRESS_ROW_LIMIT } = require('./dist/creator-dashboard/analytics/progress-limits');
+              const db = new DashboardConnections();
+              (async () => {
+                const source = await db.store();
+                const [row] = await source.query(
+                  'SELECT session_rows,member_rows FROM dashboard_progress_budget WHERE id=1'
+                );
+                const rows = [Number(row.session_rows), Number(row.member_rows)];
+                if (!rows.every(x => Number.isSafeInteger(x) && x >= 0) ||
+                    !Number.isSafeInteger(PROGRESS_ROW_LIMIT) || PROGRESS_ROW_LIMIT <= 0) throw Error();
+                console.log(JSON.stringify({sessions: rows[0], members: rows[1], limit: PROGRESS_ROW_LIMIT}));
+                if (Math.max(...rows) >= PROGRESS_ROW_LIMIT * 0.60) process.exitCode = 2;
+              })().catch(() => { console.error('Capacity check unavailable'); process.exitCode = 1; })
+                  .finally(() => db.onModuleDestroy());
+            env:
+            - name: DASHBOARD_STORE_DB_URL
+              valueFrom:
+                secretKeyRef: {name: processor-credentials, key: DASHBOARD_PROGRESS_DB_URL}
+            - {name: ANALYTICS_CA_FILE, value: /etc/analytics-tls/ca.crt}
+            resources:
+              requests: {cpu: 25m, memory: 96Mi}
+              limits: {cpu: 150m, memory: 192Mi}
+            securityContext:
+              runAsNonRoot: true
+              runAsUser: 1000
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities: {drop: [ALL]}
+            volumeMounts:
+            - {name: ca, mountPath: /etc/analytics-tls, readOnly: true}
+          volumes:
+          - name: ca
+            secret: {secretName: analytics-server-tls, items: [{key: ca.crt, path: ca.crt}]}
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: progress-capacity
+  namespace: dashboard-analytics-production
+  labels: {release: kube-prometheus-stack}
+spec:
+  groups:
+  - name: reab-progress-capacity
+    rules:
+    - alert: ReabProgressCapacityCheckFailed
+      expr: |
+        (time() - kube_cronjob_status_last_successful_time{namespace="dashboard-analytics-production",cronjob="progress-capacity"} > 5400)
+        or ((time() - kube_cronjob_created{namespace="dashboard-analytics-production",cronjob="progress-capacity"} > 5400)
+          unless on(namespace,cronjob) kube_cronjob_status_last_successful_time{namespace="dashboard-analytics-production",cronjob="progress-capacity"})
+        or absent(kube_cronjob_created{namespace="dashboard-analytics-production",cronjob="progress-capacity"})
+      for: 10m
+      labels: {severity: warning}
+      annotations:
+        summary: Progress storage reached 60 percent or the hourly check stopped succeeding
+        description: Check the latest progress-capacity job logs and report-db free space. Plan storage and retention before increasing the limit. Preserve deduplication records and counters.
