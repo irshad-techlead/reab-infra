@@ -106,6 +106,10 @@ metadata:
   namespace: proxysql-production
 spec:
   replicas: 1
+  minReadySeconds: 15
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: {maxSurge: 1, maxUnavailable: 0}
   selector:
     matchLabels:
       app: proxysql
@@ -170,6 +174,10 @@ spec:
             )
             EOF
             proxysql -f -c /etc/proxysql.cnf
+        readinessProbe:
+          tcpSocket: {port: 6033}
+          periodSeconds: 5
+          timeoutSeconds: 2
         ports:
         - containerPort: 6033   # MariaDB proxy port
         - containerPort: 6032   # Admin

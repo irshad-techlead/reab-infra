@@ -16,6 +16,8 @@ spec:
       app: recommendation-cache-worker
   template:
     metadata:
+      annotations:
+        reab.com/rds-routing: peering-20261214
       labels:
         app: recommendation-cache-worker
         log-scope: main
