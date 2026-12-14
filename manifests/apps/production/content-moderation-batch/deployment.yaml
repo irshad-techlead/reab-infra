@@ -19,6 +19,8 @@ spec:
       app: content-moderation-batch
   template:
     metadata:
+      annotations:
+        reab.com/rds-routing: peering-20261214
       labels:
         app: content-moderation-batch
     spec:
