@@ -90,6 +90,8 @@ spec:
               value: "true"
             - name: RECOMMENDATION_POOL_CACHE_ENABLED
               value: "true"
+            - name: WEB_HOME_DISCOVERY_WINDOWS_ENABLED
+              value: "true"
             - name: RECOMMENDATION_POOL_CACHE_TRAFFIC_PERCENT
               value: "100"
             # Enable only after all API replicas understand immutable creator-page sessions.
