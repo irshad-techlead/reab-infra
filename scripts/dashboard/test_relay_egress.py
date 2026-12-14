@@ -93,8 +93,13 @@ class EgressTests(unittest.TestCase):
         with patch.object(module.socket, "getaddrinfo", return_value=[(None, None, None, None, ("52.1.2.3", 3306))] * 2):
             self.assertEqual(module.resolve(), ["52.1.2.3"])
 
+    def test_peered_database_addresses(self):
+        for address in ["172.31.11.236", "172.31.29.81", "172.31.38.222", "172.31.45.184"]:
+            with patch.object(module.socket, "getaddrinfo", return_value=[(None, None, None, None, (address, 3306))]):
+                self.assertEqual(module.resolve(), [address])
+
     def test_unexpected_dns_never_changes_policy(self):
-        for address in ["127.0.0.1", "169.254.169.254", "10.0.0.1", "172.31.0.1", "0.0.0.0"]:
+        for address in ["127.0.0.1", "169.254.169.254", "10.0.0.1", "172.31.0.1", "172.31.16.3", "172.31.47.255", "172.31.48.4", "224.0.0.1", "0.0.0.0"]:
             with patch.object(module.socket, "getaddrinfo", return_value=[(None, None, None, None, (address, 3306))]):
                 with self.assertRaises(ValueError):
                     module.resolve()

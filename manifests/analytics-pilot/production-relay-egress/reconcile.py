@@ -70,9 +70,18 @@ def resolve():
         HOSTNAME, 3306, socket.AF_INET, socket.SOCK_STREAM)})
     if not 1 <= len(values) <= 4:
         raise ValueError("RDS_DNS_INVALID")
-    # This overlay supports the selected existing public RDS endpoint only. Never
-    # turn an unexpected DNS answer into access to private services/metadata.
-    if any(not ipaddress.ip_address(v).is_global for v in values):
+    # The fixed endpoint may resolve publicly during rollback or privately
+    # through EKS peering. Only emit individual /32 rules, never whole subnets.
+    subnets = [ipaddress.ip_network(cidr) for cidr in (
+        "172.31.0.0/20", "172.31.16.0/20", "172.31.32.0/20")]
+    for value in values:
+        address = ipaddress.IPv4Address(value)
+        if address.is_global and not address.is_multicast:
+            continue
+        # AWS reserves the first four and last address of each subnet.
+        if any(net.network_address + 4 <= address < net.broadcast_address
+               for net in subnets):
+            continue
         raise ValueError("RDS_DNS_INVALID")
     return values
 
