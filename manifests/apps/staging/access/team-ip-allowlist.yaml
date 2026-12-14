@@ -67,6 +67,23 @@ spec:
       backendRefs:
         - { name: backend, port: 80 }
 ---
+# The video CDN (BytePlus/CDN77 edges, no fixed IPs) asks this before serving
+# private video. The app validates the signed grant and refuses bad ones itself.
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: backend-playback-authorize-httproute
+spec:
+  hostnames: ["stg-api.reab.com"]
+  parentRefs:
+    - { name: staging-gateway, namespace: staging, kind: Gateway }
+  rules:
+    - matches:
+        - { method: GET, path: { type: Exact, value: /media-playback/authorize } }
+      timeouts: { request: 300s, backendRequest: 300s }
+      backendRefs:
+        - { name: backend, port: 80 }
+---
 # Open webhook routes on stg-topup-api.
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
