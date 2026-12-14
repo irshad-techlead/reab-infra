@@ -222,6 +222,7 @@ spec:
               value: "0"
             - name: AUTOMATION_GLOBAL_WEEKLY_CAP
               value: "3"
+            - { name: PROFILE_BYTEPLUS_FIRST, value: "true" }
             - name: COMMENT_IMAGE_MODERATION_V2_ENABLED
               value: "true"
             - name: COMMENT_IMAGE_POLICY_SERVICE_TIER
