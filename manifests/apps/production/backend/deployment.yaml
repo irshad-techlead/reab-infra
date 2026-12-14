@@ -57,7 +57,10 @@ spec:
           resources:
             limits:
               cpu: "2"
+              memory: "1536Mi"
           env:
+            # Keep headroom for native buffers and other non-heap memory.
+            - { name: NODE_OPTIONS, value: "--max-old-space-size=896" }
             - { name: UNIFIED_LABELS_ENABLED, value: "true" }
             # Lifetime allowance across replicas, new uploads, backlog, and provider retries.
             - { name: CONTENT_LABEL_BUDGET_MICROUSD, value: "100000000" }
