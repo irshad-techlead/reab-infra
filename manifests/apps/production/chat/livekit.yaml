@@ -1,0 +1,15 @@
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: reab-chat-livekit
+spec:
+  refreshInterval: 5m
+  secretStoreRef: {name: aws-secrets-manager, kind: ClusterSecretStore}
+  target: {name: reab-chat-livekit, creationPolicy: Owner}
+  data:
+    - secretKey: LIVEKIT_URL
+      remoteRef: {key: production/reab-chat-livekit, property: LIVEKIT_URL}
+    - secretKey: LIVEKIT_API_KEY
+      remoteRef: {key: production/reab-chat-livekit, property: LIVEKIT_API_KEY}
+    - secretKey: LIVEKIT_API_SECRET
+      remoteRef: {key: production/reab-chat-livekit, property: LIVEKIT_API_SECRET}
