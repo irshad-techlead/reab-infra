@@ -5,6 +5,7 @@ resources:
   - chat
   - byteplus-safety-quota
   - content-moderation-batch
+  - profile-moderation
   - content-moderation-byteplus-canary
   - frontend
   - topup
