@@ -9,6 +9,6 @@ configMapGenerator:
     files:
       - ca.pem=eu-west-1-bundle.pem
   - name: reab-chat-call-access
-    literals: ["users=133083,133084"]
+    literals: ["users=all-authenticated"]
 patches:
   - path: enable.patch.yaml
