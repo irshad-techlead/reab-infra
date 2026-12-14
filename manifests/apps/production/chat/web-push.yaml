@@ -1,0 +1,13 @@
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: reab-chat-calls-web-push
+spec:
+  refreshInterval: 5m
+  secretStoreRef: {name: aws-secrets-manager, kind: ClusterSecretStore}
+  target: {name: reab-chat-calls-web-push, creationPolicy: Owner}
+  data:
+    - secretKey: CHAT_CALL_VAPID_PRIVATE_KEY
+      remoteRef: {key: production/reab-chat-calls-web-push, property: CHAT_CALL_VAPID_PRIVATE_KEY}
+    - secretKey: CHAT_CALL_VAPID_SUBJECT
+      remoteRef: {key: production/reab-chat-calls-web-push, property: CHAT_CALL_VAPID_SUBJECT}

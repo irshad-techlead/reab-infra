@@ -3,6 +3,7 @@ kind: Kustomization
 resources:
   - chat.yaml
   - livekit.yaml
+  - web-push.yaml
   - traffic.yaml
 configMapGenerator:
   - name: chat-rds-trust
