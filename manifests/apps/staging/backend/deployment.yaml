@@ -32,7 +32,7 @@ spec:
                 seconds: 10
           resources:
             limits:
-              cpu: "2"
+              cpu: "3"
           env:
             # Four API pods plus one rollout surge fit a 40-connection primary DB budget.
             - name: DB_POOL_CONNECTION_LIMIT
