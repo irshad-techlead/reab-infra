@@ -5,6 +5,12 @@ metadata:
 spec:
   template:
     spec:
+      containers:
+        - name: gorse-serving
+          resources:
+            requests:
+              cpu: 75m
+              memory: 128Mi
       affinity:
         podAntiAffinity:
           preferredDuringSchedulingIgnoredDuringExecution:
