@@ -23,7 +23,7 @@ spec:
             - {name: CHAT_CALLS_GROUP_ENABLED, value: "true"}
             - {name: CHAT_CALL_RING_MODE, value: "off"}
             - {name: CHAT_CALL_WEB_PUSH_MODE, value: "production"}
-            - {name: CHAT_CALL_WEB_PUSH_USERS, value: "133083,133084"}
+            - {name: CHAT_CALL_WEB_PUSH_USERS, value: "all-authenticated"}
             - name: CHAT_CALL_VAPID_PRIVATE_KEY
               valueFrom: {secretKeyRef: {name: reab-chat-calls-web-push, key: CHAT_CALL_VAPID_PRIVATE_KEY}}
             - name: CHAT_CALL_VAPID_SUBJECT
