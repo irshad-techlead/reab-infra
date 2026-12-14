@@ -1,0 +1,31 @@
+# Strategic merge patch. Include only after migration and secret readiness.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: reab-chat
+spec:
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: {maxUnavailable: 0, maxSurge: 1}
+  template:
+    spec:
+      containers:
+        - name: chat
+          env:
+            - {name: CHAT_CALLS_ENABLED, value: "true"}
+            - {name: CHAT_CALLS_PRODUCTION_MODE, value: foreground}
+            - name: CHAT_CALLS_PRODUCTION_USERS
+              valueFrom: {configMapKeyRef: {name: reab-chat-call-access, key: users}}
+            - {name: CHAT_CALLS_PRIVACY_ENABLED, value: "true"}
+            - {name: CHAT_CALLS_WEBHOOK_ENABLED, value: "true"}
+            - {name: CHAT_CALLS_PLANNER_ENABLED, value: "true"}
+            - {name: CHAT_CALLS_VIDEO_ENABLED, value: "true"}
+            - {name: CHAT_CALLS_GROUP_ENABLED, value: "true"}
+            - {name: CHAT_CALL_RING_MODE, value: "off"}
+            - {name: CHAT_CALL_WEB_PUSH_MODE, value: "off"}
+            - name: LIVEKIT_URL
+              valueFrom: {secretKeyRef: {name: reab-chat-livekit, key: LIVEKIT_URL}}
+            - name: LIVEKIT_API_KEY
+              valueFrom: {secretKeyRef: {name: reab-chat-livekit, key: LIVEKIT_API_KEY}}
+            - name: LIVEKIT_API_SECRET
+              valueFrom: {secretKeyRef: {name: reab-chat-livekit, key: LIVEKIT_API_SECRET}}

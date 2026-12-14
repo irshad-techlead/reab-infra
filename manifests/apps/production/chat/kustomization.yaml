@@ -8,3 +8,7 @@ configMapGenerator:
   - name: chat-rds-trust
     files:
       - ca.pem=eu-west-1-bundle.pem
+  - name: reab-chat-call-access
+    literals: ["users=133083,133084"]
+patches:
+  - path: enable.patch.yaml
