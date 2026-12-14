@@ -38,7 +38,7 @@ kind: Deployment
 metadata:
   name: reab-chat
   annotations:
-    secret.reloader.stakater.com/reload: "backend-secrets,reab-chat-runtime,reab-chat-livekit"
+    secret.reloader.stakater.com/reload: "backend-secrets,reab-chat-runtime,reab-chat-livekit,reab-chat-calls-web-push"
 spec:
   replicas: 2
   revisionHistoryLimit: 5
@@ -67,7 +67,7 @@ spec:
       terminationGracePeriodSeconds: 90
       containers:
         - name: chat
-          image: 851725225123.dkr.ecr.eu-west-1.amazonaws.com/reab-chat:main-27e3e3ef0d918b261691c8d9b2222cc42378f5bd@sha256:9f9fdab25141e5b7920aa6e4c079eb9e336cc6f86d21879b9adebc4904dbc1ee
+          image: 851725225123.dkr.ecr.eu-west-1.amazonaws.com/reab-chat:main-160c2347fba4b58984fd29ca23c3bfd4e2b599e8@sha256:2c71281068dbaae7a72eb10906afb09279ab94c652894b4239e5c90d910b4208
           imagePullPolicy: IfNotPresent
           ports:
             - {name: http, containerPort: 8090}
