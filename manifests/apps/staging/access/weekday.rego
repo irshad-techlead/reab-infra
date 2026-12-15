@@ -32,3 +32,10 @@ team := {
     "52.16.68.24/32",
     "10.0.0.0/8",
 }
+
+# Web-only development access. Admin has a separate SecurityPolicy.
+allow if {
+    lower(input.attributes.request.http.host) in {"stg.reab.com", "stg.reab.com:443"}
+    some socket in {"socketAddress", "socket_address"}
+    net.cidr_contains("5.194.225.48/32", input.attributes.source.address[socket].address)
+}

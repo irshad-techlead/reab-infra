@@ -14,3 +14,24 @@ test_team if {
     allow with time.now_ns as 0 with input as {"attributes":{"source":{"address":{"socketAddress":{"address":"10.5.4.3"}}}}}
 }
 want(expected,i) := expected if i < 5 else := false
+
+test_web_only_after_hours if {
+    every socket in {"socketAddress", "socket_address"} {
+        every host in {"stg.reab.com", "stg.reab.com:443"} {
+            allow with time.now_ns as 0 with input as {"attributes": {
+                "source": {"address": {socket: {"address": "5.194.225.48"}}},
+                "request": {"http": {"host": host}}
+            }}
+        }
+    }
+}
+
+test_web_only_boundaries if {
+    every pair in [["stg-api.reab.com","5.194.225.48"], ["stg.reab.com","5.194.225.49"], ["stg.reab.com","5.194.225.47"]] {
+        actual := allow with time.now_ns as 0 with input as {"attributes": {
+            "source": {"address": {"socketAddress": {"address": pair[1]}}},
+            "request": {"http": {"host": pair[0], "headers": {"x-forwarded-for": "5.194.225.48"}}}
+        }}
+        actual == false
+    }
+}
