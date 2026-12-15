@@ -1,0 +1,54 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: staging-hours
+spec:
+  replicas: 2
+  selector:
+    matchLabels: {app: staging-hours}
+  template:
+    metadata:
+      labels: {app: staging-hours}
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: opa
+          image: openpolicyagent/opa:1.23.2-envoy-2@sha256:b0e9fe2c0f86c4d7dfeb61458f9510401cfb6dd0d14b2c209b58ae5ec0f9e5bc
+          args:
+            - run
+            - --server
+            - --addr=127.0.0.1:8181
+            - --diagnostic-addr=0.0.0.0:8282
+            - --set=plugins.envoy_ext_authz_grpc.addr=:9191
+            - --set=plugins.envoy_ext_authz_grpc.path=staging/allow
+            - --disable-telemetry
+            - --log-level=error
+            - /policy/weekday.rego
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: ["ALL"]}
+          readinessProbe:
+            httpGet: {path: "/health?plugins", port: 8282}
+            periodSeconds: 3
+          resources:
+            requests: {cpu: 15m, memory: 32Mi}
+            limits: {cpu: 250m, memory: 128Mi}
+          volumeMounts:
+            - {name: policy, mountPath: /policy, readOnly: true}
+      volumes:
+        - name: policy
+          configMap: {name: staging-hours}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: staging-hours
+spec:
+  selector: {app: staging-hours}
+  ports:
+    - {name: grpc, port: 9191, targetPort: 9191, appProtocol: kubernetes.io/h2c}
