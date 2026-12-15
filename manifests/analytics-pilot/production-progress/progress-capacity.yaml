@@ -18,6 +18,14 @@ spec:
         metadata:
           labels: {app: progress-capacity}
         spec:
+          nodeSelector:
+            workload: dashboard-analytics
+            analytics-environment: production
+          tolerations:
+            - key: workload
+              operator: Equal
+              value: dashboard-analytics
+              effect: NoSchedule
           restartPolicy: Never
           automountServiceAccountToken: false
           enableServiceLinks: false

@@ -46,6 +46,14 @@ spec:
               value: "true"
             - name: BOUNDED_WEB_HOME_PREPARE_ENABLED
               value: "true"
+            - name: WEB_HOME_SIGNED_WINDOWS_ENABLED
+              value: "true"
+            - name: WEB_HOME_DEEP_POOL_ENABLED
+              value: "true"
+            - name: WEB_HOME_RESERVE_ENABLED
+              value: "true"
+            - name: WEB_HOME_REDIS_RESERVE_ENABLED
+              value: "true"
             - name: MOBILE_HOME_COMPACT_ENABLED
               value: "true"
           resources:

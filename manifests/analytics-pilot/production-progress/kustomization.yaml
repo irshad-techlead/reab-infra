@@ -4,6 +4,17 @@ resources:
   - ../production-rollout
   - progress-capacity.yaml
 patches:
+  # Include the progress-capacity job in the concurrent job budget.
+  - target:
+      kind: ResourceQuota
+      name: analytics-budget
+    patch: |
+      - op: replace
+        path: /spec/hard/pods
+        value: '14'
+      - op: replace
+        path: /spec/hard/limits.cpu
+        value: 4350m
   - target:
       kind: ConfigMap
       name: analytics-runtime
