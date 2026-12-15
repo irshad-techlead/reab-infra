@@ -10,7 +10,7 @@ test_boundaries if {
     }
 }
 test_team if {
-    count(team) == 8
+    count(team) == 9
     allow with time.now_ns as 0 with input as {"attributes":{"source":{"address":{"socketAddress":{"address":"10.5.4.3"}}}}}
 }
 want(expected,i) := expected if i < 5 else := false

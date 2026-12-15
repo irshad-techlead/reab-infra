@@ -21,6 +21,8 @@ spec:
             - 182.190.0.0/16
             # Shahbaz Khan, Android, seen 2026-12-10
             - 45.119.30.221/32
+            # Shahbaz Khan, home ISP range (Tata Play, IP rotates), added 2026-12-15
+            - 45.127.45.0/24
       - name: reab-cluster
         action: Allow
         principal:
@@ -54,6 +56,8 @@ spec:
             - 182.190.0.0/16
             # Shahbaz Khan, Android, seen 2026-12-10
             - 45.119.30.221/32
+            # Shahbaz Khan, home ISP range (Tata Play, IP rotates), added 2026-12-15
+            - 45.127.45.0/24
       - name: reab-cluster
         action: Allow
         principal:
