@@ -34,6 +34,17 @@ spec:
             limits:
               cpu: "3"
           env:
+            # Keep Sessions inactive until terms and service readiness are verified.
+            - name: SESSIONS_DRAFTS_ENABLED
+              value: "false"
+            - name: SESSIONS_JOBS_ENABLED
+              value: "false"
+            - name: SESSIONS_MAIL_ENABLED
+              value: "false"
+            - name: SESSIONS_CREATOR_MAIL_ENABLED
+              value: "false"
+            - name: SESSIONS_WEB_ORIGIN
+              value: "https://stg.reab.com"
             # Four API pods plus one rollout surge fit a 40-connection primary DB budget.
             - name: DB_POOL_CONNECTION_LIMIT
               value: "8"
