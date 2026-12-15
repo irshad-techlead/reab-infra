@@ -1,0 +1,49 @@
+apiVersion: cert-manager.io/v1
+kind: Issuer
+metadata:
+  name: sessions-chat-bootstrap
+  namespace: staging
+spec:
+  selfSigned: {}
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: sessions-chat-root
+  namespace: staging
+spec:
+  isCA: true
+  commonName: sessions-chat-staging-root
+  secretName: sessions-chat-root
+  duration: 8760h
+  privateKey:
+    algorithm: ECDSA
+    size: 256
+  issuerRef:
+    name: sessions-chat-bootstrap
+    kind: Issuer
+---
+apiVersion: cert-manager.io/v1
+kind: Issuer
+metadata:
+  name: sessions-chat-ca
+  namespace: staging
+spec:
+  ca:
+    secretName: sessions-chat-root
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: sessions-chat-tls
+  namespace: staging
+spec:
+  dnsNames:
+    - sessions-chat.envoy.svc.cluster.local
+  secretName: sessions-chat-tls
+  privateKey:
+    algorithm: ECDSA
+    size: 256
+  issuerRef:
+    name: sessions-chat-ca
+    kind: Issuer
