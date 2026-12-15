@@ -1,0 +1,14 @@
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: BackendTrafficPolicy
+metadata:
+  name: backend-idle-timeout
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: backend-httproute
+  timeout:
+    http:
+      # Retire idle upstream sockets before Node closes them at 5s.
+      # Active requests retain the HTTPRoute's 300s deadlines.
+      connectionIdleTimeout: 3s

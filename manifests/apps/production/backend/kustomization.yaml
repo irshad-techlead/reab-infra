@@ -4,6 +4,7 @@ resources:
 - recommendation-worker.yaml
 - ../../base/backend
 - httproute.yaml
+- idle-timeout.yaml
 - hpa.yaml
 - pdb.yaml
 - external-secrets.yaml
