@@ -1,0 +1,67 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: worker-guard
+  annotations:
+    eks.amazonaws.com/role-arn: arn:aws:iam::851725225123:role/reab-worker-guard-Publisher
+    eks.amazonaws.com/sts-regional-endpoints: "true"
+automountServiceAccountToken: false
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: worker-guard
+spec:
+  schedule: "*/5 * * * *"
+  timeZone: Etc/UTC
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 45
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      activeDeadlineSeconds: 150
+      backoffLimit: 1
+      template:
+        spec:
+          serviceAccountName: worker-guard
+          automountServiceAccountToken: false
+          restartPolicy: Never
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 10001
+            runAsGroup: 10001
+            fsGroup: 10001
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: collect
+              image: public.ecr.aws/lambda/python:3.13@sha256:776bbf0b2d809b0a78067567a26dd35b711d02f80cbf516e430c309d8a5da452
+              command: ["/var/lang/bin/python3", "-Bu", "/code/collect.py"]
+              env:
+                - name: PUBLISH
+                  value: "yes"
+                - name: AWS_EC2_METADATA_DISABLED
+                  value: "true"
+                - name: AWS_DEFAULT_REGION
+                  value: eu-west-1
+              resources:
+                requests:
+                  cpu: 20m
+                  memory: 64Mi
+                limits:
+                  cpu: 300m
+                  memory: 192Mi
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: ["ALL"]
+              volumeMounts:
+                - name: code
+                  mountPath: /code
+                  readOnly: true
+          volumes:
+            - name: code
+              configMap:
+                name: worker-guard-code

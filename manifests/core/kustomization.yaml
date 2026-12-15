@@ -17,3 +17,4 @@ resources:
   - proxysql
   - qdrant
   - redis
+  - worker-guard
