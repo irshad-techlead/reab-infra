@@ -2,6 +2,7 @@
 import json
 import os
 import ssl
+import time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from urllib.error import HTTPError
@@ -66,6 +67,8 @@ def scale(ns, kind, name, desired):
         api(path, {"metadata": {"resourceVersion": scale_obj["metadata"]["resourceVersion"]},
                    "spec": {"replicas": desired}})
         print(ns, name, old, "->", desired, flush=True)
+    if desired:
+        return old > 0
     return old == 0 and scale_obj.get("status", {}).get("replicas", 0) == 0
 
 
@@ -101,8 +104,11 @@ def reconcile(awake, preflight=False):
             return False
 
     if awake:
-        for target in STORES:
-            run(scale, *target, 1)
+        started = [run(scale, *target, 1) for target in STORES]
+        if not all(started):
+            # Allow time for disk attachment before starting migrations. Pods
+            # still use their normal startup retries and readiness checks.
+            time.sleep(60)
     drained = run(backend, awake)
     for name, count in APPS.items():
         stopped = run(scale, "staging", "deployments", name, count if awake else 0)

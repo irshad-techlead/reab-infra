@@ -37,7 +37,7 @@ class Workday(unittest.TestCase):
                 writes.append(name)
             value = counts.get(name, 1)
             return {"metadata": {"resourceVersion": "2"}, "spec": {"replicas": value}, "status": {"replicas": value}}
-        with patch.object(job, "api", simulate):
+        with patch.object(job, "api", simulate), patch.object(job.time, "sleep") as warmup:
             job.reconcile(True)
             self.assertFalse(writes)
             job.reconcile(False)
@@ -50,6 +50,7 @@ class Workday(unittest.TestCase):
             job.reconcile(False)
             self.assertFalse(writes)
             job.reconcile(True)
+            warmup.assert_called_once_with(60)
             self.assertEqual(writes[:len(job.STORES)], [t[2] for t in job.STORES])
             self.assertFalse(annotations)
             self.assertTrue(all(counts[k] == n for k,n in job.APPS.items()))
