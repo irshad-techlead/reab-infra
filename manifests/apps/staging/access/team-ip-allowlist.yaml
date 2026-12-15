@@ -7,6 +7,38 @@ metadata:
 spec:
   targetRefs:
     - { group: gateway.networking.k8s.io, kind: HTTPRoute, name: topup-httproute }
+  authorization:
+    defaultAction: Deny
+    rules:
+      - name: reab-team
+        action: Allow
+        principal:
+          clientCIDRs:
+            # Hamza's ISP pools (IP rotates within these; seen Dec 5-10 2026)
+            - 36.255.34.0/24
+            - 202.47.44.0/22
+            # Sobhan Asim, iOS developer: PTCL dynamic IP, so the whole PTCL block
+            - 182.190.0.0/16
+            # Shahbaz Khan, Android, seen 2026-12-10
+            - 45.119.30.221/32
+      - name: reab-cluster
+        action: Allow
+        principal:
+          clientCIDRs:
+            # Our EKS NAT gateways: stg.reab.com / stg-admin server-side calls to the APIs
+            - 63.32.210.200/32
+            - 46.137.133.46/32
+            - 52.16.68.24/32
+            # In-cluster traffic
+            - 10.0.0.0/8
+---
+# Separate policy so admin-only IPs cannot reach top-up or change public hours.
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: SecurityPolicy
+metadata:
+  name: staging-admin-ip-allowlist
+spec:
+  targetRefs:
     - { group: gateway.networking.k8s.io, kind: HTTPRoute, name: admin-httproute }
   authorization:
     defaultAction: Deny
@@ -32,6 +64,11 @@ spec:
             - 52.16.68.24/32
             # In-cluster traffic
             - 10.0.0.0/8
+      - name: admin-only
+        action: Allow
+        principal:
+          clientCIDRs:
+            - 5.194.225.48/32
 ---
 # Open webhook routes on stg-api (longer path prefixes win over "/").
 apiVersion: gateway.networking.k8s.io/v1
