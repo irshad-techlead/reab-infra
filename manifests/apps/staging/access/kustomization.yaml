@@ -2,3 +2,7 @@ apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
   - team-ip-allowlist.yaml
+  - weekday-access.yaml
+configMapGenerator:
+  - name: staging-hours
+    files: [weekday.rego]
