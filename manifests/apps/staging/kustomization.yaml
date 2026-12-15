@@ -22,8 +22,8 @@ images:
     digest: sha256:6af6490460b566e7acf1fe424b5158a755c917cdf7c196ce747a3c5c856cacb2
   - name: backend
     newName: 851725225123.dkr.ecr.eu-west-1.amazonaws.com/reab-backend
-    digest: sha256:ee8d32ea9c2956b8ae357bbe1de6b62d989bf7b790721d8f6e856af062a0d99b
-    newTag: staging-ae16e960134f4785dc3e858dc31bc755e9748adf
+    digest: sha256:749aa43ffa483b5d06a3d383bfa7809e6971d7066dd07ead9fa15c6831ad20b7
+    newTag: staging-e2f2a0f3670454d608094dcb4c6e8fca2fff1f18
   - name: frontend
     newName: 851725225123.dkr.ecr.eu-west-1.amazonaws.com/reab-frontend
     newTag: staging-a895f04957701f1c7a76fe983734f1fbdc295664-r49498449872-1
