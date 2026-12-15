@@ -4,5 +4,5 @@ resources:
   - rbac.yaml
   - cron.yaml
 configMapGenerator:
-  - name: staging-workday
+  - name: staging-workday-code
     files: [reconcile.py]

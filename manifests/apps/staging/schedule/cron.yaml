@@ -45,4 +45,4 @@ spec:
           volumes:
             - name: code
               configMap:
-                name: staging-workday
+                name: staging-workday-code
