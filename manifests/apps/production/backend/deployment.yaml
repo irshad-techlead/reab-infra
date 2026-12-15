@@ -183,6 +183,42 @@ spec:
               value: "10"
             - name: BOUNDED_WEB_GUEST_HOME_ENABLED
               value: "true"
+            - name: WEB_HOME_SIGNED_WINDOWS_ENABLED
+              value: "true"
+            - name: WEB_HOME_DEEP_POOL_ENABLED
+              value: "true"
+            - name: WEB_HOME_RESERVE_ENABLED
+              value: "true"
+            - name: WEB_HOME_REDIS_RESERVE_ENABLED
+              value: "true"
+            - name: WEB_HOME_PAGE_REFILL_ENABLED
+              value: "true"
+            - name: WEB_HOME_DEEP_RECOVERY_ENABLED
+              value: "true"
+            - name: WEB_HOME_WINDOW_HISTORY_ENABLED
+              value: "true"
+            - name: WEB_HOME_BOUNDED_READ_LIMIT_ENABLED
+              value: "true"
+            - name: WEB_HOME_FAST_HISTORY_ENABLED
+              value: "true"
+            - name: WEB_HOME_SINGLE_PASS_HISTORY_ENABLED
+              value: "true"
+            - name: WEB_HOME_DEEP_COLD_SHARED_ENABLED
+              value: "true"
+            - name: WEB_HOME_DEEP_COLD_EXTENDED_ENABLED
+              value: "true"
+            - name: WEB_HOME_PRIORITY_RECENT_ENABLED
+              value: "true"
+            - name: WEB_HOME_BACKGROUND_RANKING_ENABLED
+              value: "true"
+            - name: WEB_HOME_COMPACT_CARDS_ENABLED
+              value: "true"
+            - name: WEB_HOME_SHARED_TOTALS_ENABLED
+              value: "true"
+            - name: WEB_HOME_BOUNDED_READ_LIMIT
+              value: "5"
+            - name: BOUNDED_WEB_HOME_ACCOUNT_HASH
+              value: "c8ba580eea5f9c57ce04655528cbb14af4a2fdba236099caea7ff9fb5fb31dcb"
             - name: MOBILE_HOME_COMPACT_ENABLED
               value: "true"
             - name: MOBILE_HOME_COMPACT_TRAFFIC_PERCENT
