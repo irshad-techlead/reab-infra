@@ -13,3 +13,5 @@ spec:
           env:
             - name: VIDEO_LAB_ENABLED
               value: "true"
+            - name: SESSIONS_WEB_ENABLED
+              value: "true"
