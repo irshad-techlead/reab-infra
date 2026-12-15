@@ -1,0 +1,48 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: staging-workday
+spec:
+  schedule: "*/5 * * * *"
+  timeZone: Asia/Dubai
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 120
+  successfulJobsHistoryLimit: 2
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      activeDeadlineSeconds: 230
+      backoffLimit: 1
+      template:
+        metadata:
+          labels:
+            app: staging-workday
+        spec:
+          serviceAccountName: staging-workday
+          restartPolicy: Never
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65532
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: schedule
+              image: python:3.13-alpine@sha256:b47659d21a60135f52f162f9a9234784dcef99bdbaf6cd57c8486bfd0eddb29d
+              command: ["python3", "-IBu", "/schedule/reconcile.py"]
+              env: [{name: PREFLIGHT, value: "1"}]
+              resources:
+                requests: {cpu: 10m, memory: 32Mi}
+                limits: {cpu: 200m, memory: 64Mi}
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: ["ALL"]
+              volumeMounts:
+                - name: code
+                  mountPath: /schedule
+                  readOnly: true
+          volumes:
+            - name: code
+              configMap:
+                name: staging-workday

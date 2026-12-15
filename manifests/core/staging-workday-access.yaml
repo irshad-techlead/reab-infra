@@ -1,0 +1,74 @@
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: staging-workday
+  namespace: qdrant-staging
+rules:
+  - apiGroups: [apps]
+    resources: [statefulsets/scale]
+    resourceNames: [qdrant]
+    verbs: [get, patch]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: staging-workday
+  namespace: qdrant-staging
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: staging-workday
+subjects:
+  - kind: ServiceAccount
+    name: staging-workday
+    namespace: staging
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: staging-workday
+  namespace: gorse-redis-staging
+rules:
+  - apiGroups: [apps]
+    resources: [statefulsets/scale]
+    resourceNames: [gorse-redis-master]
+    verbs: [get, patch]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: staging-workday
+  namespace: gorse-redis-staging
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: staging-workday
+subjects:
+  - kind: ServiceAccount
+    name: staging-workday
+    namespace: staging
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: staging-workday
+  namespace: proxysql-staging
+rules:
+  - apiGroups: [apps]
+    resources: [deployments/scale]
+    resourceNames: [proxysql]
+    verbs: [get, patch]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: staging-workday
+  namespace: proxysql-staging
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: staging-workday
+subjects:
+  - kind: ServiceAccount
+    name: staging-workday
+    namespace: staging

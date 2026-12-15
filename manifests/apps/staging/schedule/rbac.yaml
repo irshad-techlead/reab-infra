@@ -1,0 +1,46 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: staging-workday
+  namespace: staging
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: staging-workday
+  namespace: staging
+rules:
+  - apiGroups: [apps]
+    resources: [deployments/scale]
+    resourceNames: [admin, frontend, topup, content-moderation, recommendation-ai, recommendation-cache-worker, gorse, gorse-serving, dozzle, dozzle-topup, qa-start-lock-candidate, reab-chat-calls-qa, reab-chat-calls-signal-qa, reab-chat-push-core, reab-chat-sandbox, reab-chat-signal-qa]
+    verbs: [get, patch]
+  - apiGroups: [apps]
+    resources: [deployments/scale]
+    resourceNames: [backend]
+    verbs: [get]
+  - apiGroups: [apps]
+    resources: [statefulsets/scale]
+    resourceNames: [reab-chat-calls-qa-postgres, reab-chat-sandbox-postgres, reab-chat-signal-qa-postgres]
+    verbs: [get, patch]
+  - apiGroups: [keda.sh]
+    resources: [scaledobjects]
+    resourceNames: [backend-scaledobject]
+    verbs: [get, patch]
+  - apiGroups: [batch]
+    resources: [cronjobs]
+    resourceNames: [staging-workday]
+    verbs: [get]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: staging-workday
+  namespace: staging
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: staging-workday
+subjects:
+  - kind: ServiceAccount
+    name: staging-workday
+    namespace: staging

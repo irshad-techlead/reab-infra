@@ -4,7 +4,7 @@ metadata:
   name: proxysql
   namespace: proxysql-staging
 spec:
-  replicas: 1
+  # Scale is managed by staging-workday.
   # Avoid routing staging connections to two databases during cutover.
   strategy:
     type: Recreate
