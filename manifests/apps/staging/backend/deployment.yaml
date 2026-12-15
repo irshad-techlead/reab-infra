@@ -92,6 +92,65 @@ spec:
               value: "true"
             - name: WEB_HOME_DISCOVERY_WINDOWS_ENABLED
               value: "true"
+            # Staging Home release. Publish worker pools before enabling API reads.
+            - name: WEB_HOME_PREPARED_DISCOVERY_ENABLED
+              value: "true"
+            - name: WEB_HOME_DEEP_POOL_ENABLED
+              value: "true"
+            - name: WEB_HOME_RESERVE_ENABLED
+              value: "true"
+            - name: WEB_HOME_REDIS_RESERVE_ENABLED
+              value: "true"
+            - name: WEB_HOME_BATCH_DISCOVERY_ENABLED
+              value: "true"
+            - name: WEB_HOME_COMPACT_CARDS_ENABLED
+              value: "true"
+            - name: WEB_HOME_DISCOVERY_BACKUP_ENABLED
+              value: "true"
+            - name: WEB_HOME_FAST_HANDOFF_ENABLED
+              value: "true"
+            - name: WEB_HOME_FAST_HISTORY_ENABLED
+              value: "true"
+            - name: WEB_HOME_HANDOFF_CONCURRENCY_ENABLED
+              value: "true"
+            - name: WEB_HOME_NARROW_FRESH_ENABLED
+              value: "true"
+            - name: WEB_HOME_PAGE_REFILL_ENABLED
+              value: "true"
+            - name: WEB_HOME_SHARED_TOTALS_ENABLED
+              value: "true"
+            - name: WEB_HOME_SQL_FALLBACK_ENABLED
+              value: "true"
+            - name: WEB_HOME_BACKGROUND_RANKING_ENABLED
+              value: "true"
+            - name: WEB_HOME_BOUNDED_READ_LIMIT_ENABLED
+              value: "true"
+            - name: WEB_HOME_DEEP_COLD_EXTENDED_ENABLED
+              value: "true"
+            - name: WEB_HOME_DEEP_COLD_SHARED_ENABLED
+              value: "true"
+            - name: WEB_HOME_DEEP_RECOVERY_ENABLED
+              value: "true"
+            - name: WEB_HOME_INITIAL_HISTORY_ENABLED
+              value: "true"
+            - name: WEB_HOME_PRIORITY_RECENT_ENABLED
+              value: "true"
+            - name: WEB_HOME_RETURNING_START_ENABLED
+              value: "true"
+            - name: WEB_HOME_SINGLE_PASS_HISTORY_ENABLED
+              value: "true"
+            - name: WEB_HOME_WINDOW_HISTORY_ENABLED
+              value: "true"
+            - name: MEDIA_PLAYBACK_BATCH_STATE_ENABLED
+              value: "true"
+            - name: MEDIA_PLAYBACK_COALESCE_ENABLED
+              value: "true"
+            - name: MEDIA_PLAYBACK_COMPACT_WALK_ENABLED
+              value: "true"
+            - name: MEDIA_PLAYBACK_VERIFY_REUSE_ENABLED
+              value: "true"
+            - name: WEB_HOME_BOUNDED_READ_LIMIT
+              value: "5"
             - name: RECOMMENDATION_POOL_CACHE_TRAFFIC_PERCENT
               value: "100"
             # Enable only after all API replicas understand immutable creator-page sessions.
