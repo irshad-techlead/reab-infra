@@ -69,6 +69,8 @@ spec:
         principal:
           clientCIDRs:
             - 5.194.225.48/32
+            # Hamza, outside his usual ISP pools, seen 2026-12-15
+            - 202.47.55.48/32
 ---
 # Open webhook routes on stg-api (longer path prefixes win over "/").
 apiVersion: gateway.networking.k8s.io/v1
