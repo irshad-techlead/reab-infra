@@ -28,6 +28,9 @@ spec:
           containers:
             - name: schedule
               image: python:3.13-alpine@sha256:b47659d21a60135f52f162f9a9234784dcef99bdbaf6cd57c8486bfd0eddb29d
+              env:
+                - name: STAGING_ALWAYS_ON
+                  value: "true"
               command: ["python3", "-IBu", "/schedule/reconcile.py"]
               resources:
                 requests: {cpu: 10m, memory: 32Mi}

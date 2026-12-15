@@ -18,6 +18,11 @@ class Workday(unittest.TestCase):
             self.assertTrue(job.open_now(now, int(now.timestamp()) + 60))
             self.assertEqual(job.open_now(now, int(now.timestamp())), expected)
 
+    @patch.dict(job.os.environ, {"STAGING_ALWAYS_ON": "true"})
+    def test_continuous(self):
+        for date in ("2026-12-15T19:59", "2026-12-19T21:00", "2026-12-20T03:00"):
+            self.assertTrue(job.open_now(datetime.fromisoformat(date).replace(tzinfo=timezone.utc), None))
+
     def test_cycle(self):
         counts, writes, annotations = {}, [], {}
         def simulate(path, patch=None):
@@ -36,7 +41,7 @@ class Workday(unittest.TestCase):
                 counts[name] = patch["spec"]["replicas"]
                 writes.append(name)
             value = counts.get(name, 1)
-            return {"metadata": {"resourceVersion": "2"}, "spec": {"replicas": value}, "status": {"replicas": value}}
+            return {"metadata": {"resourceVersion": "2"}, "spec": {"replicas": value} if value else {}, "status": {"replicas": value}}
         with patch.object(job, "api", simulate), patch.object(job.time, "sleep") as warmup:
             job.reconcile(True)
             self.assertFalse(writes)

@@ -34,6 +34,8 @@ STORES = [
 
 
 def open_now(now, until):
+    if os.getenv("STAGING_ALWAYS_ON") == "true":
+        return True
     local = now.astimezone(DUBAI)
     return (local.weekday() < 5 and 450 <= local.hour * 60 + local.minute < 1200
             or now.timestamp() < int(until or 0))
@@ -61,7 +63,8 @@ def scale(ns, kind, name, desired):
         if error.code == 404 and (name.startswith("qa-") or name.startswith("reab-chat-")):
             return True
         raise
-    old = scale_obj["spec"]["replicas"]
+    # Scale v1 omits spec.replicas when it is zero.
+    old = scale_obj["spec"].get("replicas", 0)
     # Never reduce a positive daytime HPA count or fight a manual scale-up.
     if bool(old) != bool(desired):
         api(path, {"metadata": {"resourceVersion": scale_obj["metadata"]["resourceVersion"]},
@@ -88,7 +91,7 @@ def backend(awake):
     # KEDA owns backend scaling. Do not stop dependencies until it drains.
     if not awake:
         status = api("/apis/apps/v1/namespaces/staging/deployments/backend/scale")
-        return status["spec"]["replicas"] == 0 and status.get("status", {}).get("replicas", 0) == 0
+        return status["spec"].get("replicas", 0) == 0 and status.get("status", {}).get("replicas", 0) == 0
     return True
 
 
