@@ -22,8 +22,8 @@ images:
     digest: sha256:6af6490460b566e7acf1fe424b5158a755c917cdf7c196ce747a3c5c856cacb2
   - name: backend
     newName: 851725225123.dkr.ecr.eu-west-1.amazonaws.com/reab-backend
-    digest: sha256:f29c7fbd01caba0af99bda15cd475983bf0f6de87704708b5fb15a273a600420
-    newTag: staging-87452fb052cad3110d8e6dc215ea0329bf261ef4
+    digest: sha256:93c4383827348b4a88af2099d0e80cd32c47927d2d3f272d6e78f7bb41575c92
+    newTag: staging-535ee059dc87187f1c8472d9dcf58aa741e92cfd
   - name: frontend
     newName: 851725225123.dkr.ecr.eu-west-1.amazonaws.com/reab-frontend
     newTag: staging-a419d2d4ebf90ef6496065d0b78046239e5d0ab4-r49294461131-1
@@ -40,12 +40,8 @@ images:
     newName: 851725225123.dkr.ecr.eu-west-1.amazonaws.com/reab-admin
     newTag: staging-c3933ade295e5168bc990350a2d8639e5ff17d79
     digest: sha256:316843922ceaba187f5cbe01d78d96396374f5ec90fa455863ab213483f52d5c
-
-# Let the workday controller and HPAs own scale, including zero overnight.
 patches:
   - target:
       kind: Deployment
-      name: '^(admin|content-moderation|dozzle|dozzle-topup|frontend|gorse|gorse-serving|recommendation-ai|recommendation-cache-worker|topup)$'
-    patch: |-
-      - op: remove
-        path: /spec/replicas
+      name: ^(admin|content-moderation|dozzle|dozzle-topup|frontend|gorse|gorse-serving|recommendation-ai|recommendation-cache-worker|topup)$
+    patch: "- op: remove\n  path: /spec/replicas"
