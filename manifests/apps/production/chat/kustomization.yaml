@@ -4,6 +4,7 @@ resources:
   - chat.yaml
   - livekit.yaml
   - web-push.yaml
+  - web-enrollment-qa.yaml
   - traffic.yaml
 configMapGenerator:
   - name: chat-rds-trust

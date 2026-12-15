@@ -12,6 +12,10 @@ spec:
       containers:
         - name: chat
           env:
+            - name: CHAT_WEB_ENROLLMENT_QA
+              value: "true"
+            - name: CHAT_WEB_ENROLLMENT_KEY
+              valueFrom: {secretKeyRef: {name: reab-chat-web-enrollment-qa, key: CHAT_WEB_ENROLLMENT_KEY}}
             - {name: CHAT_CALLS_ENABLED, value: "true"}
             - {name: CHAT_CALLS_PRODUCTION_MODE, value: foreground}
             - name: CHAT_CALLS_PRODUCTION_USERS
