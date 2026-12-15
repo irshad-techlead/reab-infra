@@ -24,6 +24,10 @@ spec:
             timeoutSeconds: 1
             failureThreshold: 3
           env:
+            - name: CHAT_WEB_ENROLLMENT_QA
+              value: "true"
+            - name: CHAT_WEB_ENROLLMENT_KEY
+              valueFrom: {secretKeyRef: {name: reab-chat-web-enrollment-qa, key: CHAT_WEB_ENROLLMENT_KEY}}
             # Backend account binding and staging payment/delivery checks passed.
             - name: TOPUP_RECURRING_CARD_WEB_ENABLED
               value: "true"
