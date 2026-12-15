@@ -1,0 +1,11 @@
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: reab-chat-web-enrollment-qa
+spec:
+  refreshInterval: 5m
+  secretStoreRef: {name: aws-secrets-manager, kind: ClusterSecretStore}
+  target: {name: reab-chat-web-enrollment-qa, creationPolicy: Owner}
+  data:
+    - secretKey: CHAT_WEB_ENROLLMENT_KEY
+      remoteRef: {key: production/reab-chat-web-enrollment-qa, property: CHAT_WEB_ENROLLMENT_KEY}
