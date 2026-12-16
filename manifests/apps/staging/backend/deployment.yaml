@@ -43,6 +43,40 @@ spec:
               value: "false"
             - name: SESSIONS_CREATOR_MAIL_ENABLED
               value: "false"
+            - name: CHAT_SESSIONS_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: reab-sessions-chat
+                  key: CHAT_SESSIONS_KEY
+            - name: SESSIONS_CALENDAR_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: reab-sessions-calendar
+                  key: SESSIONS_CALENDAR_KEY
+                  optional: true
+            - name: SESSIONS_CHAT_CA_PEM
+              valueFrom:
+                secretKeyRef:
+                  name: sessions-chat-tls
+                  key: ca.crt
+            - name: SESSIONS_CHAT_ORIGIN
+              value: https://sessions-chat.envoy.svc.cluster.local
+            - name: SESSIONS_TOS_BUCKET
+              value: reab-sessions-staging
+            - name: SESSIONS_TOS_REGION
+              value: ap-southeast-1
+            - name: SESSIONS_TOS_ENDPOINT
+              value: https://tos-ap-southeast-1.bytepluses.com
+            - name: SESSIONS_TOS_READ_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: reab-sessions-tos-api
+                  key: SESSIONS_TOS_READ_KEY
+            - name: SESSIONS_TOS_READ_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: reab-sessions-tos-api
+                  key: SESSIONS_TOS_READ_SECRET
             - name: SESSIONS_WEB_ORIGIN
               value: "https://stg.reab.com"
             # Four API pods plus one rollout surge fit a 40-connection primary DB budget.

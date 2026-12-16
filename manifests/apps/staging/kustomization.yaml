@@ -18,6 +18,7 @@ resources:
   - sessions/certificates.yaml
   - sessions/gateway.yaml
   - sessions/chat-ingress.yaml
+  - sessions/route.yaml
 namespace: staging
 images:
   - name: content-moderation
