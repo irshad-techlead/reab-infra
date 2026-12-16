@@ -1,0 +1,70 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: vod-acme
+automountServiceAccountToken: false
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: vod-acme-token
+rules:
+  - apiGroups: [""]
+    resources: [serviceaccounts/token]
+    resourceNames: [vod-acme]
+    verbs: [create]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: vod-acme-token
+subjects:
+  - kind: ServiceAccount
+    name: cert-manager
+    namespace: cert-manager
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: vod-acme-token
+---
+apiVersion: cert-manager.io/v1
+kind: Issuer
+metadata:
+  name: vod-dns01
+spec:
+  acme:
+    server: https://acme-v02.api.letsencrypt.org/directory
+    privateKeySecretRef:
+      name: vod-dns01-account
+    solvers:
+      - selector:
+          dnsNames:
+            - vod.reab.com
+            - reab-vod-space-images.reab.com
+        dns01:
+          route53:
+            region: eu-west-1
+            hostedZoneID: Z02591771EYN0BSWT9VFB
+            role: arn:aws:iam::851725225123:role/reab-production-vod-acme
+            auth:
+              kubernetes:
+                serviceAccountRef:
+                  name: vod-acme
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: vod-playback
+spec:
+  secretName: vod-playback-tls
+  renewBeforePercentage: 33
+  privateKey:
+    algorithm: RSA
+    size: 2048
+    rotationPolicy: Always
+  issuerRef:
+    name: vod-dns01
+    kind: Issuer
+  dnsNames:
+    - vod.reab.com
+    - reab-vod-space-images.reab.com

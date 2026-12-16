@@ -4,6 +4,7 @@ resources:
   - backend
   - chat
   - byteplus-safety-quota
+  - vod-certificate
   - content-moderation-batch
   - profile-moderation
   - content-moderation-byteplus-canary

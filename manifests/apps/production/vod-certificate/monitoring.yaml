@@ -1,0 +1,24 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: vod-certificate-sync
+  labels:
+    release: kube-prometheus-stack
+spec:
+  groups:
+    - name: reab.vod-certificate
+      rules:
+        - alert: ReabVodCertificateSyncOverdue
+          expr: |
+            time() - (
+              kube_cronjob_status_last_successful_time{namespace="production",cronjob="vod-certificate-sync"}
+              or on(namespace,cronjob)
+              kube_cronjob_created{namespace="production",cronjob="vod-certificate-sync"}
+            ) > 36 * 3600
+          for: 15m
+          labels:
+            severity: warning
+            namespace: production
+          annotations:
+            summary: Production VOD certificate sync has missed its daily check
+            description: Check the vod-certificate-sync job and verify both public TLS fingerprints before changing the certificate binding.

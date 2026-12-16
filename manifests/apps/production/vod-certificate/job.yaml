@@ -1,0 +1,92 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: vod-certificate-sync
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: vod-certificate-state
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: vod-certificate-sync
+rules:
+  - apiGroups: [""]
+    resources: [configmaps]
+    resourceNames: [vod-certificate-state]
+    verbs: [get, patch]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: vod-certificate-sync
+subjects:
+  - kind: ServiceAccount
+    name: vod-certificate-sync
+    namespace: production
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: vod-certificate-sync
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: vod-certificate-sync
+spec:
+  schedule: "37 2 * * *"
+  timeZone: Etc/UTC
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      activeDeadlineSeconds: 900
+      template:
+        spec:
+          serviceAccountName: vod-certificate-sync
+          restartPolicy: Never
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 1000
+            fsGroup: 1000
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: sync
+              image: 851725225123.dkr.ecr.eu-west-1.amazonaws.com/reab-backend@sha256:280e2f4b0b10bc59d035cf920e8ceac776525027c9828eaa4e1255a386221157
+              command: [node, /script/sync.cjs]
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: [ALL]
+              resources:
+                requests: {cpu: 20m, memory: 64Mi}
+                limits: {cpu: 500m, memory: 192Mi}
+              env:
+                - name: NODE_PATH
+                  value: /usr/src/app/node_modules
+                - name: BYTEPLUS_ACCESS_KEY
+                  valueFrom:
+                    secretKeyRef: {name: backend-secrets, key: BYTEPLUS_ACCESS_KEY}
+                - name: BYTEPLUS_SECRET_KEY
+                  valueFrom:
+                    secretKeyRef: {name: backend-secrets, key: BYTEPLUS_SECRET_KEY}
+                - name: BYTEPLUS_SECRET_KEY_ENCODING
+                  valueFrom:
+                    secretKeyRef: {name: backend-secrets, key: BYTEPLUS_SECRET_KEY_ENCODING, optional: true}
+              volumeMounts:
+                - {name: script, mountPath: /script, readOnly: true}
+                - {name: certificate, mountPath: /certificate, readOnly: true}
+          volumes:
+            - name: script
+              configMap:
+                name: vod-certificate-sync
+            - name: certificate
+              secret:
+                secretName: vod-playback-tls
+                defaultMode: 0440

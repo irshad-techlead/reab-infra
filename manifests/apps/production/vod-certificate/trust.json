@@ -1,0 +1,18 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Principal": {
+        "Federated": "arn:aws:iam::851725225123:oidc-provider/oidc.eks.eu-west-1.amazonaws.com/id/E3BBB7D4D4FDB168FF2FE0AFD5047D7F"
+      },
+      "Action": "sts:AssumeRoleWithWebIdentity",
+      "Condition": {
+        "StringEquals": {
+          "oidc.eks.eu-west-1.amazonaws.com/id/E3BBB7D4D4FDB168FF2FE0AFD5047D7F:sub": "system:serviceaccount:production:vod-acme",
+          "oidc.eks.eu-west-1.amazonaws.com/id/E3BBB7D4D4FDB168FF2FE0AFD5047D7F:aud": "sts.amazonaws.com"
+        }
+      }
+    }
+  ]
+}
