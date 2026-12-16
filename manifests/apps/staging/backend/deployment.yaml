@@ -34,9 +34,9 @@ spec:
             limits:
               cpu: "3"
           env:
-            # Keep Sessions inactive until terms and service readiness are verified.
+            # Allow authenticated Sessions UI review only. Keep scheduled work and delivery off.
             - name: SESSIONS_DRAFTS_ENABLED
-              value: "false"
+              value: "true"
             - name: SESSIONS_JOBS_ENABLED
               value: "false"
             - name: SESSIONS_MAIL_ENABLED
