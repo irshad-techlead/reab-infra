@@ -1,0 +1,28 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: sessions-chat-qa-ingress
+  namespace: staging
+spec:
+  podSelector:
+    matchLabels:
+      app: reab-chat-calls-qa
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: envoy
+          podSelector:
+            matchLabels:
+              gateway.envoyproxy.io/owning-gateway-namespace: staging
+            matchExpressions:
+              - key: gateway.envoyproxy.io/owning-gateway-name
+                operator: In
+                values:
+                  - staging-gateway
+                  - sessions-chat
+      ports:
+        - protocol: TCP
+          port: 8090
