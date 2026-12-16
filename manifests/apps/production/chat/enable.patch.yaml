@@ -24,6 +24,7 @@ spec:
             - {name: CHAT_CALLS_WEBHOOK_ENABLED, value: "true"}
             - {name: CHAT_CALLS_PLANNER_ENABLED, value: "true"}
             - {name: CHAT_CALLS_VIDEO_ENABLED, value: "true"}
+            - {name: CHAT_CALLS_SCREEN_SHARE_PAIR, value: "133083,133084"}
             - {name: CHAT_CALLS_GROUP_ENABLED, value: "true"}
             - {name: CHAT_CALL_RING_MODE, value: "off"}
             - {name: CHAT_CALL_WEB_PUSH_MODE, value: "production"}
