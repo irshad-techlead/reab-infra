@@ -29,8 +29,8 @@ images:
     digest: sha256:3bd664e6504b1ec9e15aa04b2efab390e9d01178142a68c7e44c33c82cfb7f3d
   - name: admin
     newName: 851725225123.dkr.ecr.eu-west-1.amazonaws.com/reab-admin
-    newTag: main-edb413966215c5332c85a45c82a2bfb39ae6e786
-    digest: sha256:0f37577c42c6b840afc17c99ce6d7d2c27928643d9bc24cea5a7b6d40c29c4b3
+    newTag: main-6f27355414431ffe3fc82052d71ecbbd810df2a8
+    digest: sha256:0824a24a4ca6cca99e9f5991aae24143d9c37fa152537ce103c82d9c5f67fe19
   - name: recommendation-ai
     newName: 851725225123.dkr.ecr.eu-west-1.amazonaws.com/reab-recommendation
     newTag: main-38201af638f7c4b86c44fce17a667fffa9812681
